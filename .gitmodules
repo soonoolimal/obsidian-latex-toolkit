@@ -1,0 +1,6 @@
+[submodule "reference/latex-suite"]
+	path = reference/latex-suite
+	url = https://github.com/artisticat1/obsidian-latex-suite
+[submodule "reference/equation-citator"]
+	path = reference/equation-citator
+	url = https://github.com/friedparrot/obsidian-equation-citator

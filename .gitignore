@@ -1,0 +1,17 @@
+# npm
+node_modules/
+
+# Build output (bundled by esbuild; copy/symlink into a test vault instead of committing)
+/main.js
+/*.map
+
+# Obsidian per-vault plugin settings (created when the repo is symlinked into a vault)
+/data.json
+/.hotreload
+
+# Editors / OS
+.vscode/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
