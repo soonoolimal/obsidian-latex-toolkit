@@ -1,0 +1,10 @@
+{
+	"id": "latex-toolkit",
+	"name": "LaTeX Toolkit",
+	"version": "0.1.0",
+	"minAppVersion": "1.12.4",
+	"description": "Selected LaTeX editing features (snippets, math editing, equation references) merged into one plugin.",
+	"author": "soonoolimal",
+	"authorUrl": "https://github.com/soonoolimal",
+	"isDesktopOnly": true
+}
