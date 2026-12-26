@@ -17,6 +17,7 @@ Which features to port is decided separately (feature inventory).
 ```
 src/                     plugin source (the only thing that is built)
   main.ts                entry point
+snippets.js              snippet definitions (names, abbreviations, templates)
 manifest.json            Obsidian plugin manifest
 versions.json            plugin version -> minAppVersion
 esbuild.config.mjs       bundler config (outputs ./main.js)
@@ -24,9 +25,7 @@ styles.css               plugin CSS (loaded by Obsidian)
 reference/               read-only references, never built
   latex-suite/           git submodule, pinned (see below)
   equation-citator/      git submodule, pinned (see below)
-  custom/                my customized bundled main.js files (see reference/custom/README.md)
-licenses/                upstream license texts
-THIRD_PARTY_NOTICES.md   attribution for ported code
+THIRD_PARTY_NOTICES.md   attribution and license texts for ported code
 ```
 
 ### Pinned upstream references
@@ -137,4 +136,4 @@ It ports code from two upstream plugins, whose licenses were checked at the pinn
   Apache-2.0 additionally requires that modified files carry a notice that they were changed.
 
 Ported code keeps its original license. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
-for details and the header convention for ported files, and `licenses/` for the full texts.
+for details, the header convention for ported files, and the full license texts.
