@@ -1,0 +1,13 @@
+{
+    "${GREEK}": "alpha|beta|gamma|Gamma|delta|Delta|epsilon|zeta|eta|theta|lambda|Lambda|mu|nu|xi|Xi|omicron|pi|Pi|rho|sigma|Sigma|tau|upsilon|phi|Phi|chi|psi|Psi|omega|Omega",
+    "${ORD}": "forall|exists|emptyset|partial|nabla|ell|ldots|cdots|vdots|ddots",
+    "${FUNC}": "sin|cos|tan|tanh|exp|log|ln",
+    "${ACC}": "hat|bar|tilde|vec",
+    "${OPR}": "sum|prod|int|lim|sup|det",
+    "${BIN}": "pm|times|cdot|otimes|circ|cap|cup|land|lor",
+    "${REL}": "equiv|approxeq|approx|simeq|leq|geq|gg|ll|neq|subseteq|subset|preceq|prec|succeq|succ|mid|perp|propto|to|mapsto|triangleq|therefore|because",
+    "${CUS}": "infty|inf|setminus|sim|in|coloneqq|colon",
+    "${TAIL}": "arrow|angle|ert",
+    "${FONT}": "rm|bf|cal|bb",
+    "${AUXDISABLEBACKSPACING}": "[+-]|times|cdot|=|[<>]|:|sim|in|coloneqq|[A-Za-z]*arrow|displaystyle|qquad"
+}
