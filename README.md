@@ -6,6 +6,7 @@
 |---|---|
 | [editing-rules.md](editing-rules.md) | 무엇을 치면 무엇이 되는지, 수식을 어떤 모양으로 적는지 |
 | [features.md](features.md) | 기능과 설정, `snippets.js`의 구성 |
+| [design.md](design.md) | 명세를 코드로 옮기는 방법과 순서 |
 | [custom/latex-suite/](custom/latex-suite) | 직접 고쳐 쓰던 Latex Suite와 예전 snippet |
 
 ## 브랜치 관리
