@@ -301,7 +301,6 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 정할 것:
 
 - 줄 간격(6.1)을 처음부터 켜 둘지. 지금 snippet이 늘 `[0.5em]`을 넣고 있으므로 켜짐을 권합니다.
-- `\notag` 앞에도 `\tag`처럼 공백을 둘지([editing-rules.md](editing-rules.md) 4.1).
 - `Eq. `가 Equation Citator의 기능과 겹치는지. 그 플러그인을 검토할 때 확인합니다.
 - Equation Citator에서 가져올 기능.
 
