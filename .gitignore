@@ -18,6 +18,3 @@ Thumbs.db
 
 # Working documents (tracked on the `docs` branch, checked out here as a worktree)
 /docs/
-
-# Customized upstream bundles, kept locally for porting
-/reference/custom/
