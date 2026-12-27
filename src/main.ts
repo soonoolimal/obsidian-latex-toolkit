@@ -2,6 +2,7 @@ import type { EditorView } from '@codemirror/view';
 import { apiVersion, MarkdownView, Notice, Plugin } from 'obsidian';
 import { mayQuoteFormula } from './core/display/quote-marks';
 import { describeNodes, getCursorContext } from './editor/context';
+import { formulaHighlight } from './editor/highlight/highlight';
 import { snippetInput } from './editor/input';
 import { displayTest } from './obsidian/display-test';
 import { measureBrackets } from './obsidian/bracket-size';
@@ -16,6 +17,7 @@ export default class LatexToolkitPlugin extends Plugin {
 
 	async onload(): Promise<void> {
 		this.registerEditorExtension(snippetInput(() => this.snippets.names, measureBrackets));
+		this.registerEditorExtension(formulaHighlight);
 		this.registerEditorExtension(statusBarExtension(this.addStatusBarItem()));
 		this.register(() => {
 			const isTesting = this.mathJax.rendering !== null;

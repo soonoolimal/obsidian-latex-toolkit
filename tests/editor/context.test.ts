@@ -1,6 +1,6 @@
 import { EditorState } from '@codemirror/state';
 import { describe, expect, it } from 'vitest';
-import { describeNodes, getCursorContext, isInCode, type CursorContext } from '../../src/editor/context';
+import { describeNodes, formulasIn, getCursorContext, isInCode, type CursorContext } from '../../src/editor/context';
 import { fakeMarkdown } from './fake-markdown';
 
 /** `‸` marks the cursor. */
@@ -56,6 +56,27 @@ describe('getCursorContext', () => {
 	it('finds the start of a long formula', () => {
 		const lines = '\\alpha + \\beta \\\\\n'.repeat(500);
 		expect(contextOf(`$x$\n\n$$\n${lines}‸${lines}$$`).formula?.kind).toBe('block');
+	});
+});
+
+describe('formulasIn', () => {
+	const sources = (text: string, from = 0, to = text.length): string[] => {
+		const state = EditorState.create({ doc: text, extensions: [fakeMarkdown] });
+		return formulasIn(state, from, to).map(({ open, close }) => text.slice(open.from, close?.to));
+	};
+
+	it('finds every formula', () => {
+		expect(sources('a $x$ b\n\n$$\ny\n$$\n`$z$`')).toEqual(['$x$', '$$\ny\n$$']);
+	});
+
+	it('finds those that begin before or end behind the range', () => {
+		const text = '$a$ $$\nlong\n$$ $b$ $c$';
+		expect(sources(text, 7, 9)).toEqual(['$$\nlong\n$$']);
+		expect(sources(text, 9, 17)).toEqual(['$$\nlong\n$$', '$b$']);
+	});
+
+	it('finds one that does not end', () => {
+		expect(sources('$a$ $$\nb')).toEqual(['$a$', '$$\nb']);
 	});
 });
 

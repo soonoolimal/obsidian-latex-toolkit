@@ -12,6 +12,7 @@ import { syntaxTree } from '@codemirror/language';
 import type { EditorState } from '@codemirror/state';
 import type { SyntaxNode } from '@lezer/common';
 import { nextLineStart, quoteDepth, quotePrefixLength } from '../core/tex/lines';
+import type { Range } from '../core/tex/pairs';
 import { scanTex, type TexContext } from '../core/tex/scan';
 
 export interface Formula {
@@ -19,6 +20,9 @@ export interface Formula {
 	/** The source between the dollar signs. */
 	from: number;
 	to: number;
+	/** The dollar signs. `close` is `null` when the formula does not end. */
+	open: Range;
+	close: Range | null;
 	/** Number of `>` marks on the line where the formula starts. */
 	quoteDepth: number;
 }
@@ -50,16 +54,38 @@ export function findFormula(state: EditorState, pos: number): Formula | null {
 	const begin = lastMarkBefore(state, pos);
 	if (!begin?.name.includes(BEGIN)) return null;
 
-	const depth = quoteDepth(state.doc.lineAt(begin.from).text);
-	if (pos < begin.to) {
-		// Between the two dollars of `$$`: an empty inline formula, read as the start of a block.
-		return { kind: 'inline', from: pos, to: pos, quoteDepth: depth };
-	}
+	const formula = formulaFrom(state, begin);
+	if (pos >= begin.to) return formula;
+	// Between the two dollars of `$$`: an empty inline formula, read as the start of a block.
+	const [open, close] = [{ from: begin.from, to: pos }, { from: pos, to: begin.to }];
+	return { ...formula, kind: 'inline', from: pos, to: pos, open, close };
+}
+
+/** The formulas that reach into a part of the note. */
+export function formulasIn(state: EditorState, from: number, to: number): Formula[] {
+	const first = lastMarkBefore(state, from);
+	const marks = first ? [first] : [];
+	syntaxTree(state).iterate({
+		from,
+		to,
+		enter: (node) => {
+			if (node.from >= from && isMark(node.name)) marks.push({ name: node.name, from: node.from, to: node.to });
+		},
+	});
+	return marks.flatMap((mark, index) =>
+		mark.name.includes(BEGIN) ? [formulaFrom(state, mark, marks[index + 1])] : [],
+	);
+}
+
+function formulaFrom(state: EditorState, begin: Mark, next?: Mark): Formula {
+	const close = next?.name.includes(END) ? next : firstEndAfter(state, begin.to);
 	return {
 		kind: state.sliceDoc(begin.from, begin.to).endsWith('$$') ? 'block' : 'inline',
 		from: begin.to,
-		to: firstEndAfter(state, pos)?.from ?? state.doc.length,
-		quoteDepth: depth,
+		to: close?.from ?? state.doc.length,
+		open: { from: begin.from, to: begin.to },
+		close: close && { from: close.from, to: close.to },
+		quoteDepth: quoteDepth(state.doc.lineAt(begin.from).text),
 	};
 }
 

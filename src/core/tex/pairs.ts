@@ -1,4 +1,5 @@
 /** Finds the brackets of a formula that belong together. */
+import { holdsWords } from './scan';
 import { isGap, takesBracket, tokenize } from './tokens';
 
 export interface Range {
@@ -18,6 +19,15 @@ export interface BracketPair {
 	bars: Bar[];
 	/** Whether a `&` or `\\` stands between them. LaTeX allows no `\left...\right` there. */
 	isSplit: boolean;
+	/** `{}`, or `[]` that holds an option, as in `\sqrt[3]{x}`. They do not show in the result. */
+	isArgument: boolean;
+}
+
+export interface Brackets {
+	/** In the order in which they close, so inner pairs come first. */
+	pairs: BracketPair[];
+	/** Those without a partner. */
+	alone: Range[];
 }
 
 /** `\mid`, or `\middle|` with the gaps around it. */
@@ -41,16 +51,18 @@ const CLOSING = new Set(Object.values(CLOSING_OF));
 /** After these, `[` starts an optional argument. */
 const TAKES_OPTION = /^\\(?:\\|sqrt|cfrac|smash|x(?:left|right|leftright|Left|Right|Leftright)arrow)$/;
 
-interface Opening extends Pick<BracketPair, 'open' | 'size' | 'bars'> {
+interface Opening extends Pick<BracketPair, 'open' | 'size' | 'bars' | 'isArgument'> {
 	/** What closes it. `null` after `\left`, which any `\right` closes. */
 	closing: string | null;
-	isOption: boolean;
 	cell: number;
 }
 
 /** `{}` or an environment, or the formula itself. No pair goes across its edges. */
 interface Frame {
-	isGroup: boolean;
+	/** The `{`, or `null` for the others. */
+	brace: Range | null;
+	/** Whether it holds words, where a bracket is only a character. */
+	hasWords: boolean;
 	open: Opening[];
 	/** Goes up at each `&` and `\\`. */
 	cell: number;
@@ -62,46 +74,67 @@ interface Token extends Range {
 	sign: string | null;
 }
 
-/** In the order in which they close, so inner pairs come first. */
+/** The pairs that show in the result. Inner ones come first. */
 export function bracketPairs(source: string): BracketPair[] {
+	return matchBrackets(source).pairs.filter(({ isArgument }) => !isArgument);
+}
+
+export function matchBrackets(source: string): Brackets {
 	const pairs: BracketPair[] = [];
-	const frames: Frame[] = [];
-	let frame: Frame = { isGroup: false, open: [], cell: 0 };
-	const enter = (isGroup: boolean): void => {
+	const alone: Range[] = [];
+	let frame: Frame = { brace: null, hasWords: false, open: [], cell: 0 };
+	const frames: Frame[] = [frame];
+	const enter = (brace: Range | null, hasWords: boolean): void => {
+		frame = { brace, hasWords, open: [], cell: 0 };
 		frames.push(frame);
-		frame = { isGroup, open: [], cell: 0 };
 	};
-	const leave = (isGroup: boolean): void => {
-		// What is still open in it has no partner.
-		while (frames.length > 0) {
-			const isFound = frame.isGroup === isGroup;
-			frame = frames.pop() ?? frame;
-			if (isFound) break;
-		}
+	/** Leaves the last frame of a kind. What is still open in it has no partner. */
+	const leave = (isBrace: boolean): Range | null => {
+		let index = frames.length - 1;
+		while (index > 0 && (frames[index]?.brace !== null) !== isBrace) index--;
+		if (index === 0) return null;
+		const left = frames.splice(index);
+		alone.push(...left.flatMap(({ open }) => open.map((opening) => opening.open)));
+		alone.push(...left.slice(1).flatMap(({ brace }) => brace ?? []));
+		frame = frames[index - 1] ?? frame;
+		return left[0]?.brace ?? null;
 	};
 
 	const tokens = readTokens(source);
 	for (const [index, token] of tokens.entries()) {
-		const { text } = token;
-		if (text === '{' || text === '\\begin') enter(text === '{');
-		else if (text === '}' || text === '\\end') leave(text === '}');
+		const { text, from, to } = token;
+		const before = tokens[index - 1];
+		if (text === '{') enter({ from, to }, frame.hasWords || holdsWords(before?.text ?? ''));
+		else if (text === '\\begin') enter(null, false);
+		else if (text === '\\end') leave(false);
+		else if (text === '}') {
+			const brace = leave(true);
+			if (brace) pairs.push(argument(brace, { from, to }));
+			else alone.push({ from, to });
+		} else if (frame.hasWords) continue;
 		else if (text === '&' || text === '\\\\') frame.cell++;
 		else if (text === '\\mid') {
-			if (!/^[_^]$/.test(tokens[index - 1]?.text ?? '')) addBar(frame, () => true, { ...token, sign: null });
+			if (!/^[_^]$/.test(before?.text ?? '')) addBar(frame, () => true, { ...token, sign: null });
 		} else if (text === '\\middle') {
-			addBar(frame, ({ size }) => size === 'left', withGaps(token, tokens[index - 1], tokens[index + 1]));
+			addBar(frame, ({ size }) => size === 'left', withGaps(token, before, tokens[index + 1]));
 		} else {
 			const opening = openingOf(token);
 			if (opening) {
-				const isOption = text === '[' && TAKES_OPTION.test(tokens[index - 1]?.text ?? '');
-				frame.open.push({ ...opening, open: token, bars: [], isOption, cell: frame.cell });
-			} else {
-				const pair = close(frame, token);
+				const isArgument = text === '[' && TAKES_OPTION.test(before?.text ?? '');
+				frame.open.push({ ...opening, open: { from, to }, bars: [], isArgument, cell: frame.cell });
+			} else if (isClosing(token)) {
+				const pair = close(frame, token, alone);
 				if (pair) pairs.push(pair);
+				else alone.push({ from, to });
 			}
 		}
 	}
-	return pairs;
+	alone.push(...frames.flatMap(({ brace, open }) => [...(brace ? [brace] : []), ...open.map((opening) => opening.open)]));
+	return { pairs, alone };
+}
+
+function argument(open: Range, close: Range): BracketPair {
+	return { open, close, size: null, bars: [], isSplit: false, isArgument: true };
 }
 
 /** Without spaces. A bracket and the command in front of it are one token. */
@@ -125,17 +158,20 @@ function openingOf({ text, sign }: Token): Pick<Opening, 'size' | 'closing'> | n
 	return closing === undefined ? null : { size: sign === null ? null : 'fixed', closing };
 }
 
-function close({ open, cell }: Frame, { text, sign, from, to }: Token): BracketPair | null {
+function isClosing({ text, sign }: Token): boolean {
+	return text === '\\right' || (text !== '\\left' && CLOSING.has(sign ?? text));
+}
+
+function close({ open, cell }: Frame, { text, sign, from, to }: Token, alone: Range[]): BracketPair | null {
 	const size: BracketSize = text === '\\right' ? 'left' : sign === null ? null : 'fixed';
 	const bracket = sign ?? text;
-	if (size !== 'left' && !CLOSING.has(bracket)) return null;
 	for (let index = open.length - 1; index >= 0; index--) {
 		const opening = open[index];
 		if (opening?.size !== size || (size !== 'left' && opening.closing !== bracket)) continue;
 		// What was opened behind it has no partner.
-		open.length = index;
-		if (opening.isOption) return null;
-		return { open: opening.open, close: { from, to }, size, bars: opening.bars, isSplit: opening.cell !== cell };
+		alone.push(...open.splice(index).slice(1).map((inner) => inner.open));
+		const { bars, isArgument } = opening;
+		return { open: opening.open, close: { from, to }, size, bars, isSplit: opening.cell !== cell, isArgument };
 	}
 	return null;
 }
