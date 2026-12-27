@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import { cellsOf, needsSpace, type Cells } from '../../../src/core/engine/space';
+
+describe('needsSpace', () => {
+	it.each<[string, string, Cells, boolean]>([
+		// A command and a letter.
+		['\\alpha', 'x', null, true],
+		['\\alpha', '\\beta', null, false],
+		['\\alpha', '1', null, false],
+		['\\alpha', '+', null, false],
+		['\\{', 'x', null, false],
+		['\\\\alpha', 'x', null, false],
+		['x', '\\alpha', null, false],
+		['', '\\alpha', null, false],
+		// The space of `\ `.
+		[',\\ ', '\\alpha', null, true],
+		[',\\ ', 'y', null, true],
+		// After `&`.
+		['a &', 'b', 'matrix', true],
+		['a &', '\\alpha', 'matrix', true],
+		['a &', 'b', 'aligned', false],
+		['a \\&', 'b', 'matrix', false],
+		['1 & -', '1', 'matrix', false],
+		// After `&` and an operator.
+		['x &=', 'y', 'aligned', true],
+		['x &=  ', '\\alpha', 'aligned', true],
+		['x &\\leq', '\\alpha', 'aligned', true],
+		['x &\\not\\in', '\\alpha', 'aligned', true],
+		['&+', 'y', 'aligned', true],
+		['&=', '-', 'aligned', true],
+		['&= -', '\\alpha', 'aligned', false],
+		['&:', '=', 'aligned', false],
+		['&:=', 'y', 'aligned', true],
+		['x =', 'y', 'aligned', false],
+		['&x =', 'y', 'aligned', false],
+		['&\\overset{(a)}{=}', 'y', 'aligned', true],
+		['&\\overset{\\text{(a)}}{\\leq}', '\\alpha', 'aligned', true],
+		['&\\overset{(a)}{x}', '\\alpha', 'aligned', false],
+		['&\\qquad', '\\text{where }', 'aligned', false],
+		// Before layout commands.
+		['x', '&', 'aligned', true],
+		['x', '&', null, false],
+		['x', '\\\\', 'aligned', true],
+		['x', '\\qquad', null, true],
+		['x', '\\tag', null, true],
+		['x', '\\notag', null, true],
+		['', '\\tag', null, false],
+		['  ', '\\tag', null, false],
+		['\\Leftrightarrow\\;', '&', 'aligned', false],
+		['x \\\\', '&', 'aligned', false],
+		['x \\\\[0.5em]', '&', 'aligned', false],
+		['\\begin{align*}', '&', 'aligned', false],
+		['\\begin{array}{cc}', '&', 'matrix', false],
+		['x &', '&', 'aligned', false],
+		['a &', '&', 'matrix', true],
+	])('between %j and %j in %s: %s', (left, right, cells, expected) => {
+		expect(needsSpace(left, right, cells)).toBe(expected);
+	});
+});
+
+describe('cellsOf', () => {
+	it.each<[string | null, Cells]>([
+		[null, null],
+		['bmatrix', 'matrix'],
+		['matrix*', 'matrix'],
+		['array', 'matrix'],
+		['align*', 'aligned'],
+		['cases', 'aligned'],
+	])('%s: %s', (environment, expected) => {
+		expect(cellsOf(environment)).toBe(expected);
+	});
+});

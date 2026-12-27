@@ -9,8 +9,10 @@ smaller codebase.
 - **Desktop only** (`isDesktopOnly: true`).
 - Plugin id: `latex-toolkit`.
 
-Status: foundation only. The plugin reads and checks `snippets.js`, shows in the status bar how it
-reads the place of the cursor, and has a test command for the MathJax hook. Snippets do not expand yet.
+Status: in development. In formulas, the names and abbreviations of `snippets.js` turn into commands
+as you type (`alpha`, `sbs`, `xinnRR`), and spaces are added only where they are needed. Templates,
+subscripts, text snippets and environments do not work yet. The status bar shows how the plugin reads
+the place of the cursor, and a test command checks the MathJax hook.
 
 ## Repository layout
 
