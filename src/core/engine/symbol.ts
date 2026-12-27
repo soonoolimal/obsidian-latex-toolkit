@@ -1,6 +1,6 @@
 /**
  * Finds the one symbol that a subscript, an accent or a font belongs to
- * (docs/editing-rules.md 2.5).
+ * (docs/editing-rules.md 2.4).
  */
 import { isLetter, isOrdinary, operatorClass, takesScripts } from '../tex/classes';
 import { isGap, takesBracket, tokenize } from '../tex/tokens';
