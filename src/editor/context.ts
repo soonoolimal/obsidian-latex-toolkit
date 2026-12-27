@@ -2,8 +2,10 @@
  * Finds the formula around a position in Obsidian's editor.
  *
  * This is the only file that depends on the node names of Obsidian's syntax tree. They are not
- * documented: a formula starts with a node whose name contains `math-begin` and ends with one
- * that contains `math-end`, both holding the dollar signs.
+ * documented. Seen in Obsidian 1.16.2: a formula starts with a node whose name contains
+ * `math-begin` and ends with one that contains `math-end`, both holding the dollar signs.
+ * In inline formulas these nodes are at the top of the tree. In block formulas every line is a
+ * `HyperMD-math` node, and they are inside it.
  */
 import { syntaxTree } from '@codemirror/language';
 import type { EditorState } from '@codemirror/state';
@@ -28,8 +30,8 @@ export interface CursorContext {
 const BEGIN = 'math-begin';
 const END = 'math-end';
 
-/** Gives up on the way back to the start of a formula, to stay fast in long notes. */
-const MAX_STEPS = 20_000;
+/** How far to look for the start of a formula, to stay fast in long notes. */
+const MAX_DISTANCE = 50_000;
 
 export function getCursorContext(state: EditorState, pos = state.selection.main.head): CursorContext {
 	const formula = findFormula(state, pos);
@@ -39,43 +41,84 @@ export function getCursorContext(state: EditorState, pos = state.selection.main.
 }
 
 export function findFormula(state: EditorState, pos: number): Formula | null {
-	const top = syntaxTree(state).topNode;
-
-	let begin = top.childBefore(pos);
-	for (let step = 0; begin; begin = begin.prevSibling, step++) {
-		if (begin.name.includes(END) || step > MAX_STEPS) return null;
-		if (begin.name.includes(BEGIN)) break;
-	}
-	if (!begin) return null;
+	const begin = lastMarkBefore(state, pos);
+	if (!begin?.name.includes(BEGIN)) return null;
 
 	const depth = quoteDepth(state.doc.lineAt(begin.from).text);
 	if (pos < begin.to) {
 		// Between the two dollars of `$$`: an empty inline formula, read as the start of a block.
 		return { kind: 'inline', from: pos, to: pos, quoteDepth: depth };
 	}
-
-	let end = begin.nextSibling;
-	while (end && !end.name.includes(END)) end = end.nextSibling;
 	return {
 		kind: state.sliceDoc(begin.from, begin.to).endsWith('$$') ? 'block' : 'inline',
 		from: begin.to,
-		to: end ? end.from : state.doc.length,
+		to: firstEndAfter(state, pos)?.from ?? state.doc.length,
 		quoteDepth: depth,
 	};
 }
 
-/** Names of the syntax nodes around a position, for bug reports. */
-export function describeNodes(state: EditorState, pos: number, count = 6): string[] {
-	const top = syntaxTree(state).topNode;
-	const describe = (node: { name: string; from: number; to: number }): string =>
-		`${node.from - pos}..${node.to - pos} ${node.name}`;
+interface Mark {
+	name: string;
+	from: number;
+	to: number;
+}
+
+/** The last start or end of a formula that begins before `pos`. */
+function lastMarkBefore(state: EditorState, pos: number): Mark | null {
+	const limit = Math.max(0, pos - MAX_DISTANCE);
+	let mark: Mark | null = null;
+	// Look at the near text first. Most formulas are short.
+	for (let size = 500, to = pos; !mark && to > limit; size *= 4) {
+		const from = Math.max(limit, to - size);
+		syntaxTree(state).iterate({
+			from,
+			to,
+			enter: (node) => {
+				if (node.from < pos && isMark(node.name)) mark = { name: node.name, from: node.from, to: node.to };
+			},
+		});
+		to = from;
+	}
+	return mark;
+}
+
+function firstEndAfter(state: EditorState, pos: number): Mark | null {
+	const limit = Math.min(state.doc.length, pos + MAX_DISTANCE);
+	let mark: Mark | null = null;
+	for (let size = 500, from = pos; !mark && from < limit; size *= 4) {
+		const to = Math.min(limit, from + size);
+		syntaxTree(state).iterate({
+			from,
+			to,
+			enter: (node) => {
+				if (mark) return false;
+				if (node.from >= pos && node.name.includes(END)) mark = { name: node.name, from: node.from, to: node.to };
+				return undefined;
+			},
+		});
+		from = to;
+	}
+	return mark;
+}
+
+function isMark(name: string): boolean {
+	return name.includes(BEGIN) || name.includes(END);
+}
+
+/** Names of the syntax nodes around a position, for bug reports. Indented by depth. */
+export function describeNodes(state: EditorState, pos: number, distance = 60): string[] {
 	const nodes: string[] = [];
-	for (let node = top.childBefore(pos), left = count; node && left > 0; node = node.prevSibling, left--) {
-		nodes.unshift(describe(node));
-	}
-	for (let node = top.childAfter(pos), left = count; node && left > 0; node = node.nextSibling, left--) {
-		const text = describe(node);
-		if (!nodes.includes(text)) nodes.push(text);
-	}
+	let depth = -1;
+	syntaxTree(state).iterate({
+		from: Math.max(0, pos - distance),
+		to: Math.min(state.doc.length, pos + distance),
+		enter: (node) => {
+			if (depth >= 0) nodes.push(`${'  '.repeat(depth)}${node.from - pos}..${node.to - pos} ${node.name}`);
+			depth++;
+		},
+		leave: () => {
+			depth--;
+		},
+	});
 	return nodes;
 }

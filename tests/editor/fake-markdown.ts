@@ -1,49 +1,101 @@
 /**
  * Stands in for Obsidian's Markdown mode, which is not available outside Obsidian.
- * It gives formulas the same node names, as recorded from Latex Suite's source.
+ * It builds the same tree for formulas as Obsidian 1.16.2: tokens at the top of the tree in
+ * paragraphs, but inside one `HyperMD-math` node per line in block formulas.
  */
-import { StreamLanguage } from '@codemirror/language';
-import { tags } from '@lezer/highlight';
+import { defineLanguageFacet, Language } from '@codemirror/language';
+import { type Input, NodeSet, NodeType, Parser, type PartialParse, Tree } from '@lezer/common';
 
-interface MarkdownState {
-	formula: '$' | '$$' | null;
-	code: boolean;
+const names = {
+	document: 'Document',
+	emptyLine: 'HyperMD-empty-line',
+	mathLine: 'HyperMD-math',
+	quote: 'formatting_formatting-quote_quote',
+	code: 'inline-code',
+	math: 'math',
+	command: 'math_tag',
+	inlineBegin: 'formatting_formatting-math_formatting-math-begin_keyword_math',
+	blockBegin: 'formatting_formatting-math_formatting-math-begin_keyword_math_math-block',
+	end: 'formatting_formatting-math_formatting-math-end_keyword_math_math-',
+} as const;
+
+type Name = keyof typeof names;
+
+const keys = Object.keys(names) as Name[];
+const nodeSet = new NodeSet(keys.map((key, id) => NodeType.define({ id, name: names[key], top: key === 'document' })));
+
+interface Token {
+	name: Name;
+	from: number;
+	to: number;
 }
 
-const words = 'formatting formatting-math formatting-math-begin formatting-math-end math math-block formatting-quote quote strong inline-code';
+function makeTree(name: Name, children: { tree: Tree; from: number }[], from: number, to: number): Tree {
+	const type = nodeSet.types[keys.indexOf(name)];
+	if (!type) throw new Error(name);
+	return new Tree(type, children.map((child) => child.tree), children.map((child) => child.from - from), to - from);
+}
 
-export const fakeMarkdown = StreamLanguage.define<MarkdownState>({
-	startState: () => ({ formula: null, code: false }),
-	copyState: (state) => ({ ...state }),
-	tokenTable: Object.fromEntries(words.split(' ').map((word) => [word, tags.content])),
-	token(stream, state) {
-		if (stream.sol() && stream.match(/^(?:> ?)+/)) return 'formatting formatting-quote quote';
-		if (stream.match('`')) {
-			state.code = !state.code;
-			return 'inline-code';
-		}
-		if (state.code) {
-			stream.next();
-			return 'inline-code';
-		}
-		if (state.formula === null) {
-			if (stream.match('$$')) state.formula = '$$';
-			else if (stream.match(/^\$(?=[^\s$][^$]*\$)/)) state.formula = '$';
-			else {
-				stream.next();
-				stream.eatWhile(/[^$`]/);
-				return null;
+function parse(text: string): Tree {
+	const nodes: { tree: Tree; from: number }[] = [];
+	let open: '$' | '$$' | null = null;
+	let lineStart = 0;
+
+	for (const line of text.split('\n')) {
+		const tokens: Token[] = [];
+		let isMathLine = open === '$$';
+		let pos = 0;
+		const take = (name: Name, length: number): void => {
+			tokens.push({ name, from: lineStart + pos, to: lineStart + pos + length });
+			pos += length;
+		};
+
+		const quote = /^(?:> ?)+/.exec(line);
+		if (quote) take('quote', quote[0].length);
+		while (pos < line.length) {
+			const rest = line.slice(pos);
+			if (open) {
+				if (rest.startsWith(open)) {
+					take('end', open.length);
+					open = null;
+				} else {
+					const command = /^\\(?:[A-Za-z]+|.)/.exec(rest);
+					if (command) take('command', command[0].length);
+					else take('math', /^[^$\\]+|^./.exec(rest)?.[0].length ?? 1);
+				}
+			} else if (rest.startsWith('$$')) {
+				open = '$$';
+				isMathLine = true;
+				take('blockBegin', 2);
+			} else if (/^\$[^\s$][^$]*\$/.test(rest)) {
+				open = '$';
+				take('inlineBegin', 1);
+			} else {
+				const code = /^`[^`]*`/.exec(rest);
+				if (code) take('code', code[0].length);
+				else pos += /^[^$`]+|^./.exec(rest)?.[0].length ?? 1;
 			}
-			const block = state.formula === '$$' ? ' math-block' : '';
-			return `formatting formatting-math formatting-math-begin keyword math${block}`;
 		}
-		if (stream.match(state.formula)) {
-			state.formula = null;
-			return 'formatting formatting-math formatting-math-end keyword math math-';
-		}
-		if (stream.match(/^\\(?:[A-Za-z]+|.)/)) return 'math tag';
-		stream.next();
-		stream.eatWhile(/[^$\\]/);
-		return 'math';
-	},
-});
+
+		const trees = tokens.map((token) => ({ tree: makeTree(token.name, [], token.from, token.to), from: token.from }));
+		const lineEnd = lineStart + line.length;
+		if (line === '') nodes.push({ tree: makeTree('emptyLine', [], lineStart, lineEnd), from: lineStart });
+		else if (isMathLine) nodes.push({ tree: makeTree('mathLine', trees, lineStart, lineEnd), from: lineStart });
+		else nodes.push(...trees);
+		lineStart = lineEnd + 1;
+	}
+	return makeTree('document', nodes, 0, text.length);
+}
+
+class FakeParser extends Parser {
+	createParse(input: Input): PartialParse {
+		return {
+			parsedPos: input.length,
+			stoppedAt: null,
+			stopAt: () => undefined,
+			advance: () => parse(input.read(0, input.length)),
+		};
+	}
+}
+
+export const fakeMarkdown = new Language(defineLanguageFacet(), new FakeParser(), [], 'hypermd').extension;
