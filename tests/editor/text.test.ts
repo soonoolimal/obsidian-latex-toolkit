@@ -79,7 +79,8 @@ describe('formulas opened in text', () => {
 		['mkexists', '$\\exists‸$'],
 		['mkxii⇥ mky', '$x_{i}$ $y‸$'],
 		['dmalpha', '$$\n\\alpha‸\n$$'],
-		['dmalpha⇥.', '$$\n\\alpha\n$$.‸'],
+		['dmalpha⇥.', '$$\n\\alpha\n$$\n.‸'],
+		['dmfraca⇥b⇥⇥c', '$$\n\\frac{a}{b}\n$$\nc‸'],
 		['mmksum', '$$\\sum‸$$'],
 	])('%s becomes %s', (keys, expected) => {
 		expect(type(keys)).toBe(expected);
@@ -164,6 +165,7 @@ describe('names that go on', () => {
 
 describe('holes', () => {
 	it('come before those of the template around them', () => {
+		expect(type('callouta⇥dmx⇥b')).toBe('> [!callout] a\n> \n> $$\n> x\n> $$\n> b‸');
 		expect(type('callouta mkx⇥b⇥c')).toBe('> [!callout] a $x$b\n> \n> c‸');
 	});
 });

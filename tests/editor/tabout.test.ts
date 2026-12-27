@@ -34,8 +34,11 @@ describe('Tab', () => {
 		['> $$\n> x‸\n> $$', '> $$\n> x\n> $$\n> ‸'],
 		['> $$\n> x‸\n> $$\n> b', '> $$\n> x\n> $$\n> ‸b'],
 		['> $$\n> x‸\n> $$\n>', '> $$\n> x\n> $$\n> ‸'],
-		['> $$\n> x‸\n> $$\n\nb', '> $$\n> x\n> $$\n‸\nb'],
+		['> $$\n> x‸\n> $$\n\nb', '> $$\n> x\n> $$\n> ‸\n\nb'],
+		['> $$\n> x‸\n> $$\n> > b', '> $$\n> x\n> $$\n> ‸> b'],
 		['- $$\n  x‸\n  $$', '- $$\n  x\n  $$\n  ‸'],
+		['- $$\n  x‸\n  $$\n  b', '- $$\n  x\n  $$\n  ‸b'],
+		['- $$\n  x‸\n  $$\n- b', '- $$\n  x\n  $$\n  ‸\n- b'],
 	])('goes below a block formula: %j', (text, expected) => {
 		expect(press(text, '⇥')).toBe(expected);
 	});
