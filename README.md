@@ -18,8 +18,11 @@ and HTML. Keys such as `U` or `C` go around a selection. In block formulas, `ali
 an environment. There Shift+Enter starts a new row, Tab goes to the next cell of a matrix or leaves any
 other environment, and notes such as `where` and `if` go to the right column. Brackets around `\frac`,
 `\sum` and the like grow with `\left...\right`, and get a fixed size such as `\bigg` when a brace is put
-in them. Block formulas in callouts are drawn without the `>` that Live Preview adds. The status bar
-shows how the plugin reads the place of the cursor, and a test command checks the MathJax hook.
+in them. Tab also goes behind the next closing bracket and out of the formula, and Backspace in an empty
+`$$` takes both dollars away. Brackets are coloured by pair, the pair around the cursor is marked, and
+brackets or dollars without a partner are red. Block formulas in callouts are drawn without the `>` that
+Live Preview adds. The status bar shows how the plugin reads the place of the cursor, and a test command
+checks the MathJax hook.
 
 ## Repository layout
 

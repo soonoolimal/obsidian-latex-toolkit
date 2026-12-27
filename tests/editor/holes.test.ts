@@ -137,19 +137,20 @@ describe('Tab', () => {
 	});
 
 	it('does what it always does when there is nothing to visit', () => {
-		expect(type('x⇥')).toBe('x<tab>‸');
-		expect(type('frac⇥⇥⇥')).toBe('\\frac{}{}<tab>‸');
+		const inFrontOfY = (keys: string): string => new Typist('$$\n‸ y\n$$').type(keys).text.slice(3, -3);
+		expect(inFrontOfY('x⇥')).toBe('x<tab>‸ y');
+		expect(inFrontOfY('frac⇥⇥⇥')).toBe('\\frac{}{}<tab>‸ y');
 	});
 
 	it('forgets the holes when the cursor leaves the template', () => {
-		expect(type('fracx←←⇥')).toBe('\\frac<tab>‸{x}{}');
+		expect(type('fracx←←⇥')).toBe('\\frac{x}‸{}');
 		expect(type('fracxy←⇥')).toBe('\\frac{xy}{‸}');
 	});
 
 	it('forgets the holes when the text around them is replaced', () => {
 		const typist = new Typist('$$\n‸\n$$').type('fracx');
-		typist.apply({ changes: { from: 0, to: 16, insert: '$$\n\n$$' }, selection: { anchor: 3 } });
-		expect(typist.type('x⇥').text).toBe('$$\nx<tab>‸\n$$');
+		typist.apply({ changes: { from: 0, to: 16, insert: '$$\n y\n$$' }, selection: { anchor: 3 } });
+		expect(typist.type('x⇥').text).toBe('$$\nx<tab>‸ y\n$$');
 	});
 });
 

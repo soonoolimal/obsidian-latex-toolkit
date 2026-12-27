@@ -2,8 +2,10 @@
 import type { EditorState, Transaction, TransactionSpec } from '@codemirror/state';
 import type { NameTables } from '../core/snippets/table';
 import { skipBracket } from './brackets/skip';
+import { eraseDollars } from './dollars';
 import { eraseCharacter, revertConversion, typeCharacter } from './run';
 import { goToNextCell, leaveEnvironment, matrixAround, startNewRow } from './rows';
+import { tabBack, tabOut } from './tabout';
 import { expandCommand, moveToHole } from './tabstops/move';
 import { eraseInText, typeInText } from './text';
 import { wrapSelection } from './visual';
@@ -18,7 +20,7 @@ export function onCharacter(state: EditorState, from: number, to: number, char: 
 }
 
 export function onBackspace(state: EditorState): Response {
-	return respond(state, eraseCharacter(state) ?? eraseInText(state));
+	return respond(state, eraseCharacter(state) ?? eraseInText(state) ?? eraseDollars(state));
 }
 
 export function onUndo(state: EditorState): Response {
@@ -30,12 +32,13 @@ export function onTab(state: EditorState, tables: NameTables): Response {
 		expandCommand(state, tables) ??
 		moveToHole(state, 1, matrixAround(state)) ??
 		goToNextCell(state) ??
-		leaveEnvironment(state);
+		leaveEnvironment(state) ??
+		tabOut(state);
 	return respond(state, change);
 }
 
 export function onShiftTab(state: EditorState): Response {
-	return respond(state, moveToHole(state, -1));
+	return respond(state, moveToHole(state, -1) ?? tabBack(state));
 }
 
 export function onShiftEnter(state: EditorState): Response {

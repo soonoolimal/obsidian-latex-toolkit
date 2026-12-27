@@ -208,6 +208,12 @@ function argumentsOf(command: string): TexMode[] | null {
 	return Object.prototype.hasOwnProperty.call(ARGUMENTS, name) ? (ARGUMENTS[name] ?? null) : null;
 }
 
+/** Whether the first argument of a command is not math, as in `\text{...}`. */
+export function holdsWords(command: string): boolean {
+	const [first = 'math'] = argumentsOf(command) ?? [];
+	return first !== 'math';
+}
+
 function forEach(names: string[], modes: TexMode[]): Record<string, TexMode[]> {
 	return Object.fromEntries(names.map((name) => [name, modes]));
 }
