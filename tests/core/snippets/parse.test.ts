@@ -37,14 +37,14 @@ describe('parseSnippetFile', () => {
 	});
 
 	it.each([
-		['missing comma', "export default {\n\ta: 'x'\n\tb: 'y',\n};", 2, '쉼표'],
-		['missing comma after a group', "export default {\n\ta: {\n\t\tb: 'x',\n\t}\n\tc: 'y',\n};", 4, '쉼표'],
-		['open quote', "export default {\n\ta: 'x,\n};", 2, '따옴표'],
-		['open brace', "export default {\n\ta: {\n\t\tb: 'x',\n", 2, '닫지'],
-		['extra brace', "export default {\n\ta: 'x',\n}\n}", 4, '마지막'],
-		['missing colon', "export default {\n\ta 'x',\n};", 2, '콜론'],
-		['unquoted symbol', "export default {\n\t->: 'x',\n};", 2, '따옴표'],
-		['function value', "export default {\n\ta: () => 'x',\n};", 2, '값'],
+		['missing comma', "export default {\n\ta: 'x'\n\tb: 'y',\n};", 2, 'comma'],
+		['missing comma after a group', "export default {\n\ta: {\n\t\tb: 'x',\n\t}\n\tc: 'y',\n};", 4, 'comma'],
+		['open quote', "export default {\n\ta: 'x,\n};", 2, 'closing quote'],
+		['open brace', "export default {\n\ta: {\n\t\tb: 'x',\n", 2, 'never closed'],
+		['extra brace', "export default {\n\ta: 'x',\n}\n}", 4, 'extra'],
+		['missing colon', "export default {\n\ta 'x',\n};", 2, 'colon'],
+		['unquoted symbol', "export default {\n\t->: 'x',\n};", 2, 'need quotes'],
+		['function value', "export default {\n\ta: () => 'x',\n};", 2, 'The value of'],
 		['no export', "const a = {};", 1, 'export default'],
 	])('explains: %s', (_, text, line, message) => {
 		const error = errorOf(text);
@@ -53,6 +53,6 @@ describe('parseSnippetFile', () => {
 	});
 
 	it.each(["'\\alpha'", "'x\\nabla'", "'\\neq'", "'\\times'", "'\\beta'", "'\\{'"])('asks for two backslashes in %s', (value) => {
-		expect(errorOf(`export default {\n\ta: ${value},\n};`).message).toContain('백슬래시는 두 번');
+		expect(errorOf(`export default {\n\ta: ${value},\n};`).message).toContain('backslashes twice');
 	});
 });

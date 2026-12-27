@@ -98,9 +98,9 @@ class Validator {
 		for (const section of this.unique(root, '')) {
 			const groups = own(GROUPS, section.key);
 			if (!groups) {
-				this.report(section, section.key, `모르는 묶음입니다. 쓸 수 있는 것: ${Object.keys(GROUPS).join(', ')}`);
+				this.report(section, section.key, `Unknown section. Use one of: ${Object.keys(GROUPS).join(', ')}`);
 			} else if (section.value.kind !== 'object') {
-				this.report(section, section.key, '`{ }`로 묶어야 합니다.');
+				this.report(section, section.key, 'This must be an object: `{ ... }`.');
 			} else if (section.key === 'exceptions') {
 				this.readExceptions(section.value);
 			} else {
@@ -118,9 +118,9 @@ class Validator {
 			const path = `${name}.${group.key}`;
 			const rule = own(groups, group.key);
 			if (!rule) {
-				this.report(group, path, `모르는 그룹입니다. 쓸 수 있는 것: ${Object.keys(groups).join(', ')}`);
+				this.report(group, path, `Unknown group. Use one of: ${Object.keys(groups).join(', ')}`);
 			} else if (group.value.kind !== 'object') {
-				this.report(group, path, '`{ }`로 묶어야 합니다.');
+				this.report(group, path, 'This must be an object: `{ ... }`.');
 			} else {
 				this.readGroup(path, group.value, rule);
 			}
@@ -136,7 +136,7 @@ class Validator {
 				this.readEntry(path, null, entry, rule.holes);
 			} else {
 				const known = Object.keys(rule.categories ?? {}).join(', ');
-				this.report(entry, `${path}.${entry.key}`, `모르는 분류입니다. 쓸 수 있는 것: ${known}`);
+				this.report(entry, `${path}.${entry.key}`, `Unknown category. Use one of: ${known}`);
 			}
 		}
 	}
@@ -146,12 +146,12 @@ class Validator {
 		const path = `${group}.${category}`;
 		if (shape === 'list') {
 			if (node.value.kind !== 'string') {
-				this.report(node, path, '이름을 띄어쓰기로 구분해 따옴표 하나에 적습니다.');
+				this.report(node, path, 'List the names in one string, separated by spaces.');
 				return;
 			}
 			for (const word of node.value.value.split(' ').filter((item) => item !== '')) {
 				if (category === 'DOUBLE' && word.length !== 1) {
-					this.report(node, path, `두 번 치는 첨자는 한 글자여야 합니다: \`${word}\``);
+					this.report(node, path, `A doubled subscript must be a single letter: \`${word}\``);
 					continue;
 				}
 				const name = category === 'DOUBLE' ? word + word : word;
@@ -160,7 +160,7 @@ class Validator {
 			return;
 		}
 		if (node.value.kind !== 'object') {
-			this.report(node, path, '`{ }` 안에 이름과 결과를 적습니다.');
+			this.report(node, path, 'Write names and results inside `{ ... }`.');
 			return;
 		}
 		const holes = CATEGORIES_WITH_HOLES.includes(category) ? 'yes' : undefined;
@@ -170,14 +170,14 @@ class Validator {
 	private readEntry(group: string, category: string | null, entry: EntryNode, holes: GroupRule['holes']): void {
 		const path = [group, category, entry.key].filter((part) => part !== null).join('.');
 		const names = splitNames(entry.key);
-		if (names.length === 0) this.report(entry, path, '이름이 비어 있습니다.');
+		if (names.length === 0) this.report(entry, path, 'The name is empty.');
 
 		const result = this.readResult(path, entry, group.startsWith('math.'));
 		if (!result) return;
 		for (const text of new Set([result.block, result.inline])) this.checkResult(path, entry, text, holes);
 		if (holes === 'selection') {
 			for (const name of names) {
-				if (name.length !== 1) this.report(entry, path, '선택하고 누르는 키는 한 글자여야 합니다.');
+				if (name.length !== 1) this.report(entry, path, 'The key pressed on a selection must be a single character.');
 			}
 		}
 		for (const name of names) this.add(name, group, category, result, entry.line);
@@ -195,8 +195,8 @@ class Validator {
 				entry,
 				path,
 				mayDiffer
-					? '결과를 둘로 나눌 때는 `{ block: ..., inline: ... }`으로 적습니다.'
-					: '결과는 따옴표로 감싼 글자여야 합니다.',
+					? 'To give two results, write `{ block: ..., inline: ... }`.'
+					: 'The result must be a quoted string.',
 			);
 			return null;
 		}
@@ -207,26 +207,26 @@ class Validator {
 		const numbers = [...new Set([...text.matchAll(/\$(?:\{(\d+):|(\d))/g)].map((m) => Number(m[1] ?? m[2])))];
 		numbers.sort((a, b) => a - b);
 		if (!holes && numbers.length > 0) {
-			this.report(entry, path, '칸(`$0`)이 있는 결과는 `templates`에 적습니다.');
+			this.report(entry, path, 'A result with a tab stop (`$0`) belongs in `templates`.');
 		} else if (numbers.some((number, index) => number !== index)) {
 			const found = numbers.map((number) => `$${number}`).join(', ');
-			this.report(entry, path, `칸 번호는 $0부터 빠짐없이 이어져야 합니다. 지금은 ${found}입니다.`);
+			this.report(entry, path, `Tab stops must count up from $0 without gaps. Found: ${found}.`);
 		}
 		if (holes === 'selection' && !/\$\{(?:VISUAL|EACH_LINE)\}/.test(text)) {
-			this.report(entry, path, '선택한 부분이 들어갈 자리(`${VISUAL}` 또는 `${EACH_LINE}`)가 없습니다.');
+			this.report(entry, path, 'The place for the selection (`${VISUAL}` or `${EACH_LINE}`) is missing.');
 		}
-		if (!hasBalancedBraces(text)) this.report(entry, path, '중괄호 `{`와 `}`의 짝이 맞지 않습니다.');
+		if (!hasBalancedBraces(text)) this.report(entry, path, 'The braces `{` and `}` do not match.');
 	}
 
 	private readExceptions(node: ObjectNode): void {
 		for (const entry of this.unique(node, 'exceptions')) {
 			const path = `exceptions.${entry.key}`;
 			if (!EXCEPTIONS.includes(entry.key)) {
-				this.report(entry, path, `모르는 분류입니다. 쓸 수 있는 것: ${EXCEPTIONS.join(', ')}`);
+				this.report(entry, path, `Unknown category. Use one of: ${EXCEPTIONS.join(', ')}`);
 				continue;
 			}
 			if (entry.value.kind !== 'string') {
-				this.report(entry, path, '띄어쓰기로 구분해 따옴표 하나에 적습니다.');
+				this.report(entry, path, 'List the entries in one string, separated by spaces.');
 				continue;
 			}
 			for (const word of entry.value.value.split(' ').filter((item) => item !== '')) {
@@ -236,7 +236,7 @@ class Validator {
 				}
 				const [left, right, ...rest] = word.split('|');
 				if (left && right && rest.length === 0) this.split.push([left, right]);
-				else this.report(entry, path, `끊을 위치는 \`x|inn\`처럼 적습니다: \`${word}\``);
+				else this.report(entry, path, `Write a split like \`x|inn\`: \`${word}\``);
 			}
 		}
 	}
@@ -252,7 +252,7 @@ class Validator {
 				this.issues.push({
 					line: entry.line,
 					path: pathOf(entry),
-					message: `\`${entry.name}\`은(는) ${first.line}행(${pathOf(first)})에 이미 있는 이름입니다.`,
+					message: `The name \`${entry.name}\` is already used in line ${first.line} (${pathOf(first)}).`,
 				});
 			} else {
 				seen.set(id, entry);
@@ -269,7 +269,7 @@ class Validator {
 				this.issues.push({
 					line: entry.line,
 					path: pathOf(entry),
-					message: `\`${entry.name}\`이(가) 수식의 이름에 없어서 Tab으로 펼칠 수 없습니다.`,
+					message: `\`${entry.name}\` is not a math name, so Tab cannot expand it.`,
 				});
 			}
 		}
@@ -278,12 +278,12 @@ class Validator {
 			(exceptions?.kind === 'object' && exceptions.entries.find((entry) => entry.key === key)?.line) || root.line;
 		for (const [left, right] of this.split) {
 			if (inMath.has(right)) continue;
-			const message = `\`${left}|${right}\`의 \`${right}\`이(가) 수식의 이름에 없습니다.`;
+			const message = `\`${right}\` in \`${left}|${right}\` is not a math name.`;
 			this.issues.push({ line: lineOf('SPLIT'), path: 'exceptions.SPLIT', message });
 		}
 		for (const word of this.words) {
 			if (inText.has(word)) continue;
-			const message = `\`${word}\`이(가) 본문의 이름에 없습니다.`;
+			const message = `\`${word}\` is not a text name.`;
 			this.issues.push({ line: lineOf('WORD'), path: 'exceptions.WORD', message });
 		}
 	}
@@ -295,7 +295,7 @@ class Validator {
 			const first = seen.get(entry.key);
 			if (first) {
 				const full = path ? `${path}.${entry.key}` : entry.key;
-				this.report(entry, full, `\`${entry.key}\`이(가) ${first.line}행에 이미 있습니다.`);
+				this.report(entry, full, `\`${entry.key}\` is already in line ${first.line}.`);
 			} else {
 				seen.set(entry.key, entry);
 			}
