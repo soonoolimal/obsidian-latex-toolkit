@@ -15,6 +15,7 @@ import { operatorClass } from '../core/tex/classes';
 import { dropQuoteMarks, quotePrefixLength } from '../core/tex/lines';
 import { scanTex } from '../core/tex/scan';
 import { takesBracket, tokenize } from '../core/tex/tokens';
+import { beforeResizing, enlargeAround } from './brackets/resize';
 import { getCursorContext, startOfNextLine } from './context';
 import { type Edit, insertPlainly, replaceTexts } from './edit';
 import { getSession, insertAt, type Place, type Run, runAt } from './session';
@@ -42,11 +43,15 @@ export function typeCharacter(
 	}
 	if (edits.every((edit) => edit === null)) return null;
 	const joins = edits.every((edit) => edit?.joins);
-	return replaceTexts(
+	const resized = enlargeAround(
 		state,
 		edits.map((edit, index) => edit ?? insertPlainly(ranges[index] ?? main, char)),
-		{ userEvent: joins ? JOIN : 'input.type', continues: runs.some((run) => run.kind === 'formula') },
 	);
+	return replaceTexts(state, resized.edits, {
+		userEvent: joins ? JOIN : 'input.type',
+		continues: runs.some((run) => run.kind === 'formula'),
+		around: resized.around,
+	});
 }
 
 /** Backspace right after typing takes back the last typed letter: `\alpha` becomes `alph`. */
@@ -104,7 +109,8 @@ function typeAt(
 	const next = { ...run, typed: run.typed + char, growing: true };
 	const end = Math.max(range.to, run.from + run.text.length);
 	const rendered = renderRun(cutRun(next), run, state.sliceDoc(end, end + 1));
-	const isPlain = run.anchor === run.cursor && rendered.text === insertAt(run.text, run.cursor, char);
+	const { text, cursor } = beforeResizing(run, getSession(state).resized);
+	const isPlain = run.anchor === run.cursor && rendered.text === insertAt(text, cursor, char);
 	// Signs may mean more to the editor, such as closing a pair. A `'` is a prime here, not half a pair.
 	if (isPlain && !/[A-Za-z0-9\\']/.test(char)) return null;
 
@@ -134,7 +140,9 @@ function rewriteRuns(
 		const finished = finishRun(changed.next ?? run, rendered);
 		edits.push({ from: run.from, to: end, text: run.text, ...finished, run: changed.next && finished.run });
 	}
-	return edits.length > 0 ? replaceTexts(state, edits, { userEvent, continues: true }) : null;
+	if (edits.length === 0) return null;
+	const resized = enlargeAround(state, edits);
+	return replaceTexts(state, resized.edits, { userEvent, continues: true, around: resized.around });
 }
 
 function getPlace(state: EditorState, pos: number, limit: number, tables: NameTables): Place | null {

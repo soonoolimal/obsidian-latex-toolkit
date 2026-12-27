@@ -126,7 +126,7 @@ describe('Tab', () => {
 		['lim⇥⇥⇥x', '\\lim_{n\\to\\infty}x‸'],
 		['exp⇥x⇥y⇥', '\\mathbb{E}_{x}[y]‸'],
 		['fracsum⇥⇥⇥⇥x⇥y', '\\frac{\\sum_{i=1}^{N}x}{y‸}'],
-		['(sum⇥⇥⇥⇥x⇥y', '(\\sum_{i=1}^{N}x)y‸'],
+		['(sum⇥⇥⇥⇥x⇥y', '\\left(\\sum_{i=1}^{N}x\\right)y‸'],
 		['exp(x', '\\exp(x‸)'],
 	])('opens the limits of a name: %s gives %s', (keys, expected) => {
 		expect(type(keys)).toBe(expected);

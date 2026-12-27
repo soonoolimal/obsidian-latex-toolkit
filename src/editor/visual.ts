@@ -4,8 +4,9 @@ import type { EditorState, SelectionRange, TransactionSpec } from '@codemirror/s
 import { fillSelection, isPerLine } from '../core/engine/selection';
 import { fillTemplate, type TemplatePart } from '../core/engine/template';
 import type { NameTables } from '../core/snippets/table';
+import { fixAround } from './brackets/resize';
 import { getCursorContext, isInCode } from './context';
-import { atFirstHole, type Edit, replaceTexts } from './edit';
+import { type Around, atFirstHole, type Edit, replaceTexts } from './edit';
 import { getSession } from './session';
 
 export function wrapSelection(state: EditorState, key: string, tables: NameTables): TransactionSpec | null {
@@ -21,11 +22,22 @@ export function wrapSelection(state: EditorState, key: string, tables: NameTable
 		end = edit.to;
 		edits.push(edit);
 	}
+	// `\left...\right` would also cover the label of the brace.
+	const around = edits.filter(isBrace).flatMap((edit) => fixAround(state, edit));
 	return {
-		...replaceTexts(state, edits, { userEvent: 'input.complete', continues: false }),
+		...replaceTexts(state, edits, { userEvent: 'input.complete', continues: false, around: unique(around) }),
 		// One undo gives back the selection as it was.
 		annotations: isolateHistory.of('full'),
 	};
+}
+
+function isBrace({ rendered }: Edit): boolean {
+	return /^\\(?:under|over)brace\b/.test(rendered.text);
+}
+
+/** Two braces may stand in the same brackets. */
+function unique(around: Around[]): Around[] {
+	return [...new Map(around.map((change) => [change.from, change])).values()];
 }
 
 /** `null` unless the whole selection is in one formula, or both ends are in text. */

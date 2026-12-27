@@ -64,10 +64,20 @@ export interface TextRun extends Typed {
 
 export type AnyRun = Run | TextRun;
 
+/** A bracket or a bar whose size has changed because of what is being typed. */
+export interface Resized {
+	from: number;
+	to: number;
+	/** What stood there when the run began. */
+	was: string;
+}
+
 export interface Session {
 	/** One for each cursor, or empty. Moving a cursor or changing anything else ends them. */
 	runs: readonly AnyRun[];
 	stops: Stops;
+	/** These go back to their old size when the run no longer needs the new one. */
+	resized: readonly Resized[];
 	/** Whether the plugin put the selection where it is, and not the user. */
 	isAtHole: boolean;
 }
@@ -77,6 +87,7 @@ export interface Update {
 	runs: readonly AnyRun[];
 	/** The holes in the new text. */
 	stops: Stop[];
+	resized: readonly Resized[];
 	/** Whether they replace the holes of the runs so far. */
 	continues: boolean;
 }
@@ -89,7 +100,7 @@ const restoreStops = StateEffect.define<Stops>({ map: mapStops });
 /** The `userEvent` of moving to a hole. */
 export const SELECT_HOLE = 'select.hole';
 
-const EMPTY: Session = { runs: [], stops: NO_STOPS, isAtHole: false };
+const EMPTY: Session = { runs: [], stops: NO_STOPS, resized: [], isAtHole: false };
 
 export const sessionField = StateField.define<Session>({
 	create: () => EMPTY,
@@ -98,10 +109,11 @@ export const sessionField = StateField.define<Session>({
 
 		let stops = mapStops(session.stops, transaction.changes);
 		let runs: readonly AnyRun[] | null = null;
+		let resized = mapResized(session.resized, transaction.changes);
 		let isAtHole = transaction.isUserEvent(SELECT_HOLE);
 		for (const effect of transaction.effects) {
 			if (effect.is(updateSession)) {
-				runs = effect.value.runs;
+				({ runs, resized } = effect.value);
 				isAtHole = true;
 				stops = placeLiveStops(effect.value.continues ? stops : { ...stops, live: null }, effect.value.stops);
 			} else if (effect.is(restoreStops)) {
@@ -112,7 +124,8 @@ export const sessionField = StateField.define<Session>({
 		if (runs.length === 0 && stops.live) stops = { ...stops, live: null };
 		stops = followSelection(stops, transaction.state.selection);
 		isAtHole ||= session.isAtHole && !transaction.docChanged && !transaction.selection;
-		return { runs, stops, isAtHole };
+		if (runs.length === 0) resized = [];
+		return { runs, stops, resized, isAtHole };
 	},
 });
 
@@ -148,6 +161,12 @@ function extendRuns(runs: readonly AnyRun[], transaction: Transaction): readonly
 		});
 	}
 	return extended;
+}
+
+/** What is typed next to a bracket does not belong to it. */
+function mapResized(resized: readonly Resized[], changes: ChangeDesc): readonly Resized[] {
+	if (changes.empty) return resized;
+	return resized.map(({ from, to, was }) => ({ from: changes.mapPos(from, 1), to: changes.mapPos(to, -1), was }));
 }
 
 const mapStart = (from: number, changes: ChangeDesc): number => changes.mapPos(from, -1);
