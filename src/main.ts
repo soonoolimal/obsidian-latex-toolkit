@@ -26,7 +26,7 @@ export default class LatexToolkitPlugin extends Plugin {
 			this.registerDomEvent(window, 'focus', () => void this.snippets.reloadIfChanged());
 
 			if (!(await this.mathJax.install())) {
-				new Notice('LaTeX Toolkit: MathJax에 연결하지 못했습니다. 진단 정보를 복사해 알려 주십시오.');
+				new Notice('LaTeX Toolkit: could not connect to MathJax. Run "Copy diagnostics" and report it.');
 			}
 		});
 	}
@@ -34,17 +34,17 @@ export default class LatexToolkitPlugin extends Plugin {
 	private addCommands(): void {
 		this.addCommand({
 			id: 'reload-snippets',
-			name: 'snippets.js 다시 읽기',
+			name: 'Reload snippets.js',
 			callback: () => void this.snippets.reload(),
 		});
 		this.addCommand({
 			id: 'toggle-display-test',
-			name: '시험: 수식 표시 바꾸기 켜기/끄기',
+			name: 'Test: toggle formula display',
 			callback: () => void this.toggleDisplayTest(),
 		});
 		this.addCommand({
 			id: 'copy-diagnostics',
-			name: '진단 정보 복사',
+			name: 'Copy diagnostics',
 			callback: () => void this.copyDiagnostics(),
 		});
 	}
@@ -52,7 +52,7 @@ export default class LatexToolkitPlugin extends Plugin {
 	private async toggleDisplayTest(): Promise<void> {
 		this.mathJax.rendering = this.mathJax.rendering ? null : displayTest;
 		await redrawNotes(this.app);
-		new Notice(this.mathJax.rendering ? '수식 표시 시험을 켰습니다.' : '수식 표시 시험을 껐습니다.');
+		new Notice(this.mathJax.rendering ? 'Formula display test: on' : 'Formula display test: off');
 	}
 
 	/** Copies facts about Obsidian's internals. Contains no text of the note. */
@@ -69,6 +69,6 @@ export default class LatexToolkitPlugin extends Plugin {
 			nodes: state ? describeNodes(state, state.selection.main.head) : null,
 		};
 		await navigator.clipboard.writeText(JSON.stringify(report, null, '\t'));
-		new Notice('진단 정보를 복사했습니다. 노트의 내용은 들어 있지 않습니다.');
+		new Notice('Diagnostics copied. They contain no text of the note.');
 	}
 }

@@ -52,16 +52,16 @@ class Parser {
 	parseFile(): ObjectNode {
 		this.skipSpace();
 		const start = /^export\s+default\b/.exec(this.text.slice(this.pos));
-		if (!start) this.fail('파일은 `export default {`로 시작해야 합니다.');
+		if (!start) this.fail('The file must start with `export default {`.');
 		this.advance(start[0].length);
 		this.skipSpace();
-		if (this.peek() !== '{') this.fail('`export default` 뒤에는 `{`가 와야 합니다.');
+		if (this.peek() !== '{') this.fail('`export default` must be followed by `{`.');
 		const root = this.parseObject();
 		this.skipSpace();
 		if (this.peek() === ';') this.advance(1);
 		this.skipSpace();
 		if (this.pos < this.text.length) {
-			this.fail('마지막 `}` 뒤에 다른 내용이 있습니다. 중간에 `}`가 하나 더 있는지 확인하십시오.');
+			this.fail('There is text after the last `}`. Check for an extra `}` above.');
 		}
 		return root;
 	}
@@ -85,7 +85,7 @@ class Parser {
 				this.advance(1);
 			} else if (this.peek() !== '}') {
 				this.failAtEnd(node.line);
-				throw new SnippetSyntaxError(endLine, '이 줄 끝에 쉼표(,)가 빠졌습니다.');
+				throw new SnippetSyntaxError(endLine, 'Missing comma at the end of this line.');
 			}
 		}
 	}
@@ -94,20 +94,20 @@ class Parser {
 		const line = this.line;
 		const key = this.parseKey();
 		this.skipSpace();
-		if (this.peek() !== ':') this.fail(`이름 \`${key}\` 뒤에 콜론(:)이 빠졌습니다.`);
+		if (this.peek() !== ':') this.fail(`Missing colon after the name \`${key}\`.`);
 		this.advance(1);
 		this.skipSpace();
 		const next = this.peek();
 		if (next === '{') return { key, value: this.parseObject(), line };
 		if (next === "'" || next === '"') return { key, value: this.parseString(), line };
-		return this.fail(`\`${key}\`의 값은 따옴표로 감싼 글자이거나 \`{ }\`여야 합니다.`);
+		return this.fail(`The value of \`${key}\` must be a quoted string or \`{ ... }\`.`);
 	}
 
 	private parseKey(): string {
 		const next = this.peek();
 		if (next === "'" || next === '"') return this.parseString().value;
 		const word = /^[A-Za-z_$][\w$]*/.exec(this.text.slice(this.pos, this.pos + 200));
-		if (!word) return this.fail('이름이 와야 할 자리입니다. 기호가 든 이름은 따옴표로 감쌉니다.');
+		if (!word) return this.fail('Expected a name. Names with symbols need quotes.');
 		this.advance(word[0].length);
 		return word[0];
 	}
@@ -120,7 +120,7 @@ class Parser {
 		for (;;) {
 			const char = this.peek();
 			if (char === '' || char === '\n' || char === '\r') {
-				this.fail(`따옴표(${quote})를 닫지 않았습니다.`);
+				this.fail(`Missing closing quote (${quote}).`);
 			}
 			if (char === quote) {
 				this.advance(1);
@@ -147,7 +147,7 @@ class Parser {
 			return char;
 		}
 		const word = /^[A-Za-z]+/.exec(rest)?.[0] ?? char;
-		return this.fail(`백슬래시는 두 번 적습니다: \`\\${word}\` → \`\\\\${word}\``);
+		return this.fail(`Write backslashes twice: \`\\${word}\` → \`\\\\${word}\``);
 	}
 
 	private skipSpace(): void {
@@ -167,7 +167,7 @@ class Parser {
 
 	private failAtEnd(openLine: number): void {
 		if (this.pos >= this.text.length) {
-			throw new SnippetSyntaxError(openLine, '이 줄에서 연 `{`를 닫지 않았습니다.');
+			throw new SnippetSyntaxError(openLine, 'The `{` opened in this line is never closed.');
 		}
 	}
 

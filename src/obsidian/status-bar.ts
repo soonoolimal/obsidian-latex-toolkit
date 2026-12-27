@@ -13,13 +13,13 @@ export function statusBarExtension(element: HTMLElement): Extension {
 }
 
 export function describeContext({ formula, tex }: CursorContext): string {
-	if (!formula || !tex) return '본문';
-	const parts = [formula.kind === 'block' ? '별행 수식' : '인라인 수식'];
+	if (!formula || !tex) return 'Text';
+	const parts = [formula.kind === 'block' ? 'Block math' : 'Inline math'];
 	parts.push(...tex.environments);
-	if (tex.environments.length > 0) parts.push(`${tex.cellsBefore + 1}번째 칸`);
-	if (tex.braceDepth > 0) parts.push(`{} ${tex.braceDepth}겹`);
+	if (tex.environments.length > 0) parts.push(`column ${tex.cellsBefore + 1}`);
+	if (tex.braceDepth > 0) parts.push(`{} depth ${tex.braceDepth}`);
 	if (tex.mode !== 'math') {
-		parts.push(`${tex.argumentOf ?? ''} 안 (${tex.mode === 'text' ? '글자' : '변환 안 함'})`);
+		parts.push(`in ${tex.argumentOf ?? ''} (${tex.mode === 'text' ? 'words' : 'kept as typed'})`);
 	}
 	return parts.join(' › ');
 }

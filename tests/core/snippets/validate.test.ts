@@ -35,15 +35,15 @@ describe('validateSnippets', () => {
 	});
 
 	it.each([
-		['unknown section', "maths: {},", 2, '모르는 묶음'],
-		['unknown group', "math: {\n\talias: {},\n},", 3, '모르는 그룹'],
-		['unknown category', "math: {\n\tnames: {\n\t\tGREEK: 'alpha',\n\t},\n},", 4, '모르는 분류'],
-		['same key twice', "math: {\n\taliases: {\n\t\teps: 'a',\n\t\teps: 'b',\n\t},\n},", 5, '4행'],
-		['same name in two groups', "math: {\n\taliases: {\n\t\t'a eps': 'a',\n\t},\n\ttemplates: {\n\t\teps: 'b$0',\n\t},\n},", 7, '4행'],
-		['same name in math and env', "math: {\n\taliases: {\n\t\ttab: 'a',\n\t},\n},\nenv: {\n\taliases: {\n\t\ttab: '&',\n\t},\n},", 9, '4행'],
+		['unknown section', "maths: {},", 2, 'Unknown section'],
+		['unknown group', "math: {\n\talias: {},\n},", 3, 'Unknown group'],
+		['unknown category', "math: {\n\tnames: {\n\t\tGREEK: 'alpha',\n\t},\n},", 4, 'Unknown category'],
+		['same key twice', "math: {\n\taliases: {\n\t\teps: 'a',\n\t\teps: 'b',\n\t},\n},", 5, 'line 4'],
+		['same name in two groups', "math: {\n\taliases: {\n\t\t'a eps': 'a',\n\t},\n\ttemplates: {\n\t\teps: 'b$0',\n\t},\n},", 7, 'line 4'],
+		['same name in math and env', "math: {\n\taliases: {\n\t\ttab: 'a',\n\t},\n},\nenv: {\n\taliases: {\n\t\ttab: '&',\n\t},\n},", 9, 'line 4'],
 		['hole in an alias', "math: {\n\taliases: {\n\t\ta: 'x{$0}',\n\t},\n},", 4, 'templates'],
 		['skipped hole', "math: {\n\ttemplates: {\n\t\ta: '{$0}{$2}',\n\t},\n},", 4, '$0, $2'],
-		['unbalanced braces', "math: {\n\ttemplates: {\n\t\ta: '\\\\sqrt{$0',\n\t},\n},", 4, '짝'],
+		['unbalanced braces', "math: {\n\ttemplates: {\n\t\ta: '\\\\sqrt{$0',\n\t},\n},", 4, 'do not match'],
 		['selection without its place', "text: {\n\tvisual: {\n\t\tC: 'x$0',\n\t},\n},", 4, 'VISUAL'],
 		['expand of an unknown name', "math: {\n\texpand: {\n\t\tsun: 'x$0',\n\t},\n},", 4, 'sun'],
 		['split at an unknown name', "exceptions: {\n\tSPLIT: 'x|inn',\n},", 3, 'inn'],

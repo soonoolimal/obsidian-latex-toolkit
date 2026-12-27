@@ -25,7 +25,7 @@ export class SnippetsFile {
 		const path = this.path();
 		const stat = await adapter.stat(path);
 		if (!stat) {
-			this.show(`${FILE_NAME} 파일이 없습니다.\n찾은 곳: ${path}`);
+			this.show(`${FILE_NAME} not found.\nLooked in: ${path}`);
 			return;
 		}
 		this.lastModified = stat.mtime;
@@ -36,7 +36,7 @@ export class SnippetsFile {
 			return;
 		}
 		this.data = data;
-		new Notice(`${FILE_NAME}에서 이름 ${data?.entries.length ?? 0}개를 읽었습니다.`);
+		new Notice(`Loaded ${data?.entries.length ?? 0} names from ${FILE_NAME}.`);
 	}
 
 	private path(): string {
@@ -62,8 +62,8 @@ function readSnippets(text: string): { data: SnippetData | null; issues: Issue[]
 function describeIssues(issues: Issue[], hasPrevious: boolean): string {
 	const lines = issues
 		.slice(0, MAX_ISSUES_SHOWN)
-		.map(({ line, path, message }) => `${line}행${path ? ` ${path}` : ''}: ${message}`);
-	if (issues.length > MAX_ISSUES_SHOWN) lines.push(`그 밖에 ${issues.length - MAX_ISSUES_SHOWN}곳`);
-	const outcome = hasPrevious ? '고치기 전의 내용을 계속 씁니다.' : '고칠 때까지 snippet을 쓸 수 없습니다.';
-	return [`${FILE_NAME}에 고칠 곳이 있습니다. ${outcome}`, ...lines].join('\n');
+		.map(({ line, path, message }) => `Line ${line}${path ? ` (${path})` : ''}: ${message}`);
+	if (issues.length > MAX_ISSUES_SHOWN) lines.push(`... and ${issues.length - MAX_ISSUES_SHOWN} more`);
+	const outcome = hasPrevious ? 'Still using the last valid version.' : 'Snippets are off until it is fixed.';
+	return [`${FILE_NAME} has errors. ${outcome}`, ...lines].join('\n');
 }

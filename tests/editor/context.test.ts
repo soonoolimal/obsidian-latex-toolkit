@@ -1,6 +1,6 @@
 import { EditorState } from '@codemirror/state';
 import { describe, expect, it } from 'vitest';
-import { getCursorContext, type CursorContext } from '../../src/editor/context';
+import { describeNodes, getCursorContext, type CursorContext } from '../../src/editor/context';
 import { fakeMarkdown } from './fake-markdown';
 
 /** `‸` marks the cursor. */
@@ -51,5 +51,24 @@ describe('getCursorContext', () => {
 		const context = contextOf('> $$\n> \\begin{align*}\n> x &= \\text{a‸}\n> \\end{align*}\n> $$');
 		expect(context.formula?.quoteDepth).toBe(1);
 		expect(context.tex).toMatchObject({ environments: ['align*'], cellsBefore: 1, mode: 'text' });
+	});
+
+	it('finds the start of a long formula', () => {
+		const lines = '\\alpha + \\beta \\\\\n'.repeat(500);
+		expect(contextOf(`$x$\n\n$$\n${lines}‸${lines}$$`).formula?.kind).toBe('block');
+	});
+});
+
+describe('describeNodes', () => {
+	it('lists nested nodes without the text of the note', () => {
+		const state = EditorState.create({ doc: '$$\nx\n$$', extensions: [fakeMarkdown] });
+		expect(describeNodes(state, 3)).toEqual([
+			'-3..-1 HyperMD-math',
+			'  -3..-1 formatting_formatting-math_formatting-math-begin_keyword_math_math-block',
+			'0..1 HyperMD-math',
+			'  0..1 math',
+			'2..4 HyperMD-math',
+			'  2..4 formatting_formatting-math_formatting-math-end_keyword_math_math-',
+		]);
 	});
 });
