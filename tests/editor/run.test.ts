@@ -49,7 +49,7 @@ describe('names', () => {
 		expect(type(keys)).toBe(expected);
 	});
 
-	it.each(['hat', 'bf', 'xinv', 'xii'])('leaves %s for later', (keys) => {
+	it.each(['mat', 'teq', 'where'])('leaves %s for later', (keys) => {
 		expect(type(keys)).toBe(`${keys}‸`);
 	});
 
@@ -108,7 +108,7 @@ describe('spaces', () => {
 	it('gives the space back when the name goes away', () => {
 		expect(type('x pi')).toBe('x\\pi‸');
 		expect(type('x pin')).toBe('x\\pi n‸');
-		expect(type('x pinv')).toBe('x pinv‸');
+		expect(type('x pinv')).toBe('x p^{-1}‸');
 	});
 
 	it.each([

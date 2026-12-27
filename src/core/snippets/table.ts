@@ -3,13 +3,22 @@
  *
  * Which names exist depends on the formula: `env` names only exist in block formulas.
  */
+import type { ScriptMark } from '../engine/symbol';
 import { parseTemplate, type TemplatePart } from '../engine/template';
 import type { SnippetData, SnippetEntry } from './validate';
 
 export type FormulaKind = 'inline' | 'block';
 
 /** What a name turns into. */
-export type Output = { kind: 'text'; text: string } | { kind: 'template'; parts: TemplatePart[] };
+export type Output =
+	| { kind: 'text'; text: string }
+	| { kind: 'template'; parts: TemplatePart[] }
+	/** Goes around the next symbol, or before it, as in `\,dx`. */
+	| { kind: 'wrapper'; command: string; isPrefix: boolean }
+	/** Goes to the symbol before. Letters stay letters where a script has just been opened. */
+	| { kind: 'script'; mark: ScriptMark; content: string; isLetters: boolean }
+	/** Opens a script on the symbol before. */
+	| { kind: 'openScript'; mark: ScriptMark };
 
 export interface NameTable {
 	names: ReadonlyMap<string, SnippetEntry>;
@@ -67,7 +76,7 @@ function buildTable(entries: SnippetEntry[], split: [string, string][], kind: Fo
 	}
 
 	const pairs = new Set(split.map((pair) => pair.join('|')));
-	const results = [...outputs.values()].flatMap((output) => (output.kind === 'text' ? [output.text] : output.parts));
+	const results = [...outputs.values()].flatMap(textsOf).join('\n');
 	return {
 		names,
 		longest: Math.max(1, ...[...names.keys()].map((name) => name.length)),
@@ -76,17 +85,41 @@ function buildTable(entries: SnippetEntry[], split: [string, string][], kind: Fo
 		outputOf: (name) => outputs.get(name) ?? null,
 		expansionOf: (command) => expansions.get(command) ?? null,
 		withSpace: [...names.keys()].filter((name) => name.includes(' ')).sort((a, b) => b.length - a.length),
-		commands: new Set(results.flatMap((part) => (typeof part === 'string' ? (part.match(/\\[A-Za-z]+/g) ?? []) : []))),
+		commands: new Set(results.match(/\\[A-Za-z]+/g) ?? []),
 	};
 }
 
-/** Names of the groups that are not handled here yet take part in cutting only. */
-function makeOutput(entry: SnippetEntry, kind: FormulaKind): Output | null {
-	const result = entry.result[kind];
-	if (entry.group === 'math.names') return { kind: 'text', text: `\\${entry.name}` };
-	if (entry.group === 'math.aliases') return { kind: 'text', text: result };
-	if (entry.group === 'math.templates' || (entry.group === 'math.scripts' && entry.category === 'OPEN')) {
-		return { kind: 'template', parts: parseTemplate(result) };
+function textsOf(output: Output): string[] {
+	switch (output.kind) {
+		case 'text':
+			return [output.text];
+		case 'template':
+			return output.parts.filter((part) => typeof part === 'string');
+		case 'wrapper':
+			return [output.command];
+		case 'script':
+			return [output.content];
+		default:
+			return [];
 	}
-	return null;
+}
+
+/** Names of the groups that are not handled here yet take part in cutting only. */
+function makeOutput({ name, group, category, result }: SnippetEntry, kind: FormulaKind): Output | null {
+	const text = result[kind];
+	switch (group) {
+		case 'math.names':
+			return { kind: 'text', text: `\\${name}` };
+		case 'math.aliases':
+			return { kind: 'text', text };
+		case 'math.templates':
+			return { kind: 'template', parts: parseTemplate(text) };
+		case 'math.wrappers':
+			return { kind: 'wrapper', command: category === 'ACC' ? `\\${name}` : text, isPrefix: category === 'PREFIX' };
+		case 'math.scripts':
+			if (category === 'OPEN') return { kind: 'openScript', mark: text.startsWith('^') ? '^' : '_' };
+			return { kind: 'script', mark: category === 'SUP' ? '^' : '_', content: text, isLetters: category === 'DOUBLE' };
+		default:
+			return null;
+	}
 }

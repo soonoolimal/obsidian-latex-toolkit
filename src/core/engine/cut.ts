@@ -6,8 +6,11 @@ import type { NameTable } from '../snippets/table';
 export interface Piece {
 	/** The letters as typed. */
 	typed: string;
-	/** `letter` is a character that is not part of a name. `command` was typed with its `\`. */
-	kind: 'name' | 'letter' | 'command';
+	/**
+	 * `letter` is a character that is not part of a name. `command` was typed with its `\`.
+	 * `literal` stays as typed, whatever it is.
+	 */
+	kind: 'name' | 'letter' | 'command' | 'literal';
 }
 
 /** The best way to cut the rest of the letters, given its first piece. */

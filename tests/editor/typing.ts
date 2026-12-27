@@ -63,7 +63,7 @@ export class Typist {
 			this.apply(change || { changes: { from, to, insert: '<tab>' }, selection: { anchor: from + 5 } });
 		} else if (key === BACKSPACE) {
 			this.apply(
-				eraseCharacter(this.state, tables) ?? {
+				eraseCharacter(this.state) ?? {
 					...this.state.changeByRange((range) => {
 						const start = range.empty ? range.from - 1 : range.from;
 						return { changes: { from: start, to: range.to }, range: EditorSelection.cursor(start) };
@@ -72,7 +72,7 @@ export class Typist {
 				},
 			);
 		} else if (key === UNDO) {
-			const change = revertConversion(this.state, tables);
+			const change = revertConversion(this.state);
 			if (change) this.apply(change);
 			else undo({ state: this.state, dispatch: (transaction) => (this.state = transaction.state) });
 		} else if (key === LEFT || key === RIGHT) {
