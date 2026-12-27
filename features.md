@@ -309,8 +309,7 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 구현하면서 확인할 것:
 
 - "기호 하나"의 정확한 범위 (`wrappers`, `scripts`, 숫자 첨자가 붙는 대상)
-- 표시 기능이 Live Preview, 읽기 모드, PDF export에서 모두 적용되는지
-- 설정을 바꾸면 열려 있는 노트가 다시 렌더링되는지
+- 표시 기능이 PDF export에도 적용되는지. Live Preview와 읽기 모드에서는 확인했습니다.
+- 설정을 바꾸면 읽기 모드로 열려 있는 노트도 다시 렌더링되는지. Live Preview에서는 확인했습니다.
 - 플러그인을 끄면 원래 렌더링으로 돌아가는지
 - 표시 기능이 Equation Citator에서 가져올 수식 미리보기에도 적용되는지
-- 줄 간격이 Obsidian 안에서도 직접 쓴 `\\[0.5em]`과 같은 높이인지. MathJax 3.2.2와 4.1.3 단독으로는 같았습니다.
