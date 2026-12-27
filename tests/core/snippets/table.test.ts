@@ -14,8 +14,8 @@ describe('buildTables', () => {
 	});
 
 	it('leaves names alone that the engine does not handle yet', () => {
-		expect(tables.block.names.has('hat')).toBe(true);
-		expect(tables.block.outputOf('hat')).toBeNull();
+		expect(tables.block.names.has('teq')).toBe(true);
+		expect(tables.block.outputOf('teq')).toBeNull();
 		expect(tables.block.outputOf('nothing')).toBeNull();
 	});
 

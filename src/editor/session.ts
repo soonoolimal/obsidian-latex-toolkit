@@ -9,8 +9,20 @@ import {
 	StateField,
 	type Transaction,
 } from '@codemirror/state';
+import type { Cells } from '../core/engine/space';
 import type { Stop } from '../core/engine/template';
+import type { NameTable } from '../core/snippets/table';
 import { followSelection, mapStops, NO_STOPS, placeLiveStops, type Stops } from './tabstops/stops';
+
+/** What the engine needs to know about a position in a formula. */
+export interface Place {
+	table: NameTable;
+	/** The formula up to the position. */
+	source: string;
+	/** The current line up to the position, after the `> ` marks of a callout. */
+	line: string;
+	cells: Cells;
+}
 
 /** The letters typed at one cursor without a space, and what they turned into. */
 export interface Run {
@@ -18,11 +30,13 @@ export interface Run {
 	typed: string;
 	/** How many of them were already in the note. They have been left alone, so they stay. */
 	literal: number;
-	/** The space that was before the letters. A command may have taken it away. */
-	space: '' | ' ';
-	/** What stands in the note for the space and the letters, from this position. */
+	/** Scripts and a space that were right before the letters, and may change with them. */
+	lead: string;
+	/** What stands in the note for the lead and the letters, from this position. */
 	text: string;
 	from: number;
+	/** What was before the lead when the run began. It cannot change without ending the run. */
+	place: Place;
 	/** The selection, as positions in `text`. They differ while a placeholder is selected. */
 	anchor: number;
 	cursor: number;

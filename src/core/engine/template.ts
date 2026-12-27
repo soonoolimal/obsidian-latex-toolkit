@@ -36,6 +36,10 @@ export interface FilledTemplate {
 	stops: Stop[];
 }
 
+export function hasHole(parts: TemplatePart[]): boolean {
+	return parts.some((part) => typeof part !== 'string');
+}
+
 /** The text of a template up to its hole 0. */
 export function textBeforeContent(parts: TemplatePart[]): string {
 	let text = '';

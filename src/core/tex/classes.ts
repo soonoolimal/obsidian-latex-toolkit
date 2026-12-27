@@ -43,6 +43,26 @@ const BINARY_OPERATORS = `
 	triangleleft triangleright uplus vartriangle vee veebar wedge wr
 `;
 
+const LETTERS = `
+	alpha beta gamma delta epsilon varepsilon zeta eta theta vartheta iota kappa varkappa lambda mu nu xi pi varpi
+	rho varrho sigma varsigma tau upsilon phi varphi chi psi omega digamma
+	Gamma Delta Theta Lambda Xi Pi Sigma Upsilon Phi Psi Omega
+	varGamma varDelta varTheta varLambda varXi varPi varSigma varUpsilon varPhi varPsi varOmega
+	ell hbar hslash imath jmath wp Re Im aleph beth gimel daleth eth
+`;
+
+/** Taken from MathJax like the lists above, without letters, triangles and other shapes. */
+const ORDINARY_SYMBOLS = `
+	angle bot complement emptyset exists flat forall infty mho nabla natural neg nexists partial prime sharp
+	surd top varnothing
+`;
+
+/** `\left` and the like are not here, because `takesBracket` tells. */
+const OPENING_OR_LAYOUT = `
+	langle lbrace lbrack lceil lfloor lgroup lmoustache lvert lVert llcorner ulcorner colon cdotp ldotp not limits
+	nolimits displaystyle textstyle scriptstyle scriptscriptstyle
+`;
+
 const CLASSES = new Map<string, OperatorClass>([
 	...commandsIn(RELATIONS).map((name) => [name, 'relation'] as const),
 	...commandsIn(BINARY_OPERATORS).map((name) => [name, 'binary'] as const),
@@ -53,6 +73,25 @@ const CLASSES = new Map<string, OperatorClass>([
 /** Class of a single symbol such as `=` or `\leq`, or `null` when it is not an operator. */
 export function operatorClass(symbol: string): OperatorClass | null {
 	return CLASSES.get(symbol) ?? null;
+}
+
+const LETTER_COMMANDS = new Set(commandsIn(LETTERS));
+const SYMBOL_COMMANDS = new Set(commandsIn(LETTERS + ORDINARY_SYMBOLS));
+const NOT_SCRIPTED = new Set(commandsIn(OPENING_OR_LAYOUT));
+
+/** `x`, `\alpha` or `\ell`. */
+export function isLetter(token: string): boolean {
+	return /^[A-Za-z]$/.test(token) || LETTER_COMMANDS.has(token);
+}
+
+/** A letter, or a command that stands in its place, such as `\nabla`. Not a function or an operator. */
+export function isOrdinary(token: string): boolean {
+	return /^[A-Za-z0-9]$/.test(token) || SYMBOL_COMMANDS.has(token);
+}
+
+/** Whether a command can have a subscript. Unknown commands can. */
+export function takesScripts(command: string): boolean {
+	return /^\\[A-Za-z]/.test(command) && operatorClass(command) === null && !NOT_SCRIPTED.has(command);
 }
 
 function commandsIn(list: string): string[] {
