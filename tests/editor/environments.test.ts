@@ -69,6 +69,7 @@ describe('notes', () => {
 		['align*', 'xdescy', 'x &&(y‸)'],
 		['cases', 'x if', 'x &\\text{if }‸'],
 		['cases', 'xtabif', 'x &\\text{if }‸'],
+		['cases', 'pif', 'p &\\text{if }‸'],
 		['gather*', 'xs.t.', 'x \\qquad\\text{s.t. }‸'],
 	])('in %s: %s becomes %s', (environment, keys, expected) => {
 		expect(typeIn(environment, '‸', keys)).toBe(expected);
