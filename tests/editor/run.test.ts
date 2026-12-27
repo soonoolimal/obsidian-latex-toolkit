@@ -49,7 +49,7 @@ describe('names', () => {
 		expect(type(keys)).toBe(expected);
 	});
 
-	it.each(['frac', 'max', 'hat', 'set', 'xinv'])('leaves %s for later', (keys) => {
+	it.each(['hat', 'bf', 'xinv', 'xii'])('leaves %s for later', (keys) => {
 		expect(type(keys)).toBe(`${keys}‸`);
 	});
 

@@ -9,10 +9,12 @@ smaller codebase.
 - **Desktop only** (`isDesktopOnly: true`).
 - Plugin id: `latex-toolkit`.
 
-Status: in development. In formulas, the names and abbreviations of `snippets.js` turn into commands
-as you type (`alpha`, `sbs`, `xinnRR`), and spaces are added only where they are needed. Templates,
-subscripts, text snippets and environments do not work yet. The status bar shows how the plugin reads
-the place of the cursor, and a test command checks the MathJax hook.
+Status: in development. In formulas, the names, abbreviations and templates of `snippets.js` turn into
+commands as you type (`alpha`, `xinnRR`, `frac`, `setminus`), `_` and `^` open braces, and spaces are
+added only where they are needed. Tab moves through the holes of a template and adds the limits of
+`sum` or `int`. Wrappers (`hatx`), automatic subscripts (`x1`), environments, and everything outside
+formulas do not work yet. The status bar shows how the plugin reads the place of the cursor, and a
+test command checks the MathJax hook.
 
 ## Repository layout
 

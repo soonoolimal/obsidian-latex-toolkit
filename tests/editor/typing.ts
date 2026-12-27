@@ -1,8 +1,11 @@
 /** Types into an editor state the way `input.ts` does, without a browser. */
 import { history, undo } from '@codemirror/commands';
-import { EditorState, type TransactionSpec } from '@codemirror/state';
+import { EditorSelection, EditorState, type TransactionSpec } from '@codemirror/state';
 import { vi } from 'vitest';
-import { eraseCharacter, revertConversion, runField, typeCharacter } from '../../src/editor/run';
+import { skipBracket } from '../../src/editor/brackets/skip';
+import { eraseCharacter, revertConversion, typeCharacter } from '../../src/editor/run';
+import { session } from '../../src/editor/session';
+import { expandCommand, moveToHole } from '../../src/editor/tabstops/move';
 import { tables } from '../snippets';
 import { fakeMarkdown } from './fake-markdown';
 
@@ -11,6 +14,8 @@ const BACKSPACE = '⌫';
 const UNDO = '↶';
 const LEFT = '←';
 const RIGHT = '→';
+const TAB = '⇥';
+const SHIFT_TAB = '⇤';
 
 export class Typist {
 	private state: EditorState;
@@ -22,7 +27,7 @@ export class Typist {
 		this.state = EditorState.create({
 			doc: before + second + (third ?? ''),
 			selection: { anchor, head: third === undefined ? anchor : anchor + second.length },
-			extensions: [fakeMarkdown, history(), runField],
+			extensions: [fakeMarkdown, history(), session, EditorState.allowMultipleSelections.of(true)],
 		});
 	}
 
@@ -34,10 +39,16 @@ export class Typist {
 		return this;
 	}
 
-	/** The note, with `‸` at the cursor. */
+	/** The note, with `‸` at each cursor and `«»` around what is selected. */
 	get text(): string {
-		const { head } = this.state.selection.main;
-		return `${this.state.sliceDoc(0, head)}‸${this.state.sliceDoc(head)}`;
+		let text = '';
+		let end = 0;
+		for (const { from, to, empty } of this.state.selection.ranges) {
+			text += this.state.sliceDoc(end, from);
+			text += empty ? '‸' : `«${this.state.sliceDoc(from, to)}»`;
+			end = to;
+		}
+		return text + this.state.sliceDoc(end);
 	}
 
 	apply(change: TransactionSpec): void {
@@ -46,10 +57,17 @@ export class Typist {
 
 	private press(key: string): void {
 		const { from, to, head } = this.state.selection.main;
-		if (key === BACKSPACE) {
+		if (key === TAB || key === SHIFT_TAB) {
+			const change =
+				(key === TAB && expandCommand(this.state, tables)) || moveToHole(this.state, key === TAB ? 1 : -1);
+			this.apply(change || { changes: { from, to, insert: '<tab>' }, selection: { anchor: from + 5 } });
+		} else if (key === BACKSPACE) {
 			this.apply(
 				eraseCharacter(this.state, tables) ?? {
-					changes: { from: from === to ? from - 1 : from, to },
+					...this.state.changeByRange((range) => {
+						const start = range.empty ? range.from - 1 : range.from;
+						return { changes: { from: start, to: range.to }, range: EditorSelection.cursor(start) };
+					}),
 					userEvent: 'delete.backward',
 				},
 			);
@@ -61,11 +79,11 @@ export class Typist {
 			this.apply({ selection: { anchor: head + (key === LEFT ? -1 : 1) }, userEvent: 'select' });
 		} else {
 			this.apply(
-				typeCharacter(this.state, from, to, key, tables) ?? {
-					changes: { from, to, insert: key },
-					selection: { anchor: from + key.length },
-					userEvent: 'input.type',
-				},
+				skipBracket(this.state, key) ??
+					typeCharacter(this.state, from, to, key, tables) ?? {
+						...this.state.replaceSelection(key),
+						userEvent: 'input.type',
+					},
 			);
 		}
 	}
