@@ -1,17 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { tables } from '../../snippets';
 
+function text(name: string): string | null {
+	const output = tables.inline.outputOf(name);
+	return output?.kind === 'text' ? output.text : null;
+}
+
 describe('buildTables', () => {
 	it('gives the results of names and aliases', () => {
-		expect(tables.inline.resultOf('alpha')).toBe('\\alpha');
-		expect(tables.inline.resultOf('inn')).toBe('\\in');
-		expect(tables.inline.resultOf('given')).toBe('\\mid');
+		expect(text('alpha')).toBe('\\alpha');
+		expect(text('inn')).toBe('\\in');
+		expect(text('given')).toBe('\\mid');
 	});
 
 	it('leaves names alone that the engine does not handle yet', () => {
-		expect(tables.block.names.has('frac')).toBe(true);
-		expect(tables.block.resultOf('frac')).toBeNull();
-		expect(tables.block.resultOf('nothing')).toBeNull();
+		expect(tables.block.names.has('hat')).toBe(true);
+		expect(tables.block.outputOf('hat')).toBeNull();
+		expect(tables.block.outputOf('nothing')).toBeNull();
 	});
 
 	it('has the names of block environments in block formulas only', () => {
