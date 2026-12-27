@@ -9,15 +9,15 @@
 import type { EditorState, SelectionRange, TransactionSpec } from '@codemirror/state';
 import { cut, type Piece } from '../core/engine/cut';
 import { asTyped, render, type Rendered } from '../core/engine/render';
-import { cellsOf } from '../core/engine/space';
 import { symbolBefore } from '../core/engine/symbol';
 import type { NameTable, NameTables } from '../core/snippets/table';
 import { operatorClass } from '../core/tex/classes';
-import { quotePrefixLength, scanTex } from '../core/tex/scan';
+import { dropQuoteMarks, quotePrefixLength } from '../core/tex/lines';
+import { scanTex } from '../core/tex/scan';
 import { takesBracket, tokenize } from '../core/tex/tokens';
-import { getCursorContext } from './context';
+import { getCursorContext, startOfNextLine } from './context';
 import { type Edit, insertPlainly, replaceTexts } from './edit';
-import { getSession, insertAt, type Place, type Run } from './session';
+import { getSession, insertAt, type Place, type Run, runAt } from './session';
 
 /**
  * The change that a typed character makes, or `null` to let the editor insert it.
@@ -36,7 +36,7 @@ export function typeCharacter(
 	const { runs } = getSession(state);
 	const edits: (TypedEdit | null)[] = [];
 	for (const [index, range] of ranges.entries()) {
-		const current = runs[index];
+		const current = runAt(runs, range);
 		const known = current?.kind === 'formula' ? current : null;
 		edits.push(typeAt(state, range, known, ranges[index - 1]?.to ?? 0, char, tables));
 	}
@@ -112,8 +112,7 @@ function typeAt(
 		from: run.from,
 		to: end,
 		text: run.text,
-		rendered,
-		run: finishRun(next, rendered),
+		...finishRun(next, rendered),
 		joins: known !== null && known.growing && isUnsettled(known),
 	};
 }
@@ -132,8 +131,8 @@ function rewriteRuns(
 		if (!changed) return null;
 		const end = run.from + run.text.length;
 		const rendered = renderRun(changed.pieces, run, state.sliceDoc(end, end + 1));
-		const next = changed.next && finishRun(changed.next, rendered);
-		edits.push({ from: run.from, to: end, text: run.text, rendered, run: next });
+		const finished = finishRun(changed.next ?? run, rendered);
+		edits.push({ from: run.from, to: end, text: run.text, ...finished, run: changed.next && finished.run });
 	}
 	return edits.length > 0 ? replaceTexts(state, edits, { userEvent, continues: true }) : null;
 }
@@ -142,13 +141,15 @@ function getPlace(state: EditorState, pos: number, limit: number, tables: NameTa
 	const { formula, tex } = getCursorContext(state, pos);
 	if (!formula || tex?.mode !== 'math') return null;
 	const line = state.doc.lineAt(pos);
-	const lineStart = line.from + quotePrefixLength(line.text, formula.quoteDepth);
-	const environment = tex.environments[tex.environments.length - 1] ?? null;
+	const formulaStart = line.from + quotePrefixLength(line.text, formula.quoteDepth);
+	const row = state.sliceDoc(formula.from + tex.rowStart, pos);
 	return {
 		table: tables[formula.kind],
 		source: state.sliceDoc(formula.from, pos),
-		line: state.sliceDoc(Math.min(pos, Math.max(lineStart, formula.from, limit)), pos),
-		cells: tex.braceDepth === 0 ? cellsOf(environment) : null,
+		line: state.sliceDoc(Math.min(pos, Math.max(formulaStart, formula.from, limit)), pos),
+		row: dropQuoteMarks(row, formula.quoteDepth),
+		environment: tex.environments[tex.environments.length - 1] ?? null,
+		lineStart: startOfNextLine(state, pos, formula),
 	};
 }
 
@@ -188,10 +189,12 @@ function createRun(place: Place, pos: number, typed: string): Run {
 			...place,
 			source: place.source.slice(0, place.source.length - text.length),
 			line: place.line.slice(0, place.line.length - text.length),
+			row: place.row.slice(0, place.row.length - text.length),
 		},
 		from: pos - text.length,
 		anchor: text.length,
 		cursor: text.length,
+		others: [],
 		growing: false,
 		closed: false,
 	};
@@ -211,13 +214,18 @@ function cutRun({ typed, place, literal }: Run): Piece[] {
 
 /** @param after What follows the run. */
 function renderRun(pieces: Piece[], { place, lead, literal }: Run, after: string): Rendered {
-	return render(pieces, place.table, { before: place.line, lead, after, cells: place.cells, literal });
+	const { table, line, row, environment, lineStart } = place;
+	return render(pieces, table, { before: line, lead, after, row, environment, lineStart, literal });
 }
 
-function finishRun(run: Run, { text, anchor, cursor, stops }: Rendered): Run {
+/** Remembers what the letters of the run turned into. */
+function finishRun(run: Run, rendered: Rendered): Pick<Edit, 'rendered'> & { run: Run } {
+	const { text, anchor, cursor, stops } = rendered;
 	const source = run.place.source + text.slice(0, anchor);
 	const closed = stops.length > 0 && scanTex(source, source.length).mode !== 'math';
-	return { ...run, text, anchor, cursor, closed };
+	// The engine writes the same into equal holes. Where it does not act, each of them needs a cursor.
+	const others = closed ? (stops[0]?.ranges.slice(1) ?? []) : [];
+	return { rendered: { ...rendered, others }, run: { ...run, text, anchor, cursor, others, closed } };
 }
 
 interface Conversion {

@@ -9,7 +9,7 @@ export interface Edit {
 	text: string;
 	from: number;
 	to: number;
-	rendered: Pick<Rendered, 'text' | 'anchor' | 'cursor' | 'stops'>;
+	rendered: Pick<Rendered, 'text' | 'anchor' | 'cursor' | 'stops'> & { others: Stop['ranges'] };
 	/** What to remember. The position is not adjusted yet to the edits before it. */
 	run: AnyRun | null;
 }
@@ -21,13 +21,13 @@ export function insertPlainly({ from, to }: Pick<Edit, 'from' | 'to'>, char: str
 
 /** Text with the cursor behind it. */
 export function plain(text: string): Edit['rendered'] {
-	return { text, anchor: text.length, cursor: text.length, stops: [] };
+	return { text, anchor: text.length, cursor: text.length, others: [], stops: [] };
 }
 
 /** A template with its first hole selected. */
 export function atFirstHole({ text, stops }: FilledTemplate): Edit['rendered'] {
-	const { from, to } = stops[0]?.ranges[0] ?? { from: text.length, to: text.length };
-	return { text, stops, anchor: from, cursor: to };
+	const [first = { from: text.length, to: text.length }, ...others] = stops[0]?.ranges ?? [];
+	return { text, stops, anchor: first.from, cursor: first.to, others };
 }
 
 export interface EditOptions {
@@ -45,7 +45,9 @@ export function replaceTexts(state: EditorState, edits: Edit[], options: EditOpt
 	for (const edit of edits) {
 		const { rendered } = edit;
 		const from = edit.from + shift;
-		ranges.push(EditorSelection.range(from + rendered.anchor, from + rendered.cursor));
+		for (const hole of [{ from: rendered.anchor, to: rendered.cursor }, ...rendered.others]) {
+			ranges.push(EditorSelection.range(from + hole.from, from + hole.to));
+		}
 		if (edit.run) runs.push({ ...edit.run, from });
 		// The same hole at several cursors is one hole.
 		shiftStops(rendered.stops, from).forEach((stop, index) => {

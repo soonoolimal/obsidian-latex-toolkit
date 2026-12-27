@@ -13,10 +13,17 @@ describe('buildTables', () => {
 		expect(text('given')).toBe('\\mid');
 	});
 
-	it('leaves names alone that the engine does not handle yet', () => {
-		expect(tables.block.names.has('teq')).toBe(true);
-		expect(tables.block.outputOf('teq')).toBeNull();
+	it('has a result for every name', () => {
+		for (const table of [tables.inline, tables.block]) {
+			for (const name of table.names.keys()) expect(table.outputOf(name), name).not.toBeNull();
+		}
 		expect(tables.block.outputOf('nothing')).toBeNull();
+	});
+
+	it('writes matrices on one line in inline formulas', () => {
+		const hole = { number: 0, placeholder: '' };
+		expect(tables.block.outputOf('pmat')).toMatchObject({ parts: ['\\begin{pmatrix}\n', hole, '\n\\end{pmatrix}'] });
+		expect(tables.inline.outputOf('pmat')).toMatchObject({ parts: ['\\begin{pmatrix}', hole, '\\end{pmatrix}'] });
 	});
 
 	it('has the names of block environments in block formulas only', () => {

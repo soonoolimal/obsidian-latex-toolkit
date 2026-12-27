@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { quoteDepth, quotePrefixLength, scanTex, type TexContext } from '../../../src/core/tex/scan';
+import { nextLineStart, quoteDepth, quotePrefixLength } from '../../../src/core/tex/lines';
+import { environmentEnd, scanTex, type TexContext } from '../../../src/core/tex/scan';
 
 /** `‸` marks the cursor. */
 function scan(text: string): TexContext {
@@ -73,6 +74,28 @@ describe('scanTex', () => {
 
 	it('stops at a lone backslash', () => {
 		expect(scan('x\\‸').mode).toBe('math');
+	});
+});
+
+describe('nextLineStart', () => {
+	it.each([
+		['x', ''],
+		['> x', '> '],
+		['- x', '  '],
+		['\t12. x', '\t    '],
+		['> - x', '>   '],
+		['-x', ''],
+	])('of %j is %j', (line, expected) => {
+		expect(nextLineStart(line)).toBe(expected);
+	});
+});
+
+describe('environmentEnd', () => {
+	it('skips environments that open and close on the way', () => {
+		const source = '\\begin{align}x\\begin{cases}y\\end{cases}\\end{align}';
+		expect(environmentEnd(source, source.indexOf('x'))?.to).toBe(source.length);
+		expect(environmentEnd(source, source.indexOf('y'))?.from).toBe(source.indexOf('\\end{cases}'));
+		expect(environmentEnd('x', 0)).toBeNull();
 	});
 });
 

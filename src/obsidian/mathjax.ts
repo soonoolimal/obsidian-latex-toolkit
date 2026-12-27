@@ -77,13 +77,15 @@ export class MathJaxHook {
 	}
 }
 
-/** Draws the formulas of all open notes again. */
-export async function redrawNotes(app: App): Promise<void> {
+/** Draws the formulas of open notes again. `isAffected` gets the text of a note. */
+export async function redrawNotes(app: App, isAffected: (text: string) => boolean = () => true): Promise<void> {
 	for (const leaf of app.workspace.getLeavesOfType('markdown')) {
+		// Notes in tabs that were not opened yet have nothing drawn.
+		if (!(leaf.view instanceof MarkdownView) || !isAffected(leaf.view.getViewData())) continue;
 		// Not part of the plugin API, but the only way that also redraws Live Preview.
 		const { rebuildView } = leaf as { rebuildView?: () => Promise<void> | void };
 		if (rebuildView) await rebuildView.call(leaf);
-		else if (leaf.view instanceof MarkdownView) leaf.view.previewMode.rerender(true);
+		else leaf.view.previewMode.rerender(true);
 	}
 }
 

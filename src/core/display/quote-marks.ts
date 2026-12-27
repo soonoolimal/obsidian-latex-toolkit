@@ -1,4 +1,4 @@
-import { quoteDepth, quotePrefixLength } from '../tex/scan';
+import { dropQuoteMarks, quoteDepth } from '../tex/lines';
 
 /**
  * Takes the `> ` of a callout away from the lines of a formula.
@@ -8,10 +8,12 @@ import { quoteDepth, quotePrefixLength } from '../tex/scan';
  * the one with the closing `$$`.
  */
 export function removeQuoteMarks(tex: string): string {
-	const [first = '', ...rest] = tex.split('\n');
-	if (rest.length === 0) return tex;
+	const lines = tex.split('\n').slice(1);
 	// In a callout every line has the marks. More of them on a single line belong to the formula.
-	const depth = Math.min(...rest.map(quoteDepth));
-	if (depth === 0) return tex;
-	return [first, ...rest.map((line) => line.slice(quotePrefixLength(line, depth)))].join('\n');
+	return lines.length === 0 ? tex : dropQuoteMarks(tex, Math.min(...lines.map(quoteDepth)));
+}
+
+/** Whether a note may have a block formula in a callout. */
+export function mayQuoteFormula(note: string): boolean {
+	return />.*\$\$/.test(note);
 }

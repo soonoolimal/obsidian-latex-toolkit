@@ -49,10 +49,6 @@ describe('names', () => {
 		expect(type(keys)).toBe(expected);
 	});
 
-	it.each(['mat', 'teq', 'where'])('leaves %s for later', (keys) => {
-		expect(type(keys)).toBe(`${keys}‸`);
-	});
-
 	it('works in inline formulas', () => {
 		expect(new Typist('a $‸$ b').type('xinnRR').text).toBe('a $x\\in\\mathbb{R}‸$ b');
 	});

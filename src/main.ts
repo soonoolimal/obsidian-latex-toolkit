@@ -1,5 +1,6 @@
 import type { EditorView } from '@codemirror/view';
 import { apiVersion, MarkdownView, Notice, Plugin } from 'obsidian';
+import { mayQuoteFormula } from './core/display/quote-marks';
 import { describeNodes, getCursorContext } from './editor/context';
 import { snippetInput } from './editor/input';
 import { displayTest } from './obsidian/display-test';
@@ -16,9 +17,9 @@ export default class LatexToolkitPlugin extends Plugin {
 		this.registerEditorExtension(snippetInput(() => this.snippets.names));
 		this.registerEditorExtension(statusBarExtension(this.addStatusBarItem()));
 		this.register(() => {
-			const changed = this.mathJax.rendering !== null;
+			const isTesting = this.mathJax.rendering !== null;
 			this.mathJax.remove();
-			if (changed) void redrawNotes(this.app);
+			void redrawNotes(this.app, isTesting ? undefined : mayQuoteFormula);
 		});
 		this.addCommands();
 
@@ -27,7 +28,10 @@ export default class LatexToolkitPlugin extends Plugin {
 			// Coming back from the editor where snippets.js was changed.
 			this.registerDomEvent(window, 'focus', () => void this.snippets.reloadIfChanged());
 
-			if (!(await this.mathJax.install())) {
+			if (await this.mathJax.install()) {
+				// Obsidian drew the notes that were open already without the plugin.
+				await redrawNotes(this.app, mayQuoteFormula);
+			} else {
 				new Notice('LaTeX Toolkit: could not connect to MathJax. Run "Copy diagnostics" and report it.');
 			}
 		});

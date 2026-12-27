@@ -66,14 +66,24 @@ export function followSelection(stops: Stops, selection: EditorSelection): Stops
 	return current === stops.current ? stops : { ...stops, current };
 }
 
-/** Where Tab (`1`) or Shift+Tab (`-1`) goes. */
-export function selectionAt(stops: Stops, selection: EditorSelection, direction: 1 | -1): EditorSelection | null {
+/**
+ * Where Tab (`1`) or Shift+Tab (`-1`) goes.
+ * @param within Only holes in this range count, and not those around the cursor.
+ */
+export function selectionAt(
+	stops: Stops,
+	selection: EditorSelection,
+	direction: 1 | -1,
+	within: { from: number; to: number } | null = null,
+): EditorSelection | null {
 	// A selected placeholder is kept by going to its end.
 	const own = stops.list[stops.current];
-	if (direction > 0 && own && stops.current === stops.list.length - 1) return select(own, 'end');
+	const isLast = stops.current === stops.list.length - 1;
+	if (direction > 0 && own && isLast && !(within && selection.main.empty)) return select(own, 'end');
 	for (let index = stops.current + direction; index >= 0 && index < stops.list.length; index += direction) {
 		const stop = stops.list[index];
 		if (!stop) break;
+		if (within && (holds(stop, selection) || !isWithin(stop, within))) continue;
 		// Inside a hole that surrounds the current one, go to its end.
 		const next = holds(stop, selection) ? select(stop, 'end') : select(stop, 'all');
 		if (!next.eq(selection)) return next;
@@ -85,6 +95,10 @@ function holds(stop: Stop, selection: EditorSelection): boolean {
 	const isInside = (range: SelectionRange): boolean =>
 		stop.ranges.some(({ from, to }) => from <= range.from && range.to <= to);
 	return selection.ranges.every(isInside);
+}
+
+function isWithin(stop: Stop, within: { from: number; to: number }): boolean {
+	return stop.ranges.every(({ from, to }) => within.from <= from && to <= within.to);
 }
 
 export function select(stop: Stop, part: 'all' | 'end'): EditorSelection {

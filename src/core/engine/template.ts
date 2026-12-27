@@ -40,6 +40,11 @@ export function hasHole(parts: TemplatePart[]): boolean {
 	return parts.some((part) => typeof part !== 'string');
 }
 
+/** Puts `start` in front of every line but the first. */
+export function indentLines(parts: TemplatePart[], start: string): TemplatePart[] {
+	return parts.map((part) => (typeof part === 'string' ? part.replaceAll('\n', `\n${start}`) : part));
+}
+
 /** The text of a template up to its hole 0. */
 export function textBeforeContent(parts: TemplatePart[]): string {
 	let text = '';

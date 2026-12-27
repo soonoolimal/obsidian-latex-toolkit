@@ -2,7 +2,7 @@
 import { history, undo } from '@codemirror/commands';
 import { EditorSelection, EditorState, type TransactionSpec } from '@codemirror/state';
 import { vi } from 'vitest';
-import { onBackspace, onCharacter, onShiftTab, onTab, onUndo, type Response } from '../../src/editor/keys';
+import { onBackspace, onCharacter, onShiftEnter, onShiftTab, onTab, onUndo, type Response } from '../../src/editor/keys';
 import { session } from '../../src/editor/session';
 import { tables } from '../snippets';
 import { fakeMarkdown } from './fake-markdown';
@@ -14,6 +14,7 @@ const LEFT = '←';
 const RIGHT = '→';
 const TAB = '⇥';
 const SHIFT_TAB = '⇤';
+const SHIFT_ENTER = '⏎';
 
 export class Typist {
 	private state: EditorState;
@@ -65,6 +66,9 @@ export class Typist {
 		if (key === TAB || key === SHIFT_TAB) {
 			if (this.follow(key === TAB ? onTab(this.state, tables) : onShiftTab(this.state))) return;
 			this.apply({ changes: { from, to, insert: '<tab>' }, selection: { anchor: from + 5 } });
+		} else if (key === SHIFT_ENTER) {
+			if (this.follow(onShiftEnter(this.state))) return;
+			this.apply({ ...this.state.replaceSelection('<enter>'), userEvent: 'input' });
 		} else if (key === BACKSPACE) {
 			if (this.follow(onBackspace(this.state))) return;
 			this.apply({
