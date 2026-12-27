@@ -16,8 +16,19 @@ export function tabOut(state: EditorState): TransactionSpec | null {
 
 	const isAtEnd = dropQuoteMarks(source.slice(pos), formula.quoteDepth).trim() === '';
 	if (!isAtEnd || !formula.close) return null;
-	const isOneLine = state.doc.lineAt(formula.open.from).to >= formula.close.to;
-	return isOneLine ? moveTo(formula.close.to) : goBelow(state, formula, formula.close.to);
+	return isOneLine(state, formula) ? moveTo(formula.close.to) : goBelow(state, formula, formula.close.to);
+}
+
+/**
+ * The template of a block formula ends right behind its `$$`. Text goes on in the line below.
+ * @param target Where the next hole is.
+ */
+export function leaveBlock(state: EditorState, target: EditorSelection): TransactionSpec | null {
+	const { formula } = placeAtCursor(state) ?? {};
+	const end = formula?.close?.to;
+	if (!formula || end !== target.main.head || !target.main.empty || isOneLine(state, formula)) return null;
+	const isLineOver = state.sliceDoc(end, state.doc.lineAt(end).to).trim() === '';
+	return isLineOver ? goBelow(state, formula, end) : null;
 }
 
 export function tabBack(state: EditorState): TransactionSpec | null {
@@ -30,7 +41,11 @@ export function tabBack(state: EditorState): TransactionSpec | null {
 	return isAtStart ? moveTo(formula.open.from) : null;
 }
 
-/** To the line under a block formula. Makes one when the note ends there. */
+function isOneLine(state: EditorState, { open, close }: Formula): boolean {
+	return state.doc.lineAt(open.from).to >= (close?.to ?? state.doc.length);
+}
+
+/** To the line under a block formula. Makes one when the note, the callout or the list item ends there. */
 function goBelow(state: EditorState, formula: Formula, end: number): TransactionSpec {
 	const opening = state.doc.lineAt(formula.open.from);
 	const start = nextLineStart(opening.text.slice(0, formula.open.from - opening.from));
@@ -38,20 +53,30 @@ function goBelow(state: EditorState, formula: Formula, end: number): Transaction
 	const spaces = trailingSpaces(state, formula);
 	const changes: { from: number; to: number; insert: string }[] = spaces ? [{ ...spaces, insert: '' }] : [];
 	let target = closing.to + 1;
-	if (closing.number === state.doc.lines) {
+	const below = closing.number < state.doc.lines ? state.doc.line(closing.number + 1) : null;
+	const place = below && startWithin(below.text, start);
+	if (!below || !place) {
 		changes.push({ from: closing.to, to: closing.to, insert: `\n${start}` });
 		target += start.length;
 	} else {
-		const below = state.doc.line(closing.number + 1);
-		const marks = quotePrefixLength(below.text, formula.quoteDepth);
-		if (quoteDepth(below.text) === quoteDepth(start)) {
-			const isEmpty = below.text.slice(marks).trim() === '';
-			if (isEmpty && below.text !== start) changes.push({ from: below.from, to: below.to, insert: start });
-			target += isEmpty ? start.length : marks;
-		}
+		if (place.isEmpty && below.text !== start) changes.push({ from: below.from, to: below.to, insert: start });
+		target += place.isEmpty ? start.length : place.length;
 	}
 	const removed = spaces ? spaces.to - spaces.from : 0;
 	return { ...moveTo(target - removed), ...(changes.length > 0 && { changes, userEvent: 'input' }) };
+}
+
+/**
+ * Where the text of a line begins, or `null` when the line is outside of the callout or list item.
+ * @param start What a line in it starts with.
+ */
+function startWithin(line: string, start: string): { length: number; isEmpty: boolean } | null {
+	const depth = quoteDepth(start);
+	const marks = quotePrefixLength(line, depth);
+	const indent = start.slice(quotePrefixLength(start, depth));
+	const isEmpty = line.slice(marks).trim() === '';
+	if (quoteDepth(line) < depth || !(isEmpty || line.startsWith(indent, marks))) return null;
+	return { length: marks + indent.length, isEmpty };
 }
 
 /** Spaces at the end of the line that the cursor leaves. The marks of a callout stay. */

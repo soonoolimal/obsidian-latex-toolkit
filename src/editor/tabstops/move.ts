@@ -7,6 +7,7 @@ import { tokenize } from '../../core/tex/tokens';
 import { getCursorContext } from '../context';
 import { atFirstHole, type Edit, replaceTexts } from '../edit';
 import { getSession, SELECT_HOLE } from '../session';
+import { leaveBlock } from '../tabout';
 import { selectionAt } from './stops';
 
 /** @param within Holes outside of this range are left out. */
@@ -16,7 +17,9 @@ export function moveToHole(
 	within: { from: number; to: number } | null = null,
 ): TransactionSpec | null {
 	const selection = selectionAt(getSession(state).stops, state.selection, direction, within);
-	return selection && { selection, userEvent: SELECT_HOLE, scrollIntoView: true };
+	if (!selection) return null;
+	const change = direction > 0 ? leaveBlock(state, selection) : null;
+	return change ?? { selection, userEvent: SELECT_HOLE, scrollIntoView: true };
 }
 
 /** Replaces the command before the cursor by its template in `expand`. */
