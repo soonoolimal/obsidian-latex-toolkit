@@ -43,6 +43,11 @@ LaTeX Toolkit에서 무엇을 치면 무엇이 되는지, 수식을 어떤 모�
 
 채울 칸이 있는 것은 틀로 나오고, 칸은 Tab으로 옮겨 다닙니다. 예: `frac` → `\frac{‸}{}`
 
+틀은 이름이 완성되는 즉시 나옵니다. 이어서 친 글자가 더 긴 이름이 되면 틀은 물러납니다. 지금 이런 이름은 `set`과 `var`뿐입니다.
+
+- `set` → `\{‸\}`, 이어서 `minus` → `\setminus`
+- `var` → `\operatorname{Var}[‸]`, 이어서 `phi` → `\varphi`
+
 편미분 분수는 `prac`, `dprac`로 입력합니다. 예: `prac` → `\frac{\partial‸}{\partial}`. `par`와 `dpar`는 `partial`과 겹치므로 두지 않습니다.
 
 다음 이름은 바로 뒤에서 Tab을 누르면 자주 쓰는 틀로 펼쳐집니다.
