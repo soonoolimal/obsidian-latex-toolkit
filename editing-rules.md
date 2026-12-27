@@ -106,6 +106,7 @@ LaTeX Toolkit에서 무엇을 치면 무엇이 되는지, 수식을 어떤 모�
 |---|---|---|
 | `xinn`, `pinn`, `sinn`, `Xinn`, `Pinn` | `x\in`, `p\in`, `s\in`, `X\in`, `P\in` | `\xi_{n}`, `\pi_{n}`, `\sin n` 등 |
 | `xii`, `pii`, `Xii`, `Pii` | `x_{i}`, `p_{i}`, `X_{i}`, `P_{i}` | `\xi i`, `\pi i` 등 |
+| `xif`, `pif`, `Xif`, `Pif` (별행) | `x \text{if }`, `p \text{if }` 등 | `\xi f`, `\pi f` 등 |
 
 ## 3. 표기
 
