@@ -2,7 +2,9 @@
 import { history, undo } from '@codemirror/commands';
 import { EditorSelection, EditorState, type TransactionSpec } from '@codemirror/state';
 import { vi } from 'vitest';
+import type { FixedSize } from '../../src/core/engine/brackets';
 import { onBackspace, onCharacter, onShiftEnter, onShiftTab, onTab, onUndo, type Response } from '../../src/editor/keys';
+import { bracketMeasure } from '../../src/editor/brackets/resize';
 import { session } from '../../src/editor/session';
 import { tables } from '../snippets';
 import { fakeMarkdown } from './fake-markdown';
@@ -16,6 +18,13 @@ const TAB = '⇥';
 const SHIFT_TAB = '⇤';
 const SHIFT_ENTER = '⏎';
 
+/** Stands in for MathJax, which tells the size of brackets. */
+const measureRoughly = (formula: string): FixedSize => {
+	if (formula.includes('\\sum_')) return '\\Bigg';
+	if (formula.includes('\\int')) return '\\bigg';
+	return formula.includes('\\frac') ? '\\Big' : '';
+};
+
 export class Typist {
 	private state: EditorState;
 
@@ -26,7 +35,13 @@ export class Typist {
 		this.state = EditorState.create({
 			doc: before + second + (third ?? ''),
 			selection: { anchor, head: third === undefined ? anchor : anchor + second.length },
-			extensions: [fakeMarkdown, history(), session, EditorState.allowMultipleSelections.of(true)],
+			extensions: [
+				fakeMarkdown,
+				history(),
+				session,
+				bracketMeasure.of(measureRoughly),
+				EditorState.allowMultipleSelections.of(true),
+			],
 		});
 	}
 

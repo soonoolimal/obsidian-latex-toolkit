@@ -1,8 +1,9 @@
 /** Builds the change that replaces what stands at each cursor. */
 import { EditorSelection, type EditorState, type StateEffect, type TransactionSpec } from '@codemirror/state';
+import type { Replacement } from '../core/engine/brackets';
 import type { Rendered } from '../core/engine/render';
 import { type FilledTemplate, shiftStops, type Stop } from '../core/engine/template';
-import { type AnyRun, updateSession } from './session';
+import { type AnyRun, type Resized, updateSession } from './session';
 
 export interface Edit {
 	/** The old text, and its range. The range may go on behind the text, to replace a selection. */
@@ -12,6 +13,14 @@ export interface Edit {
 	rendered: Pick<Rendered, 'text' | 'anchor' | 'cursor' | 'stops'> & { others: Stop['ranges'] };
 	/** What to remember. The position is not adjusted yet to the edits before it. */
 	run: AnyRun | null;
+	/** The brackets in the new text whose size has changed. */
+	resized?: readonly Resized[];
+}
+
+/** A change next to the edits, to the size of a bracket. */
+export interface Around extends Replacement {
+	/** What stood there when the run began, or `null` when there is no need to remember it. */
+	was: string | null;
 }
 
 /** Types a character over the selection, for the cursors that have nothing else to do. */
@@ -34,17 +43,30 @@ export interface EditOptions {
 	userEvent: string;
 	/** Whether the edits go on with the runs that are remembered now, and so replace their holes. */
 	continues: boolean;
+	around?: readonly Around[];
 }
 
 export function replaceTexts(state: EditorState, edits: Edit[], options: EditOptions): TransactionSpec {
 	let shift = 0;
-	const changes = [];
+	const changes: Replacement[] = [];
 	const ranges = [];
 	const runs: AnyRun[] = [];
 	const stops: Stop[] = [];
-	for (const edit of edits) {
-		const { rendered } = edit;
+	const resized: Resized[] = [];
+	const change = ({ from, to, insert }: Replacement): void => {
+		if (state.sliceDoc(from, to) !== insert) changes.push({ from, to, insert });
+		shift += insert.length - (to - from);
+	};
+	// An edit without old text may stand right in front of a bracket.
+	const steps = [...edits, ...(options.around ?? [])].sort((a, b) => a.from - b.from || a.to - b.to);
+	for (const edit of steps) {
 		const from = edit.from + shift;
+		if ('insert' in edit) {
+			if (edit.was !== null) resized.push({ from, to: from + edit.insert.length, was: edit.was });
+			change(edit);
+			continue;
+		}
+		const { rendered } = edit;
 		for (const hole of [{ from: rendered.anchor, to: rendered.cursor }, ...rendered.others]) {
 			ranges.push(EditorSelection.range(from + hole.from, from + hole.to));
 		}
@@ -55,13 +77,13 @@ export function replaceTexts(state: EditorState, edits: Edit[], options: EditOpt
 			if (known) known.ranges.push(...stop.ranges);
 			else stops.push(stop);
 		});
-		const change = difference(edit);
-		changes.push(change);
-		shift += change.insert.length - (change.to - change.from);
+		for (const item of edit.resized ?? []) resized.push({ ...item, from: from + item.from, to: from + item.to });
+		change(difference(edit));
 	}
 	const effect: StateEffect<unknown> = updateSession.of({
 		runs: runs.length === edits.length ? runs : [],
 		stops,
+		resized,
 		continues: options.continues,
 	});
 	return {
@@ -74,7 +96,7 @@ export function replaceTexts(state: EditorState, edits: Edit[], options: EditOpt
 }
 
 /** Touches only what differs. */
-function difference({ from, to, text: before, rendered }: Edit): { from: number; to: number; insert: string } {
+function difference({ from, to, text: before, rendered }: Edit): Replacement {
 	const after = rendered.text;
 	const shortest = Math.min(before.length, after.length);
 	let head = 0;

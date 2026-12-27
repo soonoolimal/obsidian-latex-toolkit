@@ -16,9 +16,10 @@ spaces are added only where they are needed. Tab moves through the holes of a te
 limits of `sum` or `int`. In text, `mk` and `dm` open a formula, and names such as `->` turn into signs
 and HTML. Keys such as `U` or `C` go around a selection. In block formulas, `ali`, `case` or `mat` open
 an environment. There Shift+Enter starts a new row, Tab goes to the next cell of a matrix or leaves any
-other environment, and notes such as `where` and `if` go to the right column. Block formulas in callouts
-are drawn without the `>` that Live Preview adds. The status bar shows how the plugin reads the place of
-the cursor, and a test command checks the MathJax hook.
+other environment, and notes such as `where` and `if` go to the right column. Brackets around `\frac`,
+`\sum` and the like grow with `\left...\right`, and get a fixed size such as `\bigg` when a brace is put
+in them. Block formulas in callouts are drawn without the `>` that Live Preview adds. The status bar
+shows how the plugin reads the place of the cursor, and a test command checks the MathJax hook.
 
 ## Repository layout
 

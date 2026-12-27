@@ -2,12 +2,13 @@
 import { type EditorState, type Extension, Prec } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 import type { NameTables } from '../core/snippets/table';
+import { bracketMeasure, type MeasureBrackets } from './brackets/resize';
 import { onBackspace, onCharacter, onShiftEnter, onShiftTab, onTab, onUndo, type Response } from './keys';
 import { session } from './session';
 import { holeMarks } from './tabstops/marks';
 
 /** @param getTables Returns `null` while there is no valid snippets.js. */
-export function snippetInput(getTables: () => NameTables | null): Extension {
+export function snippetInput(getTables: () => NameTables | null, measureBrackets: MeasureBrackets): Extension {
 	const apply = (view: EditorView, respond: (state: EditorState, tables: NameTables) => Response): boolean => {
 		const tables = getTables();
 		if (!tables || view.state.readOnly || isComposing(view)) return false;
@@ -17,6 +18,7 @@ export function snippetInput(getTables: () => NameTables | null): Extension {
 	};
 	return [
 		session,
+		bracketMeasure.of(measureBrackets),
 		holeMarks,
 		Prec.highest([
 			EditorView.inputHandler.of((view, from, to, text) =>

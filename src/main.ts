@@ -4,6 +4,7 @@ import { mayQuoteFormula } from './core/display/quote-marks';
 import { describeNodes, getCursorContext } from './editor/context';
 import { snippetInput } from './editor/input';
 import { displayTest } from './obsidian/display-test';
+import { measureBrackets } from './obsidian/bracket-size';
 import { MathJaxHook, redrawNotes } from './obsidian/mathjax';
 import { SnippetsFile } from './obsidian/snippets-file';
 import { statusBarExtension } from './obsidian/status-bar';
@@ -14,7 +15,7 @@ export default class LatexToolkitPlugin extends Plugin {
 	private readonly mathJax = new MathJaxHook();
 
 	async onload(): Promise<void> {
-		this.registerEditorExtension(snippetInput(() => this.snippets.names));
+		this.registerEditorExtension(snippetInput(() => this.snippets.names, measureBrackets));
 		this.registerEditorExtension(statusBarExtension(this.addStatusBarItem()));
 		this.register(() => {
 			const isTesting = this.mathJax.rendering !== null;

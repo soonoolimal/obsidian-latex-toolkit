@@ -89,6 +89,6 @@ export async function redrawNotes(app: App, isAffected: (text: string) => boolea
 	}
 }
 
-function getMathJax(): MathJaxGlobal | undefined {
+export function getMathJax(): MathJaxGlobal | undefined {
 	return (window as { MathJax?: MathJaxGlobal }).MathJax;
 }

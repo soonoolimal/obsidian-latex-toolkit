@@ -38,7 +38,8 @@ export function mapStops(stops: Stops, changes: ChangeDesc): Stops {
 
 function isSwallowed({ from, to }: { from: number; to: number }, changes: ChangeDesc): boolean {
 	let found = false;
-	changes.iterChangedRanges((start, end) => (found ||= start < from && to < end));
+	// Changes that touch are not merged, or a hole between two of them would look swallowed.
+	changes.iterChangedRanges((start, end) => (found ||= start < from && to < end), true);
 	return found;
 }
 

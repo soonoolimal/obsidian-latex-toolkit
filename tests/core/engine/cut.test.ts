@@ -10,7 +10,7 @@ const CASES = `
 	exists cdots tanh approxeq subseteq simeq inf sin|theta iint iiint cdot|sum i|neq x|inn|t dagger
 	x|inn p|inn s|inn X|inn P|inn x|ii p|ii X|ii P|ii epsilon upsilon partial propto mapsto setminus infty
 	x|inv p|inv X|inv P|inv A|inv xi|inn pi|inn psi|i phi|i chi|i pi|tt theta|inn theta|tt x|tt s|gg x|gg
-	a|tt|n x|star pi|star x|top Sigma|inv x|inf coloneqq if|f because notin x|notin argmax sin|t eta|u xi|f
+	a|tt|n x|star pi|star x|top Sigma|inv x|inf coloneqq if|f because notin x|notin argmax sin|t eta|u xi|m x|if P|if
 	V|pi|star x|simm|p s|simm pi|simm x|ii|j ell|simm|pi varepsilon varphi x|inn|RR hat|theta min|t max|tt
 	grad|theta sum|ii int|t leq|q case|n
 `
