@@ -5,6 +5,7 @@
  * Obsidian draws every formula with `MathJax.tex2chtml`, which is not part of its plugin API.
  */
 import { loadMathJax, MarkdownView, type App } from 'obsidian';
+import { removeQuoteMarks } from '../core/display/quote-marks';
 
 type Tex2Chtml = (this: unknown, tex: string, options?: { display?: boolean }) => HTMLElement;
 
@@ -34,8 +35,11 @@ export class MathJaxHook {
 		const original = mathJax?.tex2chtml;
 		if (!mathJax || !original) return false;
 
-		const draw = (that: unknown, tex: string, options?: { display?: boolean }): HTMLElement => {
+		const draw = (that: unknown, source: string, options?: { display?: boolean }): HTMLElement => {
+			// Another plugin may still call this after the removal.
+			if (this.removed) return original.call(that, source, options);
 			this.calls++;
+			const tex = removeQuoteMarks(source);
 			const rendering = this.rendering;
 			if (!rendering) return original.call(that, tex, options);
 			const element = original.call(that, rendering.transform(tex, options?.display ?? true), options);
