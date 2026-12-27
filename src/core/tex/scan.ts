@@ -63,8 +63,8 @@ const ARGUMENTS: Record<string, TexMode[]> = {
 /** Environments that take an argument: the columns of `array`, the count of `alignat`. */
 const ENVIRONMENTS_WITH_ARGUMENT = ['array', 'darray', 'subarray', 'alignat', 'alignat*', 'alignedat'];
 
-/** Length of `[0.5em]` after `\\`, with the space before it. */
-const ROW_GAP = /^\*?\s*\[\s*-?[\d.]+\s*[a-z]{2}\s*\]/;
+/** The gap that may follow `\\`, as in `\\[0.5em]`. */
+export const ROW_GAP = /^\*?\s*\[\s*[-+]?[\d.,]+\s*[a-z]{2}\s*\]/;
 
 export function scanTex(source: string, cursor: number): TexContext {
 	const text = source.slice(0, cursor);

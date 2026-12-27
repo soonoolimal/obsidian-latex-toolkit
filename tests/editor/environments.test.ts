@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { buildTables } from '../../src/core/snippets/table';
+import { data } from '../snippets';
 import { Typist } from './typing';
 
 beforeEach(() => void vi.useFakeTimers());
@@ -169,5 +171,23 @@ describe('Tab in other environments', () => {
 			'$$\n\\begin{align*}\nx\n\\end{align*}‸\n$$',
 		);
 		expect(typeIn('align*', 'x‸ + y', '⇥')).toBe('x<tab>‸ + y');
+	});
+});
+
+describe('conventions that are switched off', () => {
+	it('leaves the comma in cases to the user', () => {
+		const typist = new Typist('$$\n\\begin{cases}\nx & y‸\n\\end{cases}\n$$', 100, { casesComma: false });
+		expect(typist.type('⏎').text).toBe('$$\n\\begin{cases}\nx & y \\\\\n‸\n\\end{cases}\n$$');
+	});
+
+	it.each([
+		['align*', 'xteqywhere z', 'x &= y\\text{where } z‸'],
+		['cases', 'pif', 'p\\text{if }‸'],
+		['align*', 'xdescy', 'x(y‸)'],
+	])('puts nothing in front of a note in %s: %s', (environment, keys, expected) => {
+		const tables = buildTables(data, { annotationPrefix: false });
+		const [begin, end] = [`$$\n\\begin{${environment}}\n`, `\n\\end{${environment}}\n$$`];
+		const { text } = new Typist(`${begin}‸${end}`, 100, { tables }).type(keys);
+		expect(text.slice(begin.length, -end.length)).toBe(expected);
 	});
 });

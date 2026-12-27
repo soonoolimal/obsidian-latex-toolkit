@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import {
+	checkEnvironments,
+	checkLabelCommand,
+	checkRowGapSize,
+	DEFAULT_SETTINGS,
+	readSettings,
+} from '../../src/core/settings';
+
+describe('readSettings', () => {
+	it.each([null, undefined, {}, 'x', []])('uses the defaults for %j', (data) => {
+		expect(readSettings(data)).toEqual(DEFAULT_SETTINGS);
+	});
+
+	it('keeps what was saved', () => {
+		const saved = {
+			rowGap: false,
+			rowGapSize: '6pt',
+			rowGapEnvironments: 'split',
+			labelSizes: [{ command: 'underbrace', size: 'small' }],
+			casesComma: false,
+			annotationPrefix: false,
+			statusBar: true,
+		};
+		expect(readSettings(JSON.parse(JSON.stringify(saved)))).toEqual(saved);
+		expect(readSettings({ labelSizes: [] }).labelSizes).toEqual([]);
+	});
+
+	it('replaces what cannot be right', () => {
+		const settings = readSettings({ rowGap: 'yes', rowGapSize: '5', labelSizes: [{ command: 'a' }, { command: 'b', size: 'huge' }] });
+		expect(settings.rowGap).toBe(true);
+		expect(settings.rowGapSize).toBe('0.5em');
+		expect(settings.labelSizes).toEqual([{ command: 'b', size: 'huge' }]);
+	});
+
+	it('does not hand out the defaults themselves', () => {
+		readSettings(null).labelSizes.pop();
+		expect(DEFAULT_SETTINGS.labelSizes).toHaveLength(4);
+	});
+});
+
+describe('checks', () => {
+	it('explains what is wrong', () => {
+		expect(checkRowGapSize('0.5em')).toBeNull();
+		expect(checkRowGapSize('0.5')).toContain('Not a length');
+		expect(checkEnvironments('align*, gather')).toBeNull();
+		expect(checkEnvironments('align; gather')).toContain('commas');
+		expect(checkEnvironments('')).toContain('commas');
+		expect(checkLabelCommand('underbrace')).toBeNull();
+		expect(checkLabelCommand('overset')).toContain('overset is not supported');
+		expect(checkLabelCommand('')).toBeNull();
+	});
+});

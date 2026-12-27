@@ -1,7 +1,7 @@
 /** Loads snippets.js from the plugin folder and reports mistakes in it. */
 import { Notice, type Plugin } from 'obsidian';
 import { parseSnippetFile, SnippetSyntaxError } from '../core/snippets/parse';
-import { buildTables, type NameTables } from '../core/snippets/table';
+import { buildTables, type NameTables, type TableOptions } from '../core/snippets/table';
 import { validateSnippets, type Issue, type SnippetData } from '../core/snippets/validate';
 
 const FILE_NAME = 'snippets.js';
@@ -15,7 +15,7 @@ export class SnippetsFile {
 	names: NameTables | null = null;
 	private lastModified: number | null = null;
 
-	constructor(private readonly plugin: Plugin) {}
+	constructor(private readonly plugin: Plugin, private readonly getOptions: () => TableOptions) {}
 
 	/** Reads the file if it changed since the last time. */
 	async reloadIfChanged(): Promise<void> {
@@ -39,8 +39,13 @@ export class SnippetsFile {
 			return;
 		}
 		this.data = data;
-		this.names = data && buildTables(data);
+		this.rebuild();
 		new Notice(`Loaded ${data?.entries.length ?? 0} names from ${FILE_NAME}.`);
+	}
+
+	/** Makes the names again, after the options changed. */
+	rebuild(): void {
+		this.names = this.data && buildTables(this.data, this.getOptions());
 	}
 
 	private path(): string {
