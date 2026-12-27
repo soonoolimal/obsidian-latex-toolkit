@@ -48,9 +48,10 @@ src/
 │  │  ├─ lines.ts           줄 앞의 callout, 목록 표시 (5)
 │  │  ├─ brackets.ts        열린 괄호와 닫히는 자리 (5)
 │  │  ├─ pairs.ts           괄호의 짝 찾기 (6)
+│  │  ├─ tabout.ts          Tab이 넘어갈 괄호 찾기 (6)
 │  │  ├─ tokens.ts          명령어와 글자로 나누기 (1)
 │  │  └─ classes.ts         관계 기호, 이항 연산자 표 (1)
-│  └─ display/              callout의 `>` 떼기 (4), 줄 간격, 설명의 크기, 색 (7)
+│  └─ display/              callout의 `>` 떼기 (4), 괄호의 색 (6), 줄 간격, 설명의 크기, 색 (7)
 ├─ editor/                  CodeMirror(편집기)를 다루는 코드
 │  ├─ context.ts            수식 안인지, 인라인인지 별행인지 (0)
 │  ├─ input.ts              키 입력 받기 (1)
@@ -62,6 +63,8 @@ src/
 │  ├─ edit.ts               문서에서 달라진 부분만 고치기 (2)
 │  ├─ tabstops/             칸의 위치, 이동, 표시 (2)
 │  ├─ rows.ts               Shift+Enter, 환경 안의 Tab (5)
+│  ├─ tabout.ts             괄호와 수식 밖으로 나가기 (6)
+│  ├─ dollars.ts            빈 `$$` 지우기 (6)
 │  ├─ brackets/             닫는 괄호 넘어가기 (2), 자동 확대, brace 크기 (6)
 │  └─ highlight/            괄호 색상, $ 강조 (6)
 └─ obsidian/                Obsidian에만 있는 기능을 쓰는 코드
@@ -209,7 +212,7 @@ Obsidian 1.16.2에서 확인한 구조는 다음과 같습니다. 문서로 공�
 |---|---|
 | 새로 씁니다 | 이름 읽기, 칸 이동, 환경 안의 Tab, 공백, 상황 판별, `snippets.js` 읽기, Enter와 Shift+Enter, LaTeX Convention, 괄호의 크기, 표시 기능, 설정 화면 |
 | 옮겨서 고칩니다 | 칸의 표시, tabout |
-| 거의 그대로 옮깁니다 | 괄호 색상, 커서 괄호 강조, `$` 강조, 빈 `$$` 자동 삭제, Excalidraw 지원 |
+| 거의 그대로 옮깁니다 | 괄호 색상, 커서 괄호 강조, `$` 강조, 빈 `$$` 자동 삭제 |
 
 옮기는 코드는 Latex Suite의 parser에 기대고 있으므로, 그 부분을 3장의 판별로 바꿔 끼웁니다. 옮긴 파일에는 출처를 적습니다(`THIRD_PARTY_NOTICES.md`의 규칙).
 
