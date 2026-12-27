@@ -30,11 +30,13 @@ src/
 │  ├─ snippets/
 │  │  ├─ parse.ts           snippets.js를 글자로 읽기 (0)
 │  │  ├─ validate.ts        내용 검사 (0)
-│  │  └─ table.ts           이름 표 만들기 (1)
+│  │  ├─ table.ts           수식의 이름 표 만들기 (1)
+│  │  └─ text-table.ts      본문의 이름 표 만들기 (4)
 │  ├─ engine/
 │  │  ├─ cut.ts             이름 끊기 (1)
 │  │  ├─ render.ts          조각을 결과로 (1)
 │  │  ├─ template.ts        틀과 칸 읽기, 채우기 (2)
+│  │  ├─ selection.ts       선택한 글을 틀에 넣기 (4)
 │  │  ├─ space.ts           공백이 필요한지 판단 (1)
 │  │  ├─ symbol.ts          "기호 하나" 찾기 (3)
 │  │  ├─ scripts.ts         앞 기호에 첨자 붙이기, 합치기 (3)
@@ -47,11 +49,14 @@ src/
 ├─ editor/                  CodeMirror(편집기)를 다루는 코드
 │  ├─ context.ts            수식 안인지, 인라인인지 별행인지 (0)
 │  ├─ input.ts              키 입력 받기 (1)
-│  ├─ run.ts                글자, Backspace, Ctrl+Z가 만드는 변화 (1)
+│  ├─ keys.ts               키마다 할 일 고르기 (4)
+│  ├─ run.ts                수식에서 글자, Backspace, Ctrl+Z가 만드는 변화 (1)
+│  ├─ text.ts               본문의 이름 (4)
+│  ├─ visual.ts             선택한 부분 감싸기 (4)
 │  ├─ session.ts            이어 친 글자와 칸을 기억하기 (2)
 │  ├─ edit.ts               문서에서 달라진 부분만 고치기 (2)
 │  ├─ tabstops/             칸의 위치, 이동, 표시 (2)
-│  ├─ keys.ts               Enter, Shift+Enter, 환경 안의 Tab (5)
+│  ├─ rows.ts               Enter, Shift+Enter, 환경 안의 Tab (5)
 │  ├─ brackets/             닫는 괄호 넘어가기 (2), 자동 확대, brace 크기 (6)
 │  └─ highlight/            괄호 색상, $ 강조 (6)
 └─ obsidian/                Obsidian에만 있는 기능을 쓰는 코드
@@ -133,6 +138,10 @@ $$r_t = r_{t-1}\,k_t, \qquad D_t = R(C(r_t);\ c)$$
 
 본문에서는 끊지 않습니다. 커서 앞의 글자와 맞는 이름 중 가장 긴 것 하나를 찾는 별도의 짧은 경로입니다. 한글을 조합하는 중에는 동작하지 않습니다.
 
+- 이름을 다 친 상태를 먼저 문서에 적고, 그다음 결과로 바꿉니다. 둘을 실행 취소 기록에 따로 남기므로, 나중에 Ctrl+Z로 돌아와도 `$$`의 바로 앞은 `mk`입니다.
+- 바꾼 이름은 커서를 옮기기 전까지 기억합니다. Backspace가 글자 하나를 되돌리는 데 쓰고, `<-` 다음에 `<->`처럼 더 긴 이름이 완성되는 경우에도 씁니다.
+- `mk`가 연 칸에서 치는 글자는 새 묶음입니다. 여기부터는 수식의 규칙을 따릅니다.
+
 ## 3. 상황 판별
 
 두 단계로 나눕니다.
@@ -145,6 +154,7 @@ $$r_t = r_{t-1}\,k_t, \qquad D_t = R(C(r_t);\ c)$$
 Obsidian 1.16.2에서 확인한 구조는 다음과 같습니다. 문서로 공개된 것이 아니므로, 버전을 올린 뒤 이상하면 명령 "Copy diagnostics"로 다시 확인합니다.
 
 - 수식의 시작과 끝은 이름에 `math-begin`, `math-end`가 든 마디이고, 그 자리의 글자가 `$`인지 `$$`인지로 인라인과 별행을 가립니다.
+- 코드는 이름에 `inline-code`가 든 마디이거나 `HyperMD-codeblock`이 든 줄입니다. 이 이름은 Latex Suite의 코드에서 가져왔습니다.
 - 인라인 수식에서는 이 마디가 가장 바깥에 있습니다. 별행 수식에서는 줄마다 `HyperMD-math` 마디가 하나씩 있고, 그 안에 들어 있습니다.
 
 ## 4. 칸
