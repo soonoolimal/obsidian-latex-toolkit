@@ -2,10 +2,8 @@
 import { history, undo } from '@codemirror/commands';
 import { EditorSelection, EditorState, type TransactionSpec } from '@codemirror/state';
 import { vi } from 'vitest';
-import { skipBracket } from '../../src/editor/brackets/skip';
-import { eraseCharacter, revertConversion, typeCharacter } from '../../src/editor/run';
+import { onBackspace, onCharacter, onShiftTab, onTab, onUndo, type Response } from '../../src/editor/keys';
 import { session } from '../../src/editor/session';
-import { expandCommand, moveToHole } from '../../src/editor/tabstops/move';
 import { tables } from '../snippets';
 import { fakeMarkdown } from './fake-markdown';
 
@@ -55,36 +53,41 @@ export class Typist {
 		this.state = this.state.update(change).state;
 	}
 
+	/** Selects the given text, as with the mouse. */
+	select(text: string): this {
+		const from = this.state.doc.toString().indexOf(text);
+		this.apply({ selection: { anchor: from, head: from + text.length }, userEvent: 'select.pointer' });
+		return this;
+	}
+
 	private press(key: string): void {
 		const { from, to, head } = this.state.selection.main;
 		if (key === TAB || key === SHIFT_TAB) {
-			const change =
-				(key === TAB && expandCommand(this.state, tables)) || moveToHole(this.state, key === TAB ? 1 : -1);
-			this.apply(change || { changes: { from, to, insert: '<tab>' }, selection: { anchor: from + 5 } });
+			if (this.follow(key === TAB ? onTab(this.state, tables) : onShiftTab(this.state))) return;
+			this.apply({ changes: { from, to, insert: '<tab>' }, selection: { anchor: from + 5 } });
 		} else if (key === BACKSPACE) {
-			this.apply(
-				eraseCharacter(this.state) ?? {
-					...this.state.changeByRange((range) => {
-						const start = range.empty ? range.from - 1 : range.from;
-						return { changes: { from: start, to: range.to }, range: EditorSelection.cursor(start) };
-					}),
-					userEvent: 'delete.backward',
-				},
-			);
+			if (this.follow(onBackspace(this.state))) return;
+			this.apply({
+				...this.state.changeByRange((range) => {
+					const start = range.empty ? Math.max(0, range.from - 1) : range.from;
+					return { changes: { from: start, to: range.to }, range: EditorSelection.cursor(start) };
+				}),
+				userEvent: 'delete.backward',
+			});
 		} else if (key === UNDO) {
-			const change = revertConversion(this.state);
-			if (change) this.apply(change);
-			else undo({ state: this.state, dispatch: (transaction) => (this.state = transaction.state) });
+			if (this.follow(onUndo(this.state))) return;
+			undo({ state: this.state, dispatch: (transaction) => (this.state = transaction.state) });
 		} else if (key === LEFT || key === RIGHT) {
 			this.apply({ selection: { anchor: head + (key === LEFT ? -1 : 1) }, userEvent: 'select' });
 		} else {
-			this.apply(
-				skipBracket(this.state, key) ??
-					typeCharacter(this.state, from, to, key, tables) ?? {
-						...this.state.replaceSelection(key),
-						userEvent: 'input.type',
-					},
-			);
+			if (this.follow(onCharacter(this.state, from, to, key, tables))) return;
+			this.apply({ ...this.state.replaceSelection(key), userEvent: 'input.type' });
 		}
+	}
+
+	private follow(response: Response): boolean {
+		const last = response?.[response.length - 1];
+		if (last) this.state = last.state;
+		return last !== undefined;
 	}
 }

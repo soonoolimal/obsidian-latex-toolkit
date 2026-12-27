@@ -13,9 +13,9 @@ Status: in development. In formulas, the names, abbreviations and templates of `
 commands as you type (`alpha`, `xinnRR`, `frac`, `setminus`). Accents and fonts go around the next
 symbol (`hatx`, `bfalpha`), subscripts and superscripts go to the one before (`x1`, `xii`, `Atop`), and
 spaces are added only where they are needed. Tab moves through the holes of a template and adds the
-limits of `sum` or `int`. Environments, wrapping a selection, and everything outside formulas do not
-work yet. The status bar shows how the plugin reads the place of the cursor, and a test command checks
-the MathJax hook.
+limits of `sum` or `int`. In text, `mk` and `dm` open a formula, and names such as `->` turn into signs
+and HTML. Keys such as `U` or `C` go around a selection. Environments do not work yet. The status bar
+shows how the plugin reads the place of the cursor, and a test command checks the MathJax hook.
 
 ## Repository layout
 

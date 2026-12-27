@@ -5,13 +5,13 @@ import { fillTemplate } from '../../core/engine/template';
 import type { NameTables } from '../../core/snippets/table';
 import { tokenize } from '../../core/tex/tokens';
 import { getCursorContext } from '../context';
-import { type Edit, replaceTexts } from '../edit';
-import { getSession } from '../session';
+import { atFirstHole, type Edit, replaceTexts } from '../edit';
+import { getSession, SELECT_HOLE } from '../session';
 import { selectionAt } from './stops';
 
 export function moveToHole(state: EditorState, direction: 1 | -1): TransactionSpec | null {
 	const selection = selectionAt(getSession(state).stops, state.selection, direction);
-	return selection && { selection, userEvent: 'select', scrollIntoView: true };
+	return selection && { selection, userEvent: SELECT_HOLE, scrollIntoView: true };
 }
 
 /** Replaces the command before the cursor by its template in `expand`. */
@@ -28,13 +28,11 @@ export function expandCommand(state: EditorState, tables: NameTables): Transacti
 		const text = tokenize(state.sliceDoc(lineStart, head)).pop() ?? '';
 		const parts = tables[formula.kind].expansionOf(text);
 		if (!parts) return null;
-		const filled = fillTemplate(parts);
-		const first = filled.stops[0]?.ranges[0] ?? { from: filled.text.length, to: filled.text.length };
 		edits.push({
 			text,
 			from: head - text.length,
 			to: head,
-			rendered: { ...filled, anchor: first.from, cursor: first.to },
+			rendered: atFirstHole(fillTemplate(parts)),
 			run: null,
 		});
 	}

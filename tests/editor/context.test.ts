@@ -1,6 +1,6 @@
 import { EditorState } from '@codemirror/state';
 import { describe, expect, it } from 'vitest';
-import { describeNodes, getCursorContext, type CursorContext } from '../../src/editor/context';
+import { describeNodes, getCursorContext, isInCode, type CursorContext } from '../../src/editor/context';
 import { fakeMarkdown } from './fake-markdown';
 
 /** `‸` marks the cursor. */
@@ -56,6 +56,19 @@ describe('getCursorContext', () => {
 	it('finds the start of a long formula', () => {
 		const lines = '\\alpha + \\beta \\\\\n'.repeat(500);
 		expect(contextOf(`$x$\n\n$$\n${lines}‸${lines}$$`).formula?.kind).toBe('block');
+	});
+});
+
+describe('isInCode', () => {
+	const check = (text: string): boolean =>
+		isInCode(EditorState.create({ doc: text.replace('‸', ''), extensions: [fakeMarkdown] }), text.indexOf('‸'));
+
+	it.each(['`‸ab`', '`a‸b`', '`ab‸`', '```\na‸b\n```', '```j‸s\nab\n```', '```\nab\n``‸`'])('is in code: %j', (text) => {
+		expect(check(text)).toBe(true);
+	});
+
+	it.each(['a‸b', '‸`ab`', '`ab`‸', '`ab`‸ c', '```\nab\n```\nc‸', '$a‸b$'])('is not in code: %j', (text) => {
+		expect(check(text)).toBe(false);
 	});
 });
 

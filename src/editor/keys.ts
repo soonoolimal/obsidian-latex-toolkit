@@ -1,0 +1,37 @@
+/** What each key does. `null` leaves it to the editor. `input.ts` connects this to the view. */
+import type { EditorState, Transaction, TransactionSpec } from '@codemirror/state';
+import type { NameTables } from '../core/snippets/table';
+import { skipBracket } from './brackets/skip';
+import { eraseCharacter, revertConversion, typeCharacter } from './run';
+import { expandCommand, moveToHole } from './tabstops/move';
+import { eraseInText, typeInText } from './text';
+import { wrapSelection } from './visual';
+
+export type Response = readonly Transaction[] | null;
+
+/** @param from The range that the character replaces. */
+export function onCharacter(state: EditorState, from: number, to: number, char: string, tables: NameTables): Response {
+	const change =
+		skipBracket(state, char) ?? wrapSelection(state, char, tables) ?? typeCharacter(state, from, to, char, tables);
+	return change ? [state.update(change)] : typeInText(state, from, to, char, tables.text);
+}
+
+export function onBackspace(state: EditorState): Response {
+	return respond(state, eraseCharacter(state) ?? eraseInText(state));
+}
+
+export function onUndo(state: EditorState): Response {
+	return respond(state, revertConversion(state));
+}
+
+export function onTab(state: EditorState, tables: NameTables): Response {
+	return respond(state, expandCommand(state, tables) ?? moveToHole(state, 1));
+}
+
+export function onShiftTab(state: EditorState): Response {
+	return respond(state, moveToHole(state, -1));
+}
+
+function respond(state: EditorState, change: TransactionSpec | null): Response {
+	return change && [state.update(change)];
+}
