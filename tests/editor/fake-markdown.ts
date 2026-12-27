@@ -1,7 +1,8 @@
 /**
  * Stands in for Obsidian's Markdown mode, which is not available outside Obsidian.
  * It builds the same tree for formulas as Obsidian 1.16.2: tokens at the top of the tree in
- * paragraphs, but inside one `HyperMD-math` node per line in block formulas.
+ * paragraphs, but inside one `HyperMD-math` node per line in block formulas. Code blocks also
+ * have one node per line.
  */
 import { defineLanguageFacet, Language } from '@codemirror/language';
 import { type Input, NodeSet, NodeType, Parser, type PartialParse, Tree } from '@lezer/common';
@@ -11,6 +12,8 @@ const names = {
 	emptyLine: 'HyperMD-empty-line',
 	mathLine: 'HyperMD-math',
 	quote: 'formatting_formatting-quote_quote',
+	codeLine: 'HyperMD-codeblock_HyperMD-codeblock-bg',
+	codeMark: 'formatting_formatting-code_inline-code',
 	code: 'inline-code',
 	math: 'math',
 	command: 'math_tag',
@@ -39,6 +42,7 @@ function makeTree(name: Name, children: { tree: Tree; from: number }[], from: nu
 function parse(text: string): Tree {
 	const nodes: { tree: Tree; from: number }[] = [];
 	let open: '$' | '$$' | null = null;
+	let isCodeBlock = false;
 	let lineStart = 0;
 
 	for (const line of text.split('\n')) {
@@ -52,6 +56,10 @@ function parse(text: string): Tree {
 
 		const quote = /^(?:> ?)+/.exec(line);
 		if (quote) take('quote', quote[0].length);
+		const isFence = !open && line.startsWith('```', pos);
+		const isCodeLine = isCodeBlock || isFence;
+		if (isFence) isCodeBlock = !isCodeBlock;
+		if (isCodeLine) pos = line.length;
 		while (pos < line.length) {
 			const rest = line.slice(pos);
 			if (open) {
@@ -71,15 +79,19 @@ function parse(text: string): Tree {
 				open = '$';
 				take('inlineBegin', 1);
 			} else {
-				const code = /^`[^`]*`/.exec(rest);
-				if (code) take('code', code[0].length);
-				else pos += /^[^$`]+|^./.exec(rest)?.[0].length ?? 1;
+				const code = /^`([^`]+)`/.exec(rest);
+				if (code?.[1]) {
+					take('codeMark', 1);
+					take('code', code[1].length);
+					take('codeMark', 1);
+				} else pos += /^[^$`]+|^./.exec(rest)?.[0].length ?? 1;
 			}
 		}
 
 		const trees = tokens.map((token) => ({ tree: makeTree(token.name, [], token.from, token.to), from: token.from }));
 		const lineEnd = lineStart + line.length;
 		if (line === '') nodes.push({ tree: makeTree('emptyLine', [], lineStart, lineEnd), from: lineStart });
+		else if (isCodeLine) nodes.push({ tree: makeTree('codeLine', trees, lineStart, lineEnd), from: lineStart });
 		else if (isMathLine) nodes.push({ tree: makeTree('mathLine', trees, lineStart, lineEnd), from: lineStart });
 		else nodes.push(...trees);
 		lineStart = lineEnd + 1;

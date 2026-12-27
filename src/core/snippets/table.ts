@@ -5,6 +5,7 @@
  */
 import type { ScriptMark } from '../engine/symbol';
 import { parseTemplate, type TemplatePart } from '../engine/template';
+import { buildTextTable, type TextTable } from './text-table';
 import type { SnippetData, SnippetEntry } from './validate';
 
 export type FormulaKind = 'inline' | 'block';
@@ -32,13 +33,17 @@ export interface NameTable {
 	outputOf(name: string): Output | null;
 	/** What Tab puts in place of a command, such as the limits of `\sum`. */
 	expansionOf(command: string): TemplatePart[] | null;
+	/** What a key puts around the selection. */
+	visualOf(key: string): TemplatePart[] | null;
 	/** Names that contain a space, longest first. A space ends all other names. */
 	withSpace: readonly string[];
 	/** Commands that the names produce, such as `\alpha`. */
 	commands: ReadonlySet<string>;
 }
 
-export type NameTables = Record<FormulaKind, NameTable>;
+export interface NameTables extends Record<FormulaKind, NameTable> {
+	text: TextTable;
+}
 
 /** Keys pressed on a selection, and what Tab does after a name. These are not names. */
 const NOT_NAMES = ['math.visual', 'math.expand'];
@@ -51,6 +56,7 @@ export function buildTables(data: SnippetData): NameTables {
 	return {
 		inline: buildTable(entries.filter((entry) => !isBlockOnly(entry)), data.split, 'inline'),
 		block: buildTable(entries, data.split, 'block'),
+		text: buildTextTable(data),
 	};
 }
 
@@ -68,7 +74,9 @@ function buildTable(entries: SnippetEntry[], split: [string, string][], kind: Fo
 	}
 
 	const expansions = new Map<string, TemplatePart[]>();
+	const visuals = new Map<string, TemplatePart[]>();
 	for (const entry of entries) {
+		if (entry.group === 'math.visual') visuals.set(entry.name, parseTemplate(entry.result[kind]));
 		const output = outputs.get(entry.name);
 		if (entry.group === 'math.expand' && output?.kind === 'text') {
 			expansions.set(output.text, parseTemplate(entry.result[kind]));
@@ -84,6 +92,7 @@ function buildTable(entries: SnippetEntry[], split: [string, string][], kind: Fo
 		isBeginning: (letters) => beginnings.has(letters),
 		outputOf: (name) => outputs.get(name) ?? null,
 		expansionOf: (command) => expansions.get(command) ?? null,
+		visualOf: (key) => visuals.get(key) ?? null,
 		withSpace: [...names.keys()].filter((name) => name.includes(' ')).sort((a, b) => b.length - a.length),
 		commands: new Set(results.match(/\\[A-Za-z]+/g) ?? []),
 	};

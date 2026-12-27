@@ -6,9 +6,11 @@
  * `math-begin` and ends with one that contains `math-end`, both holding the dollar signs.
  * In inline formulas these nodes are at the top of the tree. In block formulas every line is a
  * `HyperMD-math` node, and they are inside it.
+ * Code is made of `inline-code` nodes, or of lines whose name contains `HyperMD-codeblock`.
  */
 import { syntaxTree } from '@codemirror/language';
 import type { EditorState } from '@codemirror/state';
+import type { SyntaxNode } from '@lezer/common';
 import { quoteDepth, scanTex, type TexContext } from '../core/tex/scan';
 
 export interface Formula {
@@ -29,6 +31,9 @@ export interface CursorContext {
 
 const BEGIN = 'math-begin';
 const END = 'math-end';
+const CODE_BLOCK = 'HyperMD-codeblock';
+const INLINE_CODE = 'inline-code';
+const MARKUP = 'formatting';
 
 /** How far to look for the start of a formula, to stay fast in long notes. */
 const MAX_DISTANCE = 50_000;
@@ -55,6 +60,24 @@ export function findFormula(state: EditorState, pos: number): Formula | null {
 		to: firstEndAfter(state, pos)?.from ?? state.doc.length,
 		quoteDepth: depth,
 	};
+}
+
+/** Whether the text around a position is code, where names stay as typed. */
+export function isInCode(state: EditorState, pos: number): boolean {
+	const before = nodeNames(state, pos, -1);
+	if (before.some((name) => name.includes(CODE_BLOCK))) return true;
+	const inline = before.find((name) => name.includes(INLINE_CODE));
+	if (inline === undefined) return false;
+	// Right after the last backtick, the code is over.
+	return !inline.includes(MARKUP) || nodeNames(state, pos, 1).some((name) => name.includes(INLINE_CODE));
+}
+
+/** Names of the nodes that hold the character before (`-1`) or after (`1`) a position. */
+function nodeNames(state: EditorState, pos: number, side: -1 | 1): string[] {
+	const names: string[] = [];
+	let node: SyntaxNode | null = syntaxTree(state).resolveInner(pos, side);
+	for (; node; node = node.parent) names.push(node.name);
+	return names;
 }
 
 interface Mark {

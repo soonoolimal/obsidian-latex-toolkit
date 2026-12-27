@@ -1,8 +1,8 @@
 /** Builds the change that replaces what stands at each cursor. */
 import { EditorSelection, type EditorState, type StateEffect, type TransactionSpec } from '@codemirror/state';
 import type { Rendered } from '../core/engine/render';
-import { shiftStops, type Stop } from '../core/engine/template';
-import { type Run, updateSession } from './session';
+import { type FilledTemplate, shiftStops, type Stop } from '../core/engine/template';
+import { type AnyRun, updateSession } from './session';
 
 export interface Edit {
 	/** The old text, and its range. The range may go on behind the text, to replace a selection. */
@@ -11,7 +11,23 @@ export interface Edit {
 	to: number;
 	rendered: Pick<Rendered, 'text' | 'anchor' | 'cursor' | 'stops'>;
 	/** What to remember. The position is not adjusted yet to the edits before it. */
-	run: Run | null;
+	run: AnyRun | null;
+}
+
+/** Types a character over the selection, for the cursors that have nothing else to do. */
+export function insertPlainly({ from, to }: Pick<Edit, 'from' | 'to'>, char: string): Edit {
+	return { from, to, text: '', rendered: plain(char), run: null };
+}
+
+/** Text with the cursor behind it. */
+export function plain(text: string): Edit['rendered'] {
+	return { text, anchor: text.length, cursor: text.length, stops: [] };
+}
+
+/** A template with its first hole selected. */
+export function atFirstHole({ text, stops }: FilledTemplate): Edit['rendered'] {
+	const { from, to } = stops[0]?.ranges[0] ?? { from: text.length, to: text.length };
+	return { text, stops, anchor: from, cursor: to };
 }
 
 export interface EditOptions {
@@ -24,7 +40,7 @@ export function replaceTexts(state: EditorState, edits: Edit[], options: EditOpt
 	let shift = 0;
 	const changes = [];
 	const ranges = [];
-	const runs: Run[] = [];
+	const runs: AnyRun[] = [];
 	const stops: Stop[] = [];
 	for (const edit of edits) {
 		const { rendered } = edit;

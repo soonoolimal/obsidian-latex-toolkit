@@ -24,37 +24,50 @@ export interface Place {
 	cells: Cells;
 }
 
-/** The letters typed at one cursor without a space, and what they turned into. */
-export interface Run {
+interface Typed {
 	/** The letters as typed. */
 	typed: string;
-	/** How many of them were already in the note. They have been left alone, so they stay. */
-	literal: number;
-	/** Scripts and a space that were right before the letters, and may change with them. */
-	lead: string;
-	/** What stands in the note for the lead and the letters, from this position. */
+	/** What stands in the note for them, from this position. */
 	text: string;
 	from: number;
-	/** What was before the lead when the run began. It cannot change without ending the run. */
-	place: Place;
 	/** The selection, as positions in `text`. They differ while a placeholder is selected. */
 	anchor: number;
 	cursor: number;
+}
+
+/** The letters typed in a formula at one cursor without a space, and what they turned into. */
+export interface Run extends Typed {
+	kind: 'formula';
+	/** How many of the letters were already in the note. They have been left alone, so they stay. */
+	literal: number;
+	/** Scripts and a space that were right before the letters, and may change with them. `text` holds them too. */
+	lead: string;
+	/** What was before the lead when the run began. It cannot change without ending the run. */
+	place: Place;
 	/** Whether the last key added a letter, and did not erase one. */
 	growing: boolean;
 	/** Whether the cursor is where names stay as typed, as in the hole of `\text{}`. */
 	closed: boolean;
 }
 
+/** A name in text that has just been replaced, such as `mk`. */
+export interface TextRun extends Typed {
+	kind: 'text';
+}
+
+export type AnyRun = Run | TextRun;
+
 export interface Session {
 	/** One for each cursor, or empty. Moving a cursor or changing anything else ends them. */
-	runs: readonly Run[];
+	runs: readonly AnyRun[];
 	stops: Stops;
+	/** Whether the plugin put the selection where it is, and not the user. */
+	isAtHole: boolean;
 }
 
 export interface Update {
 	/** Positions are those after the change. */
-	runs: readonly Run[];
+	runs: readonly AnyRun[];
 	/** The holes in the new text. */
 	stops: Stop[];
 	/** Whether they replace the holes of the runs so far. */
@@ -66,7 +79,10 @@ export const updateSession = StateEffect.define<Update>();
 /** Brings the holes back after undo and redo. */
 const restoreStops = StateEffect.define<Stops>({ map: mapStops });
 
-const EMPTY: Session = { runs: [], stops: NO_STOPS };
+/** The `userEvent` of moving to a hole. */
+export const SELECT_HOLE = 'select.hole';
+
+const EMPTY: Session = { runs: [], stops: NO_STOPS, isAtHole: false };
 
 export const sessionField = StateField.define<Session>({
 	create: () => EMPTY,
@@ -74,10 +90,12 @@ export const sessionField = StateField.define<Session>({
 		if (!transaction.docChanged && !transaction.selection && transaction.effects.length === 0) return session;
 
 		let stops = mapStops(session.stops, transaction.changes);
-		let runs: readonly Run[] | null = null;
+		let runs: readonly AnyRun[] | null = null;
+		let isAtHole = transaction.isUserEvent(SELECT_HOLE);
 		for (const effect of transaction.effects) {
 			if (effect.is(updateSession)) {
 				runs = effect.value.runs;
+				isAtHole = true;
 				stops = placeLiveStops(effect.value.continues ? stops : { ...stops, live: null }, effect.value.stops);
 			} else if (effect.is(restoreStops)) {
 				stops = effect.value;
@@ -86,7 +104,8 @@ export const sessionField = StateField.define<Session>({
 		runs ??= continueRuns(session.runs, transaction);
 		if (runs.length === 0 && stops.live) stops = { ...stops, live: null };
 		stops = followSelection(stops, transaction.state.selection);
-		return { runs, stops };
+		isAtHole ||= session.isAtHole && !transaction.docChanged && !transaction.selection;
+		return { runs, stops, isAtHole };
 	},
 });
 
@@ -99,24 +118,29 @@ const rememberStops = invertedEffects.of((transaction) => {
 export const session: Extension = [sessionField, rememberStops];
 
 /** Keeps the runs when the editor itself inserted the typed character. */
-function continueRuns(runs: readonly Run[], transaction: Transaction): readonly Run[] {
+function continueRuns(runs: readonly AnyRun[], transaction: Transaction): readonly AnyRun[] {
 	if (runs.length === 0) return runs;
 	const next = transaction.docChanged ? extendRuns(runs, transaction) : runs;
 	return areAtCursors(next, transaction.state.selection) ? next : [];
 }
 
-function extendRuns(runs: readonly Run[], transaction: Transaction): readonly Run[] {
+function extendRuns(runs: readonly AnyRun[], transaction: Transaction): readonly Run[] {
 	const inserted = insertedCharacter(transaction);
-	if (inserted === null || runs.some((run) => run.closed || run.anchor !== run.cursor)) return [];
-	return runs.map((run) => ({
-		...run,
-		typed: run.typed + inserted,
-		text: insertAt(run.text, run.cursor, inserted),
-		from: mapStart(run.from, transaction.changes),
-		anchor: run.cursor + 1,
-		cursor: run.cursor + 1,
-		growing: true,
-	}));
+	if (inserted === null) return [];
+	const extended: Run[] = [];
+	for (const run of runs) {
+		if (run.kind === 'text' || run.closed || run.anchor !== run.cursor) return [];
+		extended.push({
+			...run,
+			typed: run.typed + inserted,
+			text: insertAt(run.text, run.cursor, inserted),
+			from: mapStart(run.from, transaction.changes),
+			anchor: run.cursor + 1,
+			cursor: run.cursor + 1,
+			growing: true,
+		});
+	}
+	return extended;
 }
 
 const mapStart = (from: number, changes: ChangeDesc): number => changes.mapPos(from, -1);
@@ -135,7 +159,7 @@ function insertedCharacter(transaction: Transaction): string | null {
 	return isSame && /^[!-~]$/.test(character) ? character : null;
 }
 
-export function areAtCursors(runs: readonly Run[], selection: EditorSelection): boolean {
+export function areAtCursors(runs: readonly AnyRun[], selection: EditorSelection): boolean {
 	return (
 		runs.length === selection.ranges.length &&
 		selection.ranges.every((range, index) => {

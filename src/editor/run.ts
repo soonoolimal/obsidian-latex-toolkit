@@ -16,7 +16,7 @@ import { operatorClass } from '../core/tex/classes';
 import { quotePrefixLength, scanTex } from '../core/tex/scan';
 import { takesBracket, tokenize } from '../core/tex/tokens';
 import { getCursorContext } from './context';
-import { type Edit, replaceTexts } from './edit';
+import { type Edit, insertPlainly, replaceTexts } from './edit';
 import { getSession, insertAt, type Place, type Run } from './session';
 
 /**
@@ -36,14 +36,16 @@ export function typeCharacter(
 	const { runs } = getSession(state);
 	const edits: (TypedEdit | null)[] = [];
 	for (const [index, range] of ranges.entries()) {
-		edits.push(typeAt(state, range, runs[index] ?? null, ranges[index - 1]?.to ?? 0, char, tables));
+		const current = runs[index];
+		const known = current?.kind === 'formula' ? current : null;
+		edits.push(typeAt(state, range, known, ranges[index - 1]?.to ?? 0, char, tables));
 	}
 	if (edits.every((edit) => edit === null)) return null;
 	const joins = edits.every((edit) => edit?.joins);
 	return replaceTexts(
 		state,
 		edits.map((edit, index) => edit ?? insertPlainly(ranges[index] ?? main, char)),
-		{ userEvent: joins ? JOIN : 'input.type', continues: runs.length > 0 },
+		{ userEvent: joins ? JOIN : 'input.type', continues: runs.some((run) => run.kind === 'formula') },
 	);
 }
 
@@ -116,10 +118,6 @@ function typeAt(
 	};
 }
 
-function insertPlainly({ from, to }: SelectionRange, char: string): Edit {
-	return { from, to, text: '', rendered: { text: char, anchor: 1, cursor: 1, stops: [] }, run: null };
-}
-
 /** Writes the current runs out again. `null` from `change` leaves the key to the editor. */
 function rewriteRuns(
 	state: EditorState,
@@ -129,6 +127,7 @@ function rewriteRuns(
 	const { runs } = getSession(state);
 	const edits: Edit[] = [];
 	for (const run of runs) {
+		if (run.kind !== 'formula') return null;
 		const changed = change(run);
 		if (!changed) return null;
 		const end = run.from + run.text.length;
@@ -180,6 +179,7 @@ function createRun(place: Place, pos: number, typed: string): Run {
 	const lead = before.slice(symbolBefore(formula)?.end ?? formula.length);
 	const text = lead + typed;
 	return {
+		kind: 'formula',
 		typed,
 		literal: typed.length,
 		lead,
