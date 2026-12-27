@@ -18,10 +18,11 @@ LaTeX Toolkit이 하는 일과 설정을 적는 문서입니다. 무엇을 치�
 | 표시 기능 (줄 간격, 설명의 크기, 색 팔레트, callout 안의 수식) | 새 기능 | 6장 |
 | Tabout, 빈 `$$` 자동 삭제 | Latex Suite | 4.1 |
 | 괄호 색상, 커서 괄호 강조, `$` 강조 | Latex Suite | 3.4 |
+| Excalidraw 지원 | Latex Suite | 이후 구현 (8장) |
 
 알림, 상태 표시줄, 명령, 설정처럼 플러그인이 화면에 띄우는 글은 영어로 씁니다.
 
-Latex Suite에서 가져오지 않는 것: `/` 자동 분수(분수는 `frac`, `div`로 입력), 수식 박스와 선택 명령, conceal, 수식 미리보기 popup, Vim, IME 전용 모드, Excalidraw 지원, debug, 중국어 UI.
+Latex Suite에서 가져오지 않는 것: `/` 자동 분수(분수는 `frac`, `div`로 입력), 수식 박스와 선택 명령, conceal, 수식 미리보기 popup, Vim, IME 전용 모드, debug, 중국어 UI.
 
 ## 2. Snippet
 
@@ -383,6 +384,10 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 - 줄 간격(6.1)을 처음부터 켜 둘지. 지금 snippet이 늘 `[0.5em]`을 넣고 있으므로 켜짐을 권합니다.
 - `Eq. `가 Equation Citator의 기능과 겹치는지. 그 플러그인을 검토할 때 확인합니다.
 - Equation Citator에서 가져올 기능.
+
+이후 구현할 것:
+
+- Excalidraw 지원. Excalidraw의 수식 입력 창에서도 snippet과 키가 동작하게 합니다. Excalidraw가 다른 플러그인의 편집기 기능을 그 창에 연결하는 방식부터 확인해야 합니다.
 
 구현하면서 확인할 것:
 
