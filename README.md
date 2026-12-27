@@ -9,14 +9,18 @@ smaller codebase.
 - **Desktop only** (`isDesktopOnly: true`).
 - Plugin id: `latex-toolkit`.
 
-Status: scaffold only. The plugin loads and unloads, and does nothing else yet.
-Which features to port is decided separately (feature inventory).
+Status: foundation only. The plugin reads and checks `snippets.js`, shows in the status bar how it
+reads the place of the cursor, and has a test command for the MathJax hook. Snippets do not expand yet.
 
 ## Repository layout
 
 ```
 src/                     plugin source (the only thing that is built)
-  main.ts                entry point
+  main.ts                entry point, connects the parts below
+  core/                  pure functions on strings, no Obsidian or CodeMirror
+  editor/                code for CodeMirror (the editor of Obsidian)
+  obsidian/              code for the Obsidian API: files, status bar, MathJax
+tests/                   automatic tests, same layout as src/
 snippets.js              snippet definitions (names, abbreviations, templates)
 manifest.json            Obsidian plugin manifest
 versions.json            plugin version -> minAppVersion
@@ -80,6 +84,7 @@ npm run dev
 - `npm run dev` watches `src/` and rebuilds `main.js` (with inline sourcemap) on every save.
 - `npm run build` type-checks with `tsc` and writes a minified production `main.js`.
 - `npm run typecheck` runs `tsc` only.
+- `npm test` runs the tests in `tests/`. They do not need Obsidian.
 
 `main.js` is build output and is git-ignored.
 

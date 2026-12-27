@@ -1,0 +1,88 @@
+/**
+ * Sits between Obsidian and MathJax, so that a formula can be changed right before it is drawn
+ * while the note stays as it is.
+ *
+ * Obsidian draws every formula with `MathJax.tex2chtml`, which is not part of its plugin API.
+ */
+import { loadMathJax, MarkdownView, type App } from 'obsidian';
+
+type Tex2Chtml = (this: unknown, tex: string, options?: { display?: boolean }) => HTMLElement;
+
+interface MathJaxGlobal {
+	version?: string;
+	tex2chtml?: Tex2Chtml;
+}
+
+/** What to do with a formula. `finish` receives the drawn element. */
+export interface Rendering {
+	transform(tex: string, display: boolean): string;
+	finish?(element: HTMLElement): void;
+}
+
+export class MathJaxHook {
+	rendering: Rendering | null = null;
+	/** Number of formulas drawn through the hook, for bug reports. */
+	calls = 0;
+	private uninstall: (() => void) | null = null;
+	private removed = false;
+
+	/** Returns whether MathJax could be reached. */
+	async install(): Promise<boolean> {
+		await loadMathJax();
+		if (this.removed) return true;
+		const mathJax = getMathJax();
+		const original = mathJax?.tex2chtml;
+		if (!mathJax || !original) return false;
+
+		const draw = (that: unknown, tex: string, options?: { display?: boolean }): HTMLElement => {
+			this.calls++;
+			const rendering = this.rendering;
+			if (!rendering) return original.call(that, tex, options);
+			const element = original.call(that, rendering.transform(tex, options?.display ?? true), options);
+			rendering.finish?.(element);
+			return element;
+		};
+		const replacement: Tex2Chtml = function (tex, options) {
+			return draw(this, tex, options);
+		};
+		mathJax.tex2chtml = replacement;
+
+		this.uninstall = () => {
+			// Another plugin may have wrapped our function. Then it has to stay, without effect.
+			if (mathJax.tex2chtml === replacement) mathJax.tex2chtml = original;
+		};
+		return true;
+	}
+
+	remove(): void {
+		this.removed = true;
+		this.rendering = null;
+		this.uninstall?.();
+		this.uninstall = null;
+	}
+
+	/** Facts about the MathJax that Obsidian loaded, for bug reports. */
+	describe(): Record<string, unknown> {
+		const mathJax = getMathJax();
+		return {
+			version: mathJax?.version ?? null,
+			functions: Object.keys(mathJax ?? {}).filter((key) => key.startsWith('tex')),
+			installed: this.uninstall !== null,
+			calls: this.calls,
+		};
+	}
+}
+
+/** Draws the formulas of all open notes again. */
+export async function redrawNotes(app: App): Promise<void> {
+	for (const leaf of app.workspace.getLeavesOfType('markdown')) {
+		// Not part of the plugin API, but the only way that also redraws Live Preview.
+		const { rebuildView } = leaf as { rebuildView?: () => Promise<void> | void };
+		if (rebuildView) await rebuildView.call(leaf);
+		else if (leaf.view instanceof MarkdownView) leaf.view.previewMode.rerender(true);
+	}
+}
+
+function getMathJax(): MathJaxGlobal | undefined {
+	return (window as { MathJax?: MathJaxGlobal }).MathJax;
+}
