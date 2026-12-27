@@ -1,6 +1,7 @@
 /** Loads snippets.js from the plugin folder and reports mistakes in it. */
 import { Notice, type Plugin } from 'obsidian';
 import { parseSnippetFile, SnippetSyntaxError } from '../core/snippets/parse';
+import { buildTables, type NameTables } from '../core/snippets/table';
 import { validateSnippets, type Issue, type SnippetData } from '../core/snippets/validate';
 
 const FILE_NAME = 'snippets.js';
@@ -10,6 +11,8 @@ const ISSUE_NOTICE_MS = 15_000;
 export class SnippetsFile {
 	/** The last version of the file without mistakes. */
 	data: SnippetData | null = null;
+	/** The names of that version, ready for lookup. */
+	names: NameTables | null = null;
 	private lastModified: number | null = null;
 
 	constructor(private readonly plugin: Plugin) {}
@@ -36,6 +39,7 @@ export class SnippetsFile {
 			return;
 		}
 		this.data = data;
+		this.names = data && buildTables(data);
 		new Notice(`Loaded ${data?.entries.length ?? 0} names from ${FILE_NAME}.`);
 	}
 

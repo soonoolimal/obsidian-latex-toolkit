@@ -1,6 +1,7 @@
 import type { EditorView } from '@codemirror/view';
 import { apiVersion, MarkdownView, Notice, Plugin } from 'obsidian';
 import { describeNodes, getCursorContext } from './editor/context';
+import { snippetInput } from './editor/input';
 import { displayTest } from './obsidian/display-test';
 import { MathJaxHook, redrawNotes } from './obsidian/mathjax';
 import { SnippetsFile } from './obsidian/snippets-file';
@@ -12,6 +13,7 @@ export default class LatexToolkitPlugin extends Plugin {
 	private readonly mathJax = new MathJaxHook();
 
 	async onload(): Promise<void> {
+		this.registerEditorExtension(snippetInput(() => this.snippets.names));
 		this.registerEditorExtension(statusBarExtension(this.addStatusBarItem()));
 		this.register(() => {
 			const changed = this.mathJax.rendering !== null;
