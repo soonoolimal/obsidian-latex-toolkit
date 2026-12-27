@@ -1,4 +1,7 @@
-/** Puts accents and fonts on the symbol after them: `hatbfx` becomes `\hat{\mathbf{x}}`. */
+/**
+ * Puts accents and fonts on the symbol after them: `hatbfx` becomes `\hat{\mathbf{x}}`.
+ * Until a symbol follows they are open, as in `\hat{\mathbf{‸}}`, and take in whatever is typed.
+ */
 import type { NameTable } from '../snippets/table';
 import type { Piece } from './cut';
 import { firstSymbolLength } from './symbol';
@@ -11,7 +14,7 @@ export interface Wrapped {
 }
 
 interface Target extends Wrapped {
-	/** The symbol, or the hole of `hat{`. */
+	/** The symbol, or a hole for it. */
 	symbol: TemplatePart[];
 	/** What else the piece writes, such as `_{$1}$0($1)$2` of `grad`. */
 	parts: TemplatePart[];
@@ -20,7 +23,7 @@ interface Target extends Wrapped {
 	kind: 'symbol' | 'digit' | 'hole' | 'prefixed';
 }
 
-/** @returns `null` when no symbol follows, as in `hat+`. The letters then stay. */
+/** @returns `null` for a prefix without a symbol, as in `x_{odd}`. The letters then stay. */
 export function wrap(pieces: Piece[], index: number, table: NameTable): Wrapped | null {
 	const target = readTarget(pieces, index, table);
 	return target && { parts: [...target.symbol, ...target.parts], length: target.length };
@@ -32,11 +35,11 @@ function readTarget(pieces: Piece[], index: number, table: NameTable): Target | 
 	const output = piece.kind === 'name' ? table.outputOf(piece.typed) : null;
 	switch (output?.kind) {
 		case 'wrapper': {
-			const target = readTarget(pieces, index + 1, table);
-			if (!target || target.kind === 'prefixed') return null;
+			const next = readTarget(pieces, index + 1, table);
+			if (output.isPrefix && next?.kind !== 'symbol') return null;
+			const target = next && next.kind !== 'prefixed' ? next : OPEN;
 			const length = target.length + 1;
 			if (output.isPrefix) {
-				if (target.kind !== 'symbol') return null;
 				return { ...target, symbol: [output.command, ...target.symbol], length, kind: 'prefixed' };
 			}
 			const isBold = output.command === '\\mathbf';
@@ -46,21 +49,21 @@ function readTarget(pieces: Piece[], index: number, table: NameTable): Target | 
 				symbol: [`${command}{`, ...target.symbol, '}'],
 				length,
 				isLatin: target.isLatin && !FONTS.includes(output.command),
+				kind: 'symbol',
 			};
 		}
 		case 'text':
 			return splitSymbol([output.text]);
-		case 'template': {
-			const [first, hole, last] = output.parts;
-			if (first === '{' && last === '}' && hole !== undefined) {
-				return { symbol: [hole], parts: [], length: 1, isLatin: true, kind: 'hole' };
-			}
-			return splitSymbol(output.parts);
-		}
+		case 'template':
+			// `hat{` is for several symbols.
+			return output.parts[0] === '{' ? { ...OPEN, length: 1 } : splitSymbol(output.parts);
 		default:
 			return splitSymbol([piece.typed]);
 	}
 }
+
+/** No symbol yet. */
+const OPEN: Target = { symbol: [{ number: 0, placeholder: '' }], parts: [], length: 0, isLatin: true, kind: 'hole' };
 
 const FONTS = ['\\mathbf', '\\mathrm', '\\mathcal', '\\mathbb', '\\boldsymbol'];
 

@@ -149,13 +149,20 @@ describe('accents and fonts', () => {
 	])('%s becomes %s', (keys, expected) => expect(type(keys)).toBe(expected));
 
 	it.each([
-		['hat', 'hat‸'],
-		['hat+x', 'hat+x‸'],
-		['hat x', 'hat x‸'],
-		['hatlog', 'hat\\log‸'],
-		['hat(x', 'hat(x‸)'],
-		['x bar', 'x bar‸'],
-	])('wait for a symbol: %s', (keys, expected) => expect(type(keys)).toBe(expected));
+		['hat', '\\hat{‸}'],
+		['hatbf', '\\hat{\\mathbf{‸}}'],
+		['bf', '\\mathbf{‸}'],
+		['bfcal', '\\boldsymbol{\\mathcal{‸}}'],
+		['x bar', 'x\\bar{‸}'],
+		['hat+x', '\\hat{+x‸}'],
+		['hat(x', '\\hat{(x‸)}'],
+		['hatlog', '\\hat{\\log‸}'],
+		['hatfracx⇥y', '\\hat{\\frac{x}{y‸}}'],
+		['hat+x⇥y', '\\hat{+x}y‸'],
+		['hatbf⇥', '\\hat{\\mathbf{}}‸'],
+		['x_hat', 'x_{\\hat{‸}}'],
+		['x_hatyi', 'x_{\\hat{y}i‸}'],
+	])('are open until a symbol follows: %s', (keys, expected) => expect(type(keys)).toBe(expected));
 
 	it.each([
 		['fddx', 'f\\,dx‸'],
@@ -166,7 +173,8 @@ describe('accents and fonts', () => {
 		['x_odd', 'x_{odd‸}'],
 		['x_odd⇥+1', 'x_{odd}+1‸'],
 		['dd1', 'dd_{1}‸'],
-		['hatddx', 'hat\\,dx‸'],
+		['ddhat', '\\,d\\hat{‸}'],
+		['hatddx', '\\hat{\\,dx‸}'],
 	])('dd: %s becomes %s', (keys, expected) => expect(type(keys)).toBe(expected));
 });
 
@@ -176,9 +184,10 @@ describe('Backspace and undo', () => {
 		['x1⌫2', 'x_{2}‸'],
 		['xii⌫', '\\xi‸'],
 		['xiitt⌫', 'x_{i}t‸'],
-		['hatx⌫', 'hat‸'],
+		['hatx⌫', '\\hat{‸}'],
+		['hat⌫', 'ha‸'],
 		['hatalpha⌫', '\\hat{a}lph‸'],
-		['hatbfx⌫', 'hatbf‸'],
+		['hatbfx⌫', '\\hat{\\mathbf{‸}}'],
 	])('%s gives %s', (keys, expected) => expect(type(keys)).toBe(expected));
 
 	it.each([
@@ -188,9 +197,15 @@ describe('Backspace and undo', () => {
 		['yiitt↶', 'y_{i}tt‸'],
 		['hatx↶', 'hatx‸'],
 		['hatbfx↶', 'hatbfx‸'],
+		['hatbf↶', 'hatbf‸'],
 		['hatgrad↶', 'hatgrad‸'],
 		['Ainv↶', 'Ainv‸'],
 		['x1_↶', 'x_{1}_‸'],
 		['hatx↶y', 'hatxy‸'],
 	])('%s gives %s', (keys, expected) => expect(type(keys)).toBe(expected));
+
+	it('undoes a symbol and its font one after the other', () => {
+		expect(type('bfalpha↶↶', '‸', 1000)).toBe('\\mathbf{‸}');
+		expect(type('hatbfx↶↶↶', '‸', 1000)).toBe('\\hat{‸}');
+	});
 });
