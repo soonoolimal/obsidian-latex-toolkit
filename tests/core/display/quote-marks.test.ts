@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { removeQuoteMarks } from '../../../src/core/display/quote-marks';
+import { mayQuoteFormula, removeQuoteMarks } from '../../../src/core/display/quote-marks';
 
 describe('removeQuoteMarks', () => {
 	it.each([
@@ -18,5 +18,15 @@ describe('removeQuoteMarks', () => {
 
 	it.each(['x > 0', '\nx\n> 0\n', '\n> 0\n', '\\alpha', ''])('leaves other formulas alone: %j', (tex) => {
 		expect(removeQuoteMarks(tex)).toBe(tex);
+	});
+});
+
+describe('mayQuoteFormula', () => {
+	it.each(['> [!note]\n> $$\n> x\n> $$', '- > $$x$$'])('finds a block formula in %j', (note) => {
+		expect(mayQuoteFormula(note)).toBe(true);
+	});
+
+	it.each(['$$\nx > 0\n$$', '> text\n\n$$x$$', '> $x$'])('leaves %j alone', (note) => {
+		expect(mayQuoteFormula(note)).toBe(false);
 	});
 });

@@ -2,7 +2,7 @@
 import { type EditorState, type Extension, Prec } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 import type { NameTables } from '../core/snippets/table';
-import { onBackspace, onCharacter, onShiftTab, onTab, onUndo, type Response } from './keys';
+import { onBackspace, onCharacter, onShiftEnter, onShiftTab, onTab, onUndo, type Response } from './keys';
 import { session } from './session';
 import { holeMarks } from './tabstops/marks';
 
@@ -25,6 +25,7 @@ export function snippetInput(getTables: () => NameTables | null): Extension {
 			keymap.of([
 				{ key: 'Backspace', run: (view) => apply(view, onBackspace) },
 				{ key: 'Mod-z', run: (view) => apply(view, onUndo) },
+				{ key: 'Shift-Enter', run: (view) => apply(view, onShiftEnter) },
 				{ key: 'Tab', run: (view) => apply(view, onTab), shift: (view) => apply(view, onShiftTab) },
 			]),
 		]),

@@ -1,10 +1,20 @@
 /** Writes out the pieces of a run: names become commands, and spaces go where they are needed. */
 import type { NameTable } from '../snippets/table';
+import { scanTex } from '../tex/scan';
+import { annotationPrefix, type Spot } from './annotation';
 import type { Piece } from './cut';
 import { attach } from './scripts';
-import { needsSpace, type Cells } from './space';
+import { cellsOf, needsSpace, type Cells } from './space';
 import { opensScript } from './symbol';
-import { fillTemplate, hasHole, shiftStops, textBeforeContent, type Stop, type TemplatePart } from './template';
+import {
+	fillTemplate,
+	hasHole,
+	indentLines,
+	shiftStops,
+	textBeforeContent,
+	type Stop,
+	type TemplatePart,
+} from './template';
 import { wrap } from './wrappers';
 
 export interface Surroundings {
@@ -17,7 +27,12 @@ export interface Surroundings {
 	lead: string;
 	/** What follows the cursor. */
 	after: string;
-	cells: Cells;
+	/** The current row of the innermost environment up to the run, without `lead`. */
+	row: string;
+	/** `null` in a formula without environments. */
+	environment: string | null;
+	/** What a new line starts with, such as the `> ` of a callout. */
+	lineStart: string;
 	/** The first `literal` letters were already in the note. No spaces go between them. */
 	literal: number;
 }
@@ -63,14 +78,17 @@ export function render(pieces: Piece[], table: NameTable, around: Surroundings):
 		const left = around.before + text;
 		const floor = open[open.length - 1]?.contentStart ?? 0;
 		const isNew = typed + (pieces[index]?.typed.length ?? 0) > around.literal;
-		const { parts, length, isConverted, replaces } = add(pieces, index, table, left, around.before.length + floor, isNew);
+		const spot = spotAt(around, text);
+		const added = add(pieces, index, table, left, around.before.length + floor, isNew, spot);
+		const { length, isConverted, replaces } = added;
+		const parts = indentLines(added.parts, around.lineStart);
 		const letters = pieces.slice(index, index + length).map((piece) => piece.typed);
 		const first = typeof parts[0] === 'string' ? parts[0] : '';
 		let rest = '';
 		if (replaces) {
 			rest = left.slice(replaces.to).replace(/ $/, '');
 			text = left.slice(around.before.length, replaces.from);
-		} else if (isNew && needsSpace(left, first, open.length > 0 ? null : around.cells)) {
+		} else if (isNew && needsSpace(currentLine(around, text), first, cellsAt(spot))) {
 			text = `${index === 0 ? text.replace(/ $/, '') : text} `;
 		} else if (index === 0 && !first.startsWith(letters.join(''))) {
 			// Only a name that turns into something else takes away the space before it.
@@ -105,6 +123,29 @@ export function render(pieces: Piece[], table: NameTable, around: Surroundings):
 	return { text, cursor, anchor, stops, conversion };
 }
 
+/** Where the end of the text stands. The text may have opened an environment. */
+function spotAt({ row, environment, lineStart }: Surroundings, text: string): Spot {
+	const source = row + text.replaceAll(`\n${lineStart}`, '\n');
+	const { environments, braceDepth, cellsBefore, rowStart } = scanTex(source, source.length);
+	return {
+		environment: environments[environments.length - 1] ?? environment,
+		braceDepth,
+		cellsBefore,
+		row: source.slice(rowStart),
+	};
+}
+
+/** In braces, `&` separates nothing. */
+function cellsAt({ environment, braceDepth }: Spot): Cells {
+	return braceDepth === 0 ? cellsOf(environment) : null;
+}
+
+/** The line that ends with the text. */
+function currentLine({ before, lineStart }: Surroundings, text: string): string {
+	const start = text.lastIndexOf('\n');
+	return start < 0 ? before + text : text.slice(start + 1 + lineStart.length);
+}
+
 /** Keeps a piece as the letters that were typed. */
 export function asTyped(piece: Piece): Piece {
 	return { typed: piece.typed, kind: 'literal' };
@@ -114,7 +155,15 @@ export function asTyped(piece: Piece): Piece {
  * @param left Everything up to the piece.
  * @param floor What stands before this position in `left` is out of reach.
  */
-function add(pieces: Piece[], index: number, table: NameTable, left: string, floor: number, isNew: boolean): Addition {
+function add(
+	pieces: Piece[],
+	index: number,
+	table: NameTable,
+	left: string,
+	floor: number,
+	isNew: boolean,
+	spot: Spot,
+): Addition {
 	const piece = pieces[index] ?? { typed: '', kind: 'literal' };
 	const plain: Addition = { parts: [piece.typed], length: 1, isConverted: false };
 	if (piece.kind === 'letter' && isNew && /^[0-9]$/.test(piece.typed)) {
@@ -128,6 +177,8 @@ function add(pieces: Piece[], index: number, table: NameTable, left: string, flo
 			return { ...plain, parts: [output.text], isConverted: true };
 		case 'template':
 			return { ...plain, parts: output.parts, isConverted: true };
+		case 'annotation':
+			return { ...plain, parts: [annotationPrefix(spot), ...output.parts], isConverted: true };
 		case 'wrapper': {
 			const wrapped = wrap(pieces, index, table);
 			return wrapped ? { ...wrapped, isConverted: true } : plain;

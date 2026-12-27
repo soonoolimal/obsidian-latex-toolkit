@@ -21,12 +21,15 @@ export interface TexContext {
 	cellsBefore: number;
 	/** Where the current row starts: after `\begin{...}` or after the last `\\`. */
 	rowStart: number;
+	/** Where the `\begin` of the innermost environment stands. */
+	environmentStart: number;
 }
 
 interface EnvironmentFrame {
 	kind: 'environment';
 	/** `null` for the formula itself. */
 	name: string | null;
+	start: number;
 	cellsBefore: number;
 	rowStart: number;
 }
@@ -65,7 +68,7 @@ const ROW_GAP = /^\*?\s*\[\s*-?[\d.]+\s*[a-z]{2}\s*\]/;
 
 export function scanTex(source: string, cursor: number): TexContext {
 	const text = source.slice(0, cursor);
-	const frames: Frame[] = [{ kind: 'environment', name: null, cellsBefore: 0, rowStart: 0 }];
+	const frames: Frame[] = [{ kind: 'environment', name: null, start: 0, cellsBefore: 0, rowStart: 0 }];
 	/** Arguments still expected by the last command. */
 	let expected: ExpectedArguments | null = null;
 	/** Arguments to expect again once a group closes, such as the second one of `\textcolor`. */
@@ -129,9 +132,10 @@ export function scanTex(source: string, cursor: number): TexContext {
 				frames.push({ kind: 'group', mode: 'name', argumentOf: `\\${kind}` });
 				break;
 			}
+			const start = pos;
 			pos += all.length;
 			if (kind === 'begin') {
-				frames.push({ kind: 'environment', name, cellsBefore: 0, rowStart: pos });
+				frames.push({ kind: 'environment', name, start, cellsBefore: 0, rowStart: pos });
 				if (ENVIRONMENTS_WITH_ARGUMENT.includes(name)) {
 					const position = /^\s*\[[^\]]*\]/.exec(text.slice(pos));
 					pos += position?.[0].length ?? 0;
@@ -195,6 +199,7 @@ function describe(frames: Frame[]): TexContext {
 		braceDepth: inner ? frames.length - 1 - frames.lastIndexOf(inner) : 0,
 		cellsBefore: inner?.cellsBefore ?? 0,
 		rowStart: inner?.rowStart ?? 0,
+		environmentStart: inner?.start ?? 0,
 	};
 }
 
@@ -207,22 +212,14 @@ function forEach(names: string[], modes: TexMode[]): Record<string, TexMode[]> {
 	return Object.fromEntries(names.map((name) => [name, modes]));
 }
 
-/**
- * Length of the `> ` marks at the start of a line of a callout or quote.
- * They belong to Markdown, not to the formula. `depth` is the number of marks that the line
- * of the opening `$$` has, so that a `>` of the formula itself is not taken for a mark.
- */
-export function quotePrefixLength(line: string, depth: number): number {
-	let length = 0;
-	for (let count = 0; count < depth; count++) {
-		const mark = /^\s*> ?/.exec(line.slice(length));
-		if (!mark) break;
-		length += mark[0].length;
+/** Where the environment around the cursor ends: from its `\end` up to the closing brace. */
+export function environmentEnd(source: string, cursor: number): { from: number; to: number } | null {
+	const edge = /\\(begin|end)\s*\{[^{}]*\}/g;
+	edge.lastIndex = cursor;
+	let depth = 0;
+	for (let match = edge.exec(source); match; match = edge.exec(source)) {
+		if (match[1] === 'begin') depth++;
+		else if (depth-- === 0) return { from: match.index, to: match.index + match[0].length };
 	}
-	return length;
-}
-
-/** Number of `>` marks at the start of a line. */
-export function quoteDepth(line: string): number {
-	return /^(?:\s*>)*/.exec(line)?.[0].match(/>/g)?.length ?? 0;
+	return null;
 }

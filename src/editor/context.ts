@@ -11,7 +11,8 @@
 import { syntaxTree } from '@codemirror/language';
 import type { EditorState } from '@codemirror/state';
 import type { SyntaxNode } from '@lezer/common';
-import { quoteDepth, scanTex, type TexContext } from '../core/tex/scan';
+import { nextLineStart, quoteDepth, quotePrefixLength } from '../core/tex/lines';
+import { scanTex, type TexContext } from '../core/tex/scan';
 
 export interface Formula {
 	kind: 'inline' | 'block';
@@ -60,6 +61,16 @@ export function findFormula(state: EditorState, pos: number): Formula | null {
 		to: firstEndAfter(state, pos)?.from ?? state.doc.length,
 		quoteDepth: depth,
 	};
+}
+
+/** What a new line in a formula starts with, to stay in the callout or the list item. */
+export function startOfNextLine(state: EditorState, pos: number, formula: Formula): string {
+	const { from } = state.doc.lineAt(pos);
+	const text = state.sliceDoc(from, pos);
+	// Where the formula starts, its line may start with the mark of a list item. Elsewhere `-` is a minus.
+	if (from < formula.from) return nextLineStart(text.slice(0, formula.from - from));
+	const marks = quotePrefixLength(text, formula.quoteDepth);
+	return text.slice(0, marks) + (/^\s*/.exec(text.slice(marks))?.[0] ?? '');
 }
 
 /** Whether the text around a position is code, where names stay as typed. */

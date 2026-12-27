@@ -5,11 +5,11 @@ import {
 	type EditorSelection,
 	type EditorState,
 	type Extension,
+	type SelectionRange,
 	StateEffect,
 	StateField,
 	type Transaction,
 } from '@codemirror/state';
-import type { Cells } from '../core/engine/space';
 import type { Stop } from '../core/engine/template';
 import type { NameTable } from '../core/snippets/table';
 import { followSelection, mapStops, NO_STOPS, placeLiveStops, type Stops } from './tabstops/stops';
@@ -21,7 +21,12 @@ export interface Place {
 	source: string;
 	/** The current line up to the position, after the `> ` marks of a callout. */
 	line: string;
-	cells: Cells;
+	/** The current row of the environment up to the position, without the `> ` marks. */
+	row: string;
+	/** The innermost one, or `null`. */
+	environment: string | null;
+	/** What a new line starts with, to stay in the callout or the list item. */
+	lineStart: string;
 }
 
 interface Typed {
@@ -33,6 +38,8 @@ interface Typed {
 	/** The selection, as positions in `text`. They differ while a placeholder is selected. */
 	anchor: number;
 	cursor: number;
+	/** Further cursors behind it, where a template has its first hole more than once. */
+	others: Stop['ranges'];
 }
 
 /** The letters typed in a formula at one cursor without a space, and what they turned into. */
@@ -160,13 +167,21 @@ function insertedCharacter(transaction: Transaction): string | null {
 }
 
 export function areAtCursors(runs: readonly AnyRun[], selection: EditorSelection): boolean {
+	const cursors = runs.flatMap(({ from, anchor, cursor, others }) =>
+		[{ from: anchor, to: cursor }, ...others].map((range) => ({ anchor: from + range.from, head: from + range.to })),
+	);
 	return (
-		runs.length === selection.ranges.length &&
-		selection.ranges.every((range, index) => {
-			const run = runs[index];
-			return run && range.anchor === run.from + run.anchor && range.head === run.from + run.cursor;
+		cursors.length === selection.ranges.length &&
+		selection.ranges.every(({ anchor, head }, index) => {
+			const cursor = cursors[index];
+			return cursor?.anchor === anchor && cursor.head === head;
 		})
 	);
+}
+
+/** The run that a cursor belongs to. */
+export function runAt(runs: readonly AnyRun[], { head }: SelectionRange): AnyRun | null {
+	return runs.find((run) => run.from + run.cursor === head) ?? null;
 }
 
 export function insertAt(text: string, position: number, inserted: string): string {

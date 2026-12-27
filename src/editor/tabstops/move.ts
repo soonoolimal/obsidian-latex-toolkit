@@ -9,8 +9,13 @@ import { atFirstHole, type Edit, replaceTexts } from '../edit';
 import { getSession, SELECT_HOLE } from '../session';
 import { selectionAt } from './stops';
 
-export function moveToHole(state: EditorState, direction: 1 | -1): TransactionSpec | null {
-	const selection = selectionAt(getSession(state).stops, state.selection, direction);
+/** @param within Holes outside of this range are left out. */
+export function moveToHole(
+	state: EditorState,
+	direction: 1 | -1,
+	within: { from: number; to: number } | null = null,
+): TransactionSpec | null {
+	const selection = selectionAt(getSession(state).stops, state.selection, direction, within);
 	return selection && { selection, userEvent: SELECT_HOLE, scrollIntoView: true };
 }
 

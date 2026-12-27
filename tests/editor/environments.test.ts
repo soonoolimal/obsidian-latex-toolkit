@@ -1,0 +1,172 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Typist } from './typing';
+
+beforeEach(() => void vi.useFakeTimers());
+afterEach(() => void vi.useRealTimers());
+
+/** Types into an empty block formula. `⇥` is Tab, `⏎` Shift+Enter, `⌫` Backspace, `↶` Ctrl+Z. */
+function type(keys: string): string {
+	return new Typist('$$\n‸\n$$').type(keys).text.slice(3, -3);
+}
+
+/** Types into an environment of a block formula. `rows` holds the cursor. */
+function typeIn(environment: string, rows: string, keys: string): string {
+	const [begin, end] = [`$$\n\\begin{${environment}}\n`, `\n\\end{${environment}}\n$$`];
+	return new Typist(begin + rows + end).type(keys).text.slice(begin.length, -end.length);
+}
+
+describe('environments', () => {
+	it.each([
+		['ali', '\\begin{align*}\n‸\n\\end{align*}'],
+		['gather', '\\begin{gather*}\n‸\n\\end{gather*}'],
+		['f(x)=case', 'f(x)=\\begin{cases}\n‸\n\\end{cases}'],
+		['mat', '\\begin{bmatrix}\n‸\n\\end{bmatrix}'],
+		['arrayc⇥1', '\\begin{array}{cc}\n1‸\n\\end{array}'],
+		['dalia⇥b⇥c', '\\begin{align*}\n&a \\\\\nb\\;&c‸\n\\end{align*}'],
+		['talia⇥where', '\\begin{align*}\n&a, \\\\\n&\\qquad\\text{where }‸\n\\end{align*}'],
+		['mat⌫', 'ma‸'],
+		['mat↶', 'mat‸'],
+	])('%s becomes %s', (keys, expected) => {
+		expect(type(keys)).toBe(expected);
+	});
+
+	it('writes the name of env at both ends', () => {
+		expect(type('env')).toBe('\\begin{‸}\n\n\\end{‸}');
+		expect(type('envcases⇥x')).toBe('\\begin{cases}\nx‸\n\\end{cases}');
+		expect(type('env⌫')).toBe('en‸');
+		expect(type('env↶')).toBe('env‸');
+	});
+
+	it.each([
+		['alixteqy', 'x &= y‸'],
+		['alix teq -y', 'x &= -y‸'],
+		['alixtaby', 'x &y‸'],
+		['alixteqcase', 'x &= \\begin{cases}\n‸\n\\end{cases}'],
+		['alixnotag', 'x \\notag‸'],
+		['alixtag1', 'x \\tag{1‸}'],
+	])('knows the environment that was opened by the same letters: %s', (keys, expected) => {
+		expect(type(keys)).toBe(`\\begin{align*}\n${expected}\n\\end{align*}`);
+	});
+
+	it('stays in the callout or the list item', () => {
+		expect(new Typist('> $$\n> ‸\n> $$').type('alix⏎y⇥').text).toBe(
+			'> $$\n> \\begin{align*}\n> x \\\\\n> y\n> \\end{align*}‸\n> $$',
+		);
+		expect(new Typist('- $$\n  ‸\n  $$').type('mat1⏎2').text).toBe(
+			'- $$\n  \\begin{bmatrix}\n  1 \\\\\n  2‸\n  \\end{bmatrix}\n  $$',
+		);
+		expect(new Typist('- $$‸$$').type('case').text).toBe('- $$\\begin{cases}\n  ‸\n  \\end{cases}$$');
+		expect(new Typist('$$\n- x + ‸\n$$').type('case').text).toBe('$$\n- x +\\begin{cases}\n‸\n\\end{cases}\n$$');
+	});
+});
+
+describe('notes', () => {
+	it.each([
+		['align*', 'xteqywhere', 'x &= y &&\\text{where }‸'],
+		['align*', 'x where y', 'x &&\\text{where } y‸'],
+		['align*', 'x⏎wherey', 'x \\\\\n&\\qquad\\text{where }y‸'],
+		['align*', 'xcausey', 'x &&\\because y‸'],
+		['align*', 'xdescy', 'x &&(y‸)'],
+		['cases', 'x if', 'x &\\text{if }‸'],
+		['cases', 'xtabif', 'x &\\text{if }‸'],
+		['gather*', 'xs.t.', 'x \\qquad\\text{s.t. }‸'],
+	])('in %s: %s becomes %s', (environment, keys, expected) => {
+		expect(typeIn(environment, '‸', keys)).toBe(expected);
+	});
+
+	it('still follows the formula after a line break in the source', () => {
+		expect(typeIn('align*', 'x &= y\n+ z‸', 'where')).toBe('x &= y\n+ z &&\\text{where }‸');
+	});
+
+	it('works without an environment', () => {
+		expect(type('xwhere')).toBe('x \\qquad\\text{where }‸');
+		expect(type('where')).toBe('\\text{where }‸');
+	});
+});
+
+describe('Shift+Enter', () => {
+	it.each([
+		['x‸', 'x \\\\\n‸'],
+		['x ‸', 'x \\\\\n‸'],
+		['x‸ + y', 'x \\\\\n‸+ y'],
+		['x \\\\‸', 'x \\\\\n‸'],
+		['x‸ \\\\\ny', 'x \\\\\n‸\ny'],
+		['x‸ \\\\[1em]\ny', 'x \\\\[1em]\n‸\ny'],
+		['\\frac{x‸}{y}', '\\frac{x}{y} \\\\\n‸'],
+		['{x‸}_i^{2}', '{x}_i^{2} \\\\\n‸'],
+		['\\left(x‸\\right)', '\\left(x\\right) \\\\\n‸'],
+		['(x‸)', '(x \\\\\n‸)'],
+		['\\text{if ‸}', '\\text{if } \\\\\n‸'],
+	])('starts a new row: %j', (rows, expected) => {
+		expect(typeIn('align*', rows, '⏎')).toBe(expected);
+		expect(typeIn('align*', rows, '⏎↶')).toBe(rows);
+	});
+
+	it.each([
+		['x &\\text{if }y‸', 'x &\\text{if }y, \\\\\n‸'],
+		['x &\\text{otherwise‸}', 'x &\\text{otherwise}, \\\\\n‸'],
+		['x & y,‸', 'x & y, \\\\\n‸'],
+		['x &\\text{otherwise.}‸', 'x &\\text{otherwise.} \\\\\n‸'],
+		['x‸', 'x \\\\\n‸'],
+		['x & y‸ \\\\\nz', 'x & y \\\\\n‸\nz'],
+	])('puts a comma after the condition in cases: %j', (rows, expected) => {
+		expect(typeIn('cases', rows, '⏎')).toBe(expected);
+	});
+
+	it('leaves a matrix from an empty row', () => {
+		expect(type('mat1⏎⏎x')).toBe('\\begin{bmatrix}\n1\n\\end{bmatrix}x‸');
+		expect(type('mat1⏎⏎↶')).toBe('\\begin{bmatrix}\n1 \\\\\n‸\n\\end{bmatrix}');
+		expect(new Typist('$‸$').type('mat1⏎⏎').text).toBe('$\\begin{bmatrix}1\\end{bmatrix}‸$');
+		expect(typeIn('bmatrix', '1 \\\\\n‸ \\\\\n2', '⏎')).toBe('1 \\\\\n \\\\\n‸\n2');
+	});
+
+	it('keeps what Tab selected', () => {
+		expect(type('alisum⇥⏎x')).toBe('\\begin{align*}\n\\sum_{i=1}^{N} \\\\\nx‸\n\\end{align*}');
+	});
+
+	it('is left to the editor outside of environments', () => {
+		expect(type('x⏎')).toBe('x<enter>‸');
+		expect(new Typist('a‸').type('⏎').text).toBe('a<enter>‸');
+	});
+});
+
+describe('Tab in a matrix', () => {
+	it.each([
+		['mat1⇥2', '1 & 2‸'],
+		['mat1⇥⇥2', '1 & & 2‸'],
+		['mat⇥1', '& 1‸'],
+		['mat1⇥2⏎3⇥4', '1 & 2 \\\\\n3 & 4‸'],
+		['mat(1⇥2', '(1)2‸'],
+		['mat(1⇥⇥2', '(1) & 2‸'],
+		['matfraca⇥b⇥⇥c', '\\frac{a}{b} & c‸'],
+		['matsum⇥3', '\\sum_{3‸=1}^{N}'],
+	])('%s', (keys, expected) => {
+		expect(type(keys)).toBe(`\\begin{bmatrix}\n${expected}\n\\end{bmatrix}`);
+	});
+
+	it('keeps the space before the next mark', () => {
+		expect(typeIn('bmatrix', '1‸ \\\\\n2', '⇥3')).toBe('1 & 3‸ \\\\\n2');
+	});
+
+	it('does not leave for a hole around the matrix', () => {
+		expect(type('fracmat1⇥2')).toBe('\\frac{\\begin{bmatrix}\n1 & 2‸\n\\end{bmatrix}}{}');
+	});
+
+	it('stays on one line in inline formulas', () => {
+		expect(new Typist('$‸$').type('mat1⇥2⏎3⇥4').text).toBe('$\\begin{bmatrix}1 & 2 \\\\ 3 & 4‸\\end{bmatrix}$');
+	});
+});
+
+describe('Tab in other environments', () => {
+	it('leaves them', () => {
+		expect(type('alix⇥y')).toBe('\\begin{align*}\nx\n\\end{align*}y‸');
+		expect(type('alicasex⇥⇥y')).toBe('\\begin{align*}\n\\begin{cases}\nx\n\\end{cases}\n\\end{align*}y‸');
+	});
+
+	it('leaves them from the end, also when the holes are forgotten', () => {
+		expect(new Typist('$$\n\\begin{align*}\nx‸\n\\end{align*}\n$$').type('⇥').text).toBe(
+			'$$\n\\begin{align*}\nx\n\\end{align*}‸\n$$',
+		);
+		expect(typeIn('align*', 'x‸ + y', '⇥')).toBe('x<tab>‸ + y');
+	});
+});

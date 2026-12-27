@@ -19,7 +19,9 @@ export type Output =
 	/** Goes to the symbol before. Letters stay letters where a script has just been opened. */
 	| { kind: 'script'; mark: ScriptMark; content: string; isLetters: boolean }
 	/** Opens a script on the symbol before. */
-	| { kind: 'openScript'; mark: ScriptMark };
+	| { kind: 'openScript'; mark: ScriptMark }
+	/** A note on the formula before, such as `\text{where }`. What goes in front depends on the place. */
+	| { kind: 'annotation'; parts: TemplatePart[] };
 
 export interface NameTable {
 	names: ReadonlyMap<string, SnippetEntry>;
@@ -103,6 +105,7 @@ function textsOf(output: Output): string[] {
 		case 'text':
 			return [output.text];
 		case 'template':
+		case 'annotation':
 			return output.parts.filter((part) => typeof part === 'string');
 		case 'wrapper':
 			return [output.command];
@@ -113,16 +116,21 @@ function textsOf(output: Output): string[] {
 	}
 }
 
-/** Names of the groups that are not handled here yet take part in cutting only. */
+/** `null` for the groups whose names are not read from what is typed. */
 function makeOutput({ name, group, category, result }: SnippetEntry, kind: FormulaKind): Output | null {
 	const text = result[kind];
 	switch (group) {
 		case 'math.names':
 			return { kind: 'text', text: `\\${name}` };
 		case 'math.aliases':
+		case 'env.aliases':
 			return { kind: 'text', text };
 		case 'math.templates':
 			return { kind: 'template', parts: parseTemplate(text) };
+		case 'env.templates':
+			return { kind: 'template', parts: parseTemplate(category === null ? text : environment(text, kind)) };
+		case 'env.annotations':
+			return { kind: 'annotation', parts: parseTemplate(category === 'TEXT' ? `\\text{${name} }` : text) };
 		case 'math.wrappers':
 			return { kind: 'wrapper', command: category === 'ACC' ? `\\${name}` : text, isPrefix: category === 'PREFIX' };
 		case 'math.scripts':
@@ -131,4 +139,10 @@ function makeOutput({ name, group, category, result }: SnippetEntry, kind: Formu
 		default:
 			return null;
 	}
+}
+
+/** A formula in text stays on one line. */
+function environment(name: string, kind: FormulaKind): string {
+	const gap = kind === 'block' ? '\n' : '';
+	return `\\begin{${name}}${gap}$0${gap}\\end{${name}}`;
 }

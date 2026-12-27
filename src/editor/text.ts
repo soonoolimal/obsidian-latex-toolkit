@@ -4,11 +4,12 @@
  */
 import { isolateHistory } from '@codemirror/commands';
 import type { EditorState, SelectionRange, Transaction, TransactionSpec } from '@codemirror/state';
-import { type FilledTemplate, fillTemplate, type TemplatePart } from '../core/engine/template';
+import { type FilledTemplate, fillTemplate, indentLines } from '../core/engine/template';
 import type { TextTable } from '../core/snippets/text-table';
+import { nextLineStart } from '../core/tex/lines';
 import { findFormula, isInCode } from './context';
 import { atFirstHole, type Edit, insertPlainly, plain, replaceTexts } from './edit';
-import { getSession, type TextRun } from './session';
+import { getSession, runAt, type TextRun } from './session';
 
 /**
  * Types a character that completes a name, or returns `null` to let the editor insert it.
@@ -25,8 +26,8 @@ export function typeInText(
 	if (!/^[ -~]$/.test(char) || from !== main.from || to !== main.to) return null;
 
 	const { runs } = getSession(state);
-	const matches = ranges.map((range, index) => {
-		const run = runs[index];
+	const matches = ranges.map((range) => {
+		const run = runAt(runs, range);
 		return matchAt(state, range, run?.kind === 'text' ? run : null, char, table);
 	});
 	if (matches.every((match) => match === null)) return null;
@@ -89,7 +90,7 @@ function matchAt(
 	if (findFormula(state, range.from) || isInCode(state, range.from)) return null;
 
 	const start = before.length + char.length - found.name.length;
-	const parts = continueLines(found.parts, before.slice(0, start));
+	const parts = indentLines(found.parts, nextLineStart(before.slice(0, start)));
 	const from = line.from + start;
 	return {
 		name: found.name,
@@ -102,13 +103,6 @@ function replaceName({ name, filled }: Match, end: number): Edit {
 	const rendered = atFirstHole(filled);
 	const from = end - name.length;
 	return { from, to: end, text: name, rendered, run: { ...rendered, kind: 'text', typed: name, from } };
-}
-
-/** Starts the lines of a template like the current one, so that they stay in the callout or the list item. */
-function continueLines(parts: TemplatePart[], before: string): TemplatePart[] {
-	const marks = /^(?:\s*(?:>|(?:[-*+]|\d+[.)])(?=\s)))*\s*/.exec(before)?.[0] ?? '';
-	const start = marks.replace(/[^\s>]/g, ' ');
-	return parts.map((part) => (typeof part === 'string' ? part.replaceAll('\n', `\n${start}`) : part));
 }
 
 /** After a reference in parentheses, Tab also leaves the parentheses: `($\ref{eq:1}$)‸`. */
