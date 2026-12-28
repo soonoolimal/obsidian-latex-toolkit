@@ -3,6 +3,7 @@ import { type App, ConfirmationModal, type Plugin, PluginSettingTab, type Settin
 import { hasLabel, SIZES, type Size } from '../core/display/label-size';
 import type { PaletteColor } from '../core/display/palette';
 import {
+	checkBlockSize,
 	checkEnvironments,
 	checkListSize,
 	checkLabelSize,
@@ -134,6 +135,27 @@ export class SettingsTab extends PluginSettingTab {
 					action: () => this.setList('palette', [...this.owner.settings.palette, { name: '', color: '' }]),
 				},
 				// No `onDelete`, which would put a button on the description too. Each colour has its own.
+			},
+			{
+				type: 'group',
+				heading: 'Block Formulas',
+				items: [
+					{
+						name: 'Size',
+						desc: 'How large block formulas are next to the text. 1.1 is a tenth larger. Empty, Obsidian sets the size.',
+						control: {
+							type: 'text',
+							key: 'blockSize',
+							placeholder: 'Default',
+							validate: (value) => checkBlockSize(value) ?? undefined,
+						},
+					},
+					{
+						name: 'Scroll Wide Formulas',
+						desc: 'A block formula that is wider than the text can be scrolled sideways.',
+						control: { type: 'toggle', key: 'blockScroll' },
+					},
+				],
 			},
 			{
 				// A list for the same reason.

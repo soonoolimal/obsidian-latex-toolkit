@@ -9,6 +9,7 @@ import {
 	Plugin,
 	renderMath,
 } from 'obsidian';
+import { blockCss } from './core/display/block';
 import { paletteCss } from './core/display/palette';
 import { changesNote, makeTransform, type Transform } from './core/display/transform';
 import { listCss } from './core/equations/candidates';
@@ -133,10 +134,11 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 		this.snippets.rebuild();
 		this.mathJax.transform = makeTransform(this.settings);
 		this.suggest.forget();
-		const { palette, quoteResult, citationColor, missingColor, listWidth, listHeight } = this.settings;
+		const { palette, quoteResult, citationColor, missingColor, listWidth, listHeight, blockSize, blockScroll } = this.settings;
 		const colors = colorsOf(palette);
 		this.style.textContent = [
 			paletteCss(colors),
+			blockCss(blockSize, blockScroll),
 			citationCss(citationColor, missingColor, colors),
 			listCss(listWidth, listHeight),
 			quoteResult ? '' : HIDE_RESULT_CSS,
