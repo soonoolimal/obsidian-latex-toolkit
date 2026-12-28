@@ -20,7 +20,7 @@ LaTeX Toolkit이 하는 일과 설정을 적는 문서입니다. 무엇을 치�
 | 괄호 색상, 커서 괄호 강조, `$` 강조 | Latex Suite | 3.4 |
 | Excalidraw 지원 | Latex Suite | 이후 구현 (8장) |
 
-알림, 상태 표시줄, 명령, 설정처럼 플러그인이 화면에 띄우는 글은 영어로 씁니다.
+알림, 상태 표시줄, 명령, 설정처럼 플러그인이 화면에 띄우는 글은 영어로 씁니다. 설정의 제목은 단어마다 대문자로 시작합니다(`Row Gap`).
 
 Latex Suite에서 가져오지 않는 것: `/` 자동 분수(분수는 `frac`, `div`로 입력), 수식 박스와 선택 명령, conceal, 수식 미리보기 popup, Vim, IME 전용 모드, debug, 중국어 UI.
 
@@ -201,7 +201,10 @@ x &\text{if }x>0, \\
 
 - 마지막 줄. 문장에 따라 `,`일 수도 `.`일 수도 있기 때문입니다.
 - 줄만 바꾸는 Enter. 긴 식을 소스에서 여러 줄로 나눌 때도 쓰기 때문입니다.
-- 이미 `,`, `;`, `.`로 끝나는 줄과 `&`가 없는 줄.
+- 이미 `,`, `;`, `.`로 끝나는 줄.
+- `x`처럼 값만 있고 조건이 없는 줄.
+
+조건은 `&` 뒤에 있는 것으로 봅니다. `&` 없이 조건만 적은 줄도 `\text{if }a`, `\text{otherwise}`처럼 `\text{`로 시작하면 쉼표를 넣습니다.
 
 ### 5.2 조건과 설명의 앞부분
 
@@ -209,6 +212,15 @@ x &\text{if }x>0, \\
 
 - 단어 목록은 `snippets.js`에 있습니다. `since`처럼 단어를 더하려면 목록에만 적습니다.
 - 끄면 앞부분 없이 `\text{where }`만 넣습니다.
+- 설정 화면에 대상 단어와 상황별 결과를 적어 둡니다. 단어는 `snippets.js`에서, 결과는 실제로 붙이는 코드에서 가져오므로 따로 고칠 필요가 없습니다.
+
+| 상황 | `if`를 치면 |
+|---|---|
+| `align`, `aligned`, `alignat`, `flalign`에서 식 뒤 | `x &&\text{if }` |
+| 같은 환경에서 줄의 처음 | `&\qquad\text{if }` |
+| `cases`에서 값 뒤 | `x &\text{if }` |
+| 그 밖의 곳에서 식 뒤 | `x \qquad\text{if }` |
+| 앞에 식이 없거나, 칸이나 간격이 이미 있을 때 | `\text{if }` |
 
 ## 6. 표시 기능
 
@@ -226,10 +238,15 @@ x &\text{if }x>0, \\
 |---|---|
 | 사용 여부 | 켜짐 |
 | 간격 | `0.5em` |
-| 적용할 환경 | `align, gather, cases` |
+| 적용할 환경 | `align`, `gather`, `cases` |
 
-- 환경 이름은 쉼표로 구분해 적습니다. `align`을 적으면 `align*`에도 적용합니다.
+- 환경은 목록에서 고릅니다. 한 줄에 하나씩이고, 줄을 더하거나 지울 수 있습니다. `align`을 고르면 `align*`에도 적용합니다.
 - 행렬과 `array`는 기본 목록에 없습니다. `aligned`, `split`, `bmatrix` 등 다른 환경은 필요할 때 추가합니다.
+- 이미 고른 환경과 Obsidian의 MathJax가 그리지 못하는 환경은 고를 수 없습니다. 고를 수 있는 환경(MathJax 4.1.3에서 확인):
+  - `align`, `gather`, `multline`, `alignat`, `flalign`, `eqnarray` (`*`이 붙은 것도 포함)
+  - `cases`, `aligned`, `gathered`, `split`, `alignedat`
+  - `matrix`, `pmatrix`, `bmatrix`, `Bmatrix`, `vmatrix`, `Vmatrix`, `smallmatrix`, `array`
+  - `dcases`, `rcases`, `drcases`, `multlined`은 MathJax의 mathtools 패키지에 있습니다. 설정 화면을 열 때 실제로 그려 보고, 되는 경우에만 보여 줍니다.
 
 규칙:
 
@@ -260,6 +277,7 @@ x &\text{if }x>0, \\
 - 명령어는 `\` 없이 적습니다. 크기는 LaTeX의 크기 명령(`tiny`부터 `Huge`까지) 중에서 고릅니다.
 - 본체의 크기는 바꾸지 않고 설명만 바꿉니다. 설명은 `underbrace`와 `overbrace`에서는 뒤에 붙는 `_{}`와 `^{}`이고, `xrightarrow`와 `xleftarrow`에서는 `[]`와 `{}`입니다.
 - brace와 `x`로 시작하는 화살표만 지원합니다. `overset`, `underset`의 설명은 크게 하지 않습니다. 지원하지 않는 명령어를 적으면 그 줄에 표시합니다.
+- 같은 명령어를 두 번 적으면 나중 줄에 중복이라고 표시하고, 먼저 적은 줄의 크기를 씁니다.
 - 설명에 크기 명령을 직접 적었으면 그것을 따릅니다. `\large`가 이미 적힌 기존 노트에도 겹쳐 적용하지 않습니다. `\displaystyle` 등 네 가지 style 명령이 적힌 설명도 그대로 둡니다.
 
 ### 6.3 색 팔레트
@@ -287,7 +305,7 @@ x &\text{if }x>0, \\
 - 팔레트를 바꾸면 이미 쓴 노트에도 바로 적용됩니다. `limegreen`처럼 실제 색으로 적힌 것은 그대로 보입니다.
 - 수식에서는 `\textcolor`, `\color`, `\colorbox`, `\fcolorbox`의 색 자리에 적용합니다. `\textcolor[rgb]{...}`처럼 숫자로 적은 색은 그대로 둡니다.
 - 본문의 색은 CSS로 덮어씁니다. `<span style="...">`의 `color`만 바꾸고 `background-color`는 바꾸지 않습니다.
-- 이름에는 영문자, 숫자, `-`만 씁니다. 색은 CSS의 색 이름이나 `#1e90ff` 같은 값으로 적고, 색 선택기로 고를 수도 있습니다. 잘못 적으면 그 줄에 표시합니다.
+- 이름에는 영문자, 숫자, `-`만 씁니다. 색은 CSS의 색 이름이나 `#1e90ff` 같은 값으로 적고, 색 선택기로 고를 수도 있습니다. 잘못 적으면 그 줄에 표시합니다. 같은 이름을 두 번 적으면 나중 줄에 중복이라고 표시하고, 먼저 적은 색을 씁니다.
 
 ### 6.4 callout 안의 별행 수식
 
@@ -305,11 +323,12 @@ Obsidian 설정의 LaTeX Toolkit 항목에 모두 모읍니다. 바꾸면 바로
 
 | 묶음 | 항목 | 기본값 |
 |---|---|---|
-| Row gap | 사용 여부, 간격, 적용할 환경 (6.1) | 켜짐, `0.5em`, `align, gather, cases` |
-| Label size of braces and arrows | 명령어와 크기의 목록 (6.2) | 6.2의 표 |
-| Color palette | 이름과 색의 목록 (6.3) | 6.3의 표 |
-| LaTeX conventions | `cases`의 쉼표 (5.1), 조건과 설명의 앞부분 (5.2) | 켜짐 |
-| Status bar | 커서가 있는 곳을 플러그인이 어떻게 읽는지 표시 | 꺼짐 |
+| Row Gap | 사용 여부, 간격 (6.1) | 켜짐, `0.5em` |
+| Environments with a Row Gap | 적용할 환경의 목록 (6.1) | `align`, `gather`, `cases` |
+| Label Size of Braces and Arrows | 명령어와 크기의 목록 (6.2) | 6.2의 표 |
+| Color Palette | 이름과 색의 목록 (6.3) | 6.3의 표 |
+| LaTeX Conventions | `cases`의 쉼표 (5.1), 조건과 설명의 앞부분 (5.2) | 켜짐 |
+| Status Bar | 커서가 있는 곳을 플러그인이 어떻게 읽는지 표시 | 꺼짐 |
 
 ## 7. snippets.js
 
