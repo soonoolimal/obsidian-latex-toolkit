@@ -52,3 +52,11 @@
 .latex-toolkit-dim {
 	opacity: 0.35;
 }
+
+/*
+ * One gap between the description of a setting and the switch or the field behind it, in every
+ * group. In a list the description would run right up to the control. It wraps before the gap.
+ */
+.latex-toolkit-settings .setting-item > .setting-item-info {
+	margin-inline-end: var(--size-4-5);
+}

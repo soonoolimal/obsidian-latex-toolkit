@@ -19,6 +19,7 @@ import {
 	checkPaletteColor,
 	checkRowGapSize,
 	colorsOf,
+	defaultColorOf,
 	type LabelSize,
 	readSettings,
 	type Settings,
@@ -34,6 +35,9 @@ export interface SettingsOwner extends Plugin {
 	readonly customNames: SnippetEntry[];
 	changeSettings(change: Partial<Settings>): Promise<void>;
 }
+
+/** The class of every group, whose rows keep one gap between the description and the control (styles.css). */
+const GROUP = 'latex-toolkit-settings';
 
 /** Stands before the names in the key of their switch, which are on lines of their own. */
 const CUSTOM = 'custom:';
@@ -229,6 +233,7 @@ export class SettingsTab extends PluginSettingTab {
 			{
 				type: 'group',
 				heading: 'Reset',
+				cls: GROUP,
 				items: [
 					{
 						name: 'Reset to Defaults',
@@ -295,10 +300,12 @@ export class SettingsTab extends PluginSettingTab {
 	/** One row: the name in notes and the colour that is shown for it. */
 	private renderColor(setting: Setting, { name, color }: PaletteColor, index: number, checks: (() => void)[]): void {
 		const current = { name, color };
+		// A name of the default palette keeps its default colour while the field is empty, which shows it dimmed.
+		const shown = (): string => current.color || defaultColorOf(current.name);
 		const check = (): void => {
 			const error = checkPaletteColor(this.owner.settings.palette, index) ?? checkCssColor(current.color);
 			setting.setName(current.name || 'Color').setErrorMessage(error);
-			setting.nameEl.style.color = current.color;
+			setting.nameEl.style.color = shown();
 		};
 		const change = (part: Partial<PaletteColor>): void => {
 			Object.assign(current, part);
@@ -307,28 +314,34 @@ export class SettingsTab extends PluginSettingTab {
 		};
 		check();
 		checks.push(check);
+		// Follows what is typed, without telling the picker's listener, which would write it into the field.
+		let follow = (): void => {};
 		setting.addText((text) =>
-			text
-				.setPlaceholder('green')
-				.setValue(name)
-				.onChange((value) => change({ name: value.trim() })),
+			text.setValue(name).onChange((value) => {
+				change({ name: value.trim() });
+				follow();
+			}),
 		);
 		setting.addText((text) => {
 			let isTyping = false;
 			setting.addColorPicker((picker) => {
-				picker.setValue(toHex(color)).onChange((value) => {
+				follow = (): void => {
+					text.setPlaceholder(defaultColorOf(current.name));
+					isTyping = true;
+					picker.setValue(toHex(shown()));
+					isTyping = false;
+				};
+				picker.setValue(toHex(shown())).onChange((value) => {
 					if (isTyping) return;
 					text.setValue(value);
 					change({ color: value });
 				});
 				text
-					.setPlaceholder('limegreen')
+					.setPlaceholder(defaultColorOf(name))
 					.setValue(color)
 					.onChange((value) => {
 						change({ color: value.trim() });
-						isTyping = true;
-						picker.setValue(toHex(current.color));
-						isTyping = false;
+						follow();
 					});
 			});
 		});
@@ -384,13 +397,13 @@ export class SettingsTab extends PluginSettingTab {
 	private headingOf(
 		heading: string,
 		keys: (keyof Settings)[],
-	): { heading: string; extraButtons: ((button: ExtraButtonComponent) => unknown)[] } {
+	): { heading: string; cls: string; extraButtons: ((button: ExtraButtonComponent) => unknown)[] } {
 		const reset = (button: ExtraButtonComponent): unknown =>
 			button
 				.setIcon('rotate-ccw')
 				.setTooltip('Reset to defaults')
 				.onClick(() => this.reset(keys));
-		return { heading, extraButtons: [reset] };
+		return { heading, cls: GROUP, extraButtons: [reset] };
 	}
 
 	/** Asks first, because the lists that were typed in are lost. */
