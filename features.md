@@ -188,7 +188,7 @@ LaTeX 관례를 자동으로 지켜 주는 기능을 모은 설정 섹션입니�
 
 ### 5.1 `cases`의 쉼표
 
-`cases` 안에서 Shift+Enter로 다음 줄로 넘어갈 때, 조건 뒤에 쉼표를 넣습니다.
+`cases` 안에서 Shift+Enter로 다음 줄로 넘어갈 때, 쉼표도 함께 넣습니다. 다른 환경에서는 `\\`만 넣습니다.
 
 ```latex
 f(x)=\begin{cases}
@@ -197,14 +197,10 @@ x &\text{if }x>0, \\
 \end{cases}
 ```
 
-다음 경우에는 넣지 않습니다.
-
-- 마지막 줄. 문장에 따라 `,`일 수도 `.`일 수도 있기 때문입니다.
-- 줄만 바꾸는 Enter. 긴 식을 소스에서 여러 줄로 나눌 때도 쓰기 때문입니다.
-- 이미 `,`, `;`, `.`로 끝나는 줄.
-- `x`처럼 값만 있고 조건이 없는 줄.
-
-조건은 `&` 뒤에 있는 것으로 봅니다. `&` 없이 조건만 적은 줄도 `\text{if }a`, `\text{otherwise}`처럼 `\text{`로 시작하면 쉼표를 넣습니다.
+- 줄에 무엇이 있는지는 구분하지 않습니다. 값만 있는 줄과 조건만 있는 줄에도 넣습니다.
+- 빈 줄, `&`로 끝나는 줄, 이미 `,`, `;`, `.`로 끝나는 줄에는 넣지 않습니다.
+- 마지막 줄에서는 Shift+Enter를 치지 않으므로 쉼표가 들어가지 않습니다. 문장에 따라 `,`나 `.`을 직접 적습니다.
+- 줄만 바꾸는 Enter는 쉼표를 넣지 않습니다. 긴 식을 소스에서 여러 줄로 나눌 때 쓰기 때문입니다.
 
 ### 5.2 조건과 설명의 앞부분
 
@@ -238,15 +234,14 @@ x &\text{if }x>0, \\
 |---|---|
 | 사용 여부 | 켜짐 |
 | 간격 | `0.5em` |
-| 적용할 환경 | `align`, `gather`, `cases` |
+| 적용할 환경 | `align, gather, cases` |
 
-- 환경은 목록에서 고릅니다. 한 줄에 하나씩이고, 줄을 더하거나 지울 수 있습니다. `align`을 고르면 `align*`에도 적용합니다.
+- 환경 이름은 쉼표로 구분해 적습니다. `align`을 적으면 `align*`에도 적용합니다.
 - 행렬과 `array`는 기본 목록에 없습니다. `aligned`, `split`, `bmatrix` 등 다른 환경은 필요할 때 추가합니다.
-- 이미 고른 환경과 Obsidian의 MathJax가 그리지 못하는 환경은 고를 수 없습니다. 고를 수 있는 환경(MathJax 4.1.3에서 확인):
-  - `align`, `gather`, `multline`, `alignat`, `flalign`, `eqnarray` (`*`이 붙은 것도 포함)
-  - `cases`, `aligned`, `gathered`, `split`, `alignedat`
-  - `matrix`, `pmatrix`, `bmatrix`, `Bmatrix`, `vmatrix`, `Vmatrix`, `smallmatrix`, `array`
-  - `dcases`, `rcases`, `drcases`, `multlined`은 MathJax의 mathtools 패키지에 있습니다. 설정 화면을 열 때 실제로 그려 보고, 되는 경우에만 보여 줍니다.
+- 쓸 수 있는 이름은 설정 화면의 설명에 적어 둡니다. 모두 Obsidian과 같은 MathJax 4.1.3으로 확인했습니다. 다른 이름을 적으면 그 칸 아래에 알리고, 저장하지 않습니다.
+  - 수식 전체: `align`, `gather`, `multline`, `alignat`, `flalign`, `eqnarray`
+  - 수식의 일부: `cases`, `aligned`, `gathered`, `split`, `alignedat`
+  - 행렬: `matrix`, `pmatrix`, `bmatrix`, `Bmatrix`, `vmatrix`, `Vmatrix`, `smallmatrix`, `array`
 
 규칙:
 
@@ -315,7 +310,9 @@ x &\text{if }x>0, \\
 
 인용문에서 커서를 수식 안에 두면 소스가 보이는데, 이때 둘째 줄부터 줄 앞의 `>`가 숨지 않고 남습니다. 플러그인이 다른 인용문 줄처럼 커서가 있는 줄에만 `>`를 보여 줍니다. callout과 소스 모드에서는 바꾸지 않습니다.
 
-세 가지 모두 설정은 없고 항상 동작합니다.
+위의 세 가지는 설정 없이 항상 동작합니다.
+
+인용문의 수식을 고치는 동안, Obsidian은 소스 아래에 결과도 그려 보여 줍니다. callout에서는 보여 주지 않습니다. 설정에서 끄면 인용문에서도 보여 주지 않고, 커서가 수식 밖으로 나가면 그립니다. 기본값은 Obsidian과 같은 켜짐입니다.
 
 ### 6.5 설정 화면
 
@@ -323,11 +320,11 @@ Obsidian 설정의 LaTeX Toolkit 항목에 모두 모읍니다. 바꾸면 바로
 
 | 묶음 | 항목 | 기본값 |
 |---|---|---|
-| Row Gap | 사용 여부, 간격 (6.1) | 켜짐, `0.5em` |
-| Environments with a Row Gap | 적용할 환경의 목록 (6.1) | `align`, `gather`, `cases` |
+| Row Gap | 사용 여부, 간격, 적용할 환경 (6.1) | 켜짐, `0.5em`, `align, gather, cases` |
 | Label Size of Braces and Arrows | 명령어와 크기의 목록 (6.2) | 6.2의 표 |
-| Color Palette | 이름과 색의 목록 (6.3) | 6.3의 표 |
+| Color Palette, Colors | 쓰는 법의 설명, 이름과 색의 목록 (6.3) | 6.3의 표 |
 | LaTeX Conventions | `cases`의 쉼표 (5.1), 조건과 설명의 앞부분 (5.2) | 켜짐 |
+| Quotes | 인용문에서 편집 중인 수식의 결과 표시 (6.4) | 켜짐 |
 | Status Bar | 커서가 있는 곳을 플러그인이 어떻게 읽는지 표시 | 꺼짐 |
 
 ## 7. snippets.js
