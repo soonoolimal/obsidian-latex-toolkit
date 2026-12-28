@@ -5,6 +5,7 @@
  */
 import { type App, finishRenderMath, MarkdownView, type Plugin } from 'obsidian';
 import { type Candidate, candidates, cited, ENTRY_CLASS } from '../../core/equations/candidates';
+import { FLASH_CLASS } from '../../core/equations/citations';
 import { tagLabels } from '../../core/equations/tags';
 import { type CitationMarks, numbersOf, SELECTOR } from './citations';
 import { drawEntry } from './entry';
@@ -13,8 +14,6 @@ const PREVIEW_CLASS = 'latex-toolkit-preview';
 /** For an entry that a click jumps to. */
 const LINK_CLASS = 'latex-toolkit-preview-link';
 const BACK_CLASS = 'latex-toolkit-back';
-/** For the formula that a jump led to, for a moment. */
-const FLASH_CLASS = 'latex-toolkit-flash';
 /** Holds the numbers of a block formula that MathJax drew, so that a jump finds it. */
 const TAGS = 'data-tags';
 

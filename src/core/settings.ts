@@ -38,6 +38,8 @@ export interface Settings {
 	citationColor: string;
 	/** The colour of the `???` of a citation without a formula. Empty for Obsidian's colour of errors. */
 	missingColor: string;
+	/** The colour in which a formula lights up after a jump to it. Empty for Obsidian's colour of highlighted text. */
+	flashColor: string;
 	/** The width in pixels of the list that completes a number. Empty for a list as wide as its formulas. */
 	listWidth: string;
 	/** The largest height of that list in pixels. Empty for the height that Obsidian gives it. */
@@ -70,6 +72,7 @@ export const DEFAULT_SETTINGS: Settings = {
 	numberByHeadings: true,
 	citationColor: '',
 	missingColor: '',
+	flashColor: '',
 	listWidth: '',
 	listHeight: '400',
 	quoteResult: true,
@@ -83,7 +86,7 @@ export function readSettings(data: unknown): Settings {
 		const value = saved[key];
 		return typeof value === 'boolean' ? value : fallback;
 	};
-	const { rowGapSize, rowGapEnvironments, labelSizes, palette, noteWords, customOff, citationColor, missingColor } = saved;
+	const { rowGapSize, rowGapEnvironments, labelSizes, palette, noteWords, customOff, citationColor, missingColor, flashColor } = saved;
 	const size = (value: unknown): string => (typeof value === 'string' && checkListSize(value.trim()) === null ? value.trim() : '');
 	return {
 		rowGap: flag('rowGap', DEFAULT_SETTINGS.rowGap),
@@ -105,6 +108,7 @@ export function readSettings(data: unknown): Settings {
 		numberByHeadings: flag('numberByHeadings', DEFAULT_SETTINGS.numberByHeadings),
 		citationColor: typeof citationColor === 'string' ? citationColor.trim() : '',
 		missingColor: typeof missingColor === 'string' ? missingColor.trim() : '',
+		flashColor: typeof flashColor === 'string' ? flashColor.trim() : '',
 		listWidth: size(saved.listWidth),
 		listHeight: 'listHeight' in saved ? size(saved.listHeight) : DEFAULT_SETTINGS.listHeight,
 		quoteResult: flag('quoteResult', DEFAULT_SETTINGS.quoteResult),

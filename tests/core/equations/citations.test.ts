@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	citationCss,
 	citationPieces,
+	flashCss,
 	mayCite,
 	missingCitations,
 	noteFootnotes,
@@ -258,6 +259,25 @@ describe('citationCss', () => {
 
 	it('writes nothing that could end the rule', () => {
 		expect(citationCss('red; } body { display: none', '', palette)).toBe('');
+	});
+});
+
+describe('flashCss', () => {
+	const palette = new Map([['green', 'limegreen']]);
+
+	it('has no rule for the colour that is left to Obsidian', () => {
+		expect(flashCss('', palette)).toBe('');
+	});
+
+	it('makes a name of the palette or a CSS colour translucent', () => {
+		expect(flashCss('green', palette)).toBe(
+			'body .latex-toolkit-flash { --latex-toolkit-flash-color: color-mix(in srgb, limegreen 40%, transparent); }',
+		);
+		expect(flashCss('#ff0000', palette)).toContain('color-mix(in srgb, #ff0000 40%, transparent)');
+	});
+
+	it('writes nothing that could end the rule', () => {
+		expect(flashCss('red; } body { display: none', palette)).toBe('');
 	});
 });
 

@@ -212,6 +212,22 @@ export function citationCss(citation: string, missing: string, palette: Readonly
 	return [rule(CITATION_CLASS, citation), rule(MISSING_CLASS, missing)].filter(Boolean).join('\n');
 }
 
+/** The class of a formula that lights up after a jump to it, and the variable that holds its colour. */
+export const FLASH_CLASS = 'latex-toolkit-flash';
+const FLASH_COLOR = '--latex-toolkit-flash-color';
+/** How much of the chosen colour shows. The formula must stay readable through it. */
+const FLASH_SHARE = '40%';
+
+/**
+ * The rule for the colour in which a formula lights up, which is made translucent. Without a
+ * colour, styles.css gives the colour that Obsidian has for highlighted text.
+ */
+export function flashCss(color: string, palette: ReadonlyMap<string, string>): string {
+	const value = palette.get(color) ?? color;
+	if (!/^[^;{}]+$/.test(value)) return '';
+	return `body .${FLASH_CLASS} { ${FLASH_COLOR}: color-mix(in srgb, ${value} ${FLASH_SHARE}, transparent); }`;
+}
+
 /** Whether a number is the one after another, as 1.3 after 1.2. */
 function follows(before: string, number: string): boolean {
 	const [, stem, digits] = /^([^]*?)(\d+)$/.exec(before) ?? [];

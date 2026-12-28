@@ -36,6 +36,7 @@ describe('readSettings', () => {
 			numberByHeadings: false,
 			citationColor: 'green',
 			missingColor: '#ff0000',
+			flashColor: 'orange',
 			listWidth: '600',
 			listHeight: '400',
 			quoteResult: false,

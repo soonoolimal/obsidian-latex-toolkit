@@ -4,7 +4,7 @@ import { blockCss } from './core/display/block';
 import { paletteCss } from './core/display/palette';
 import { changesNote, makeTransform, type Transform } from './core/display/transform';
 import { listCss } from './core/equations/candidates';
-import { citationCss, mayCite } from './core/equations/citations';
+import { citationCss, flashCss, mayCite } from './core/equations/citations';
 import { colorsOf, DEFAULT_SETTINGS, readSettings, readWords, type Settings } from './core/settings';
 import type { SnippetEntry } from './core/snippets/validate';
 import { describeNodes, getCursorContext } from './editor/context';
@@ -117,12 +117,13 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 		this.snippets.rebuild();
 		this.mathJax.transform = makeTransform(this.settings);
 		this.suggest.forget();
-		const { palette, quoteResult, citationColor, missingColor, listWidth, listHeight, blockSize, blockScroll } = this.settings;
+		const { palette, quoteResult, citationColor, missingColor, flashColor, listWidth, listHeight, blockSize, blockScroll } = this.settings;
 		const colors = colorsOf(palette);
 		this.style.textContent = [
 			paletteCss(colors),
 			blockCss(blockSize, blockScroll),
 			citationCss(citationColor, missingColor, colors),
+			flashCss(flashColor, colors),
 			listCss(listWidth, listHeight),
 			quoteResult ? '' : HIDE_RESULT_CSS,
 		].join('\n');
