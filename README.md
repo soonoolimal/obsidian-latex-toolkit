@@ -103,7 +103,7 @@ npm run dev
 
 `main.js` is build output and is git-ignored.
 
-### 3. Load it in a vault
+### 3. Installation
 
 Open the vault once in Obsidian so that `.obsidian\` exists. In the commands below, replace
 `C:\path\to\VaultName` with the folder of the vault. Obsidian loads a plugin from
