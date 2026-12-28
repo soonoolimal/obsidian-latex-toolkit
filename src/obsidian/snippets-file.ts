@@ -3,6 +3,7 @@ import { Notice, type Plugin } from 'obsidian';
 import { parseSnippetFile, SnippetSyntaxError } from '../core/snippets/parse';
 import { buildTables, type NameTables, type TableOptions } from '../core/snippets/table';
 import { validateSnippets, type Issue, type SnippetData } from '../core/snippets/validate';
+import { pathInPluginFolder } from './plugin-folder';
 
 const FILE_NAME = 'snippets.js';
 const MAX_ISSUES_SHOWN = 5;
@@ -49,8 +50,7 @@ export class SnippetsFile {
 	}
 
 	private path(): string {
-		const { dir, id } = this.plugin.manifest;
-		return `${dir ?? `${this.plugin.app.vault.configDir}/plugins/${id}`}/${FILE_NAME}`;
+		return pathInPluginFolder(this.plugin, FILE_NAME);
 	}
 
 	private show(message: string): void {

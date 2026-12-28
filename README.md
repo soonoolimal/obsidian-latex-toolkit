@@ -37,6 +37,7 @@ src/                     plugin source (the only thing that is built)
   obsidian/              code for the Obsidian API: files, settings, status bar, MathJax
 tests/                   automatic tests, same layout as src/
 snippets.js              snippet definitions (names, abbreviations, templates)
+snippets.css             CSS for the `custom` names in snippets.js
 manifest.json            Obsidian plugin manifest
 versions.json            plugin version -> minAppVersion
 esbuild.config.mjs       bundler config (outputs ./main.js)
@@ -108,7 +109,7 @@ npm run dev
 Open the vault once in Obsidian so that `.obsidian\` exists. In the commands below, replace
 `C:\path\to\VaultName` with the folder of the vault. Obsidian loads a plugin from
 `<vault>\.obsidian\plugins\<plugin id>\`, reading `manifest.json`, `main.js` and `styles.css`.
-The plugin itself reads `snippets.js` from the same folder.
+The plugin itself reads `snippets.js` and `snippets.css` from the same folder.
 
 **Option A: link the repo folder into the vault (recommended).**
 A directory junction needs no admin rights and no Developer Mode. In `cmd`:
@@ -135,7 +136,7 @@ root; it is git-ignored.
 ```powershell
 $dst = "C:\path\to\VaultName\.obsidian\plugins\latex-toolkit"
 New-Item -ItemType Directory -Force $dst | Out-Null
-Copy-Item main.js, manifest.json, styles.css, snippets.js $dst
+Copy-Item main.js, manifest.json, styles.css, snippets.js, snippets.css $dst
 ```
 
 Then in Obsidian: Settings → Community plugins → turn off Restricted mode → enable **LaTeX Toolkit**.

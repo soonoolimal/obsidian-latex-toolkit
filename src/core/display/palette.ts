@@ -21,12 +21,16 @@ export function paintFormula(tex: string, palette: ReadonlyMap<string, string>):
 	});
 }
 
-/** The rules that colour HTML such as `<span style="color: green;">`. */
+/**
+ * The rules that colour HTML such as `<span style="color: green;">`, and a variable for every colour,
+ * such as `--latex-toolkit-green`, for snippets.css.
+ */
 export function paletteCss(palette: ReadonlyMap<string, string>): string {
-	return [...palette]
+	const variables = [...palette].map(([name, color]) => `--latex-toolkit-${name}: ${color};`);
+	const rules = [...palette]
 		.filter(([name, color]) => name !== color)
-		.map(([name, color]) => `:is(${selectorsOf(name).join(', ')}):not(mjx-container *) { color: ${color} !important; }`)
-		.join('\n');
+		.map(([name, color]) => `:is(${selectorsOf(name).join(', ')}):not(mjx-container *) { color: ${color} !important; }`);
+	return [`body { ${variables.join(' ')} }`, ...rules].join('\n');
 }
 
 /** `color` may stand between other declarations, but `background-color` does not count. */

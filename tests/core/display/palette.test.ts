@@ -42,10 +42,16 @@ describe('paintFormula', () => {
 describe('paletteCss', () => {
 	it('has a rule for every name that looks different', () => {
 		const css = paletteCss(PALETTE);
-		expect(css.split('\n')).toHaveLength(3);
+		expect(css.split('\n').slice(1)).toHaveLength(3);
 		expect(css).toContain('[style="color: green"]');
 		expect(css).toContain('{ color: limegreen !important; }');
-		expect(paletteCss(new Map())).toBe('');
+		expect(paletteCss(new Map())).not.toContain('color:');
+	});
+
+	it('has a variable for every name', () => {
+		expect(paletteCss(PALETTE).split('\n')[0]).toBe(
+			'body { --latex-toolkit-red: crimson; --latex-toolkit-green: limegreen; --latex-toolkit-blue: red; --latex-toolkit-gray: gray; }',
+		);
 	});
 });
 
