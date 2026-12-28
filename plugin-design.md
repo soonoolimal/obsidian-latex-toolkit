@@ -70,7 +70,6 @@ src/
 │  └─ settings.ts           설정의 기본값, 읽기, 검사
 ├─ editor/                  CodeMirror(편집기)를 다루는 코드
 │  ├─ context.ts            수식 안인지, 인라인인지 별행인지
-│  ├─ inline-result.ts      커서가 닿은 인라인 수식 그리기
 │  ├─ input.ts              키 입력 받기
 │  ├─ keys.ts               키마다 할 일 고르기
 │  ├─ run.ts                수식에서 글자, Backspace, Ctrl+Z가 만드는 변화
@@ -250,7 +249,6 @@ Obsidian 1.16.2에서 확인한 구조는 다음과 같습니다. 문서로 공�
 - 인용문 안 수식의 `>`는 편집기의 표시(`editor/highlight/quote-marks.ts`)로 숨깁니다. 자리는 그대로 두고 보이지만 않게 합니다.
 - 인용문에서 편집 중인 수식의 결과를 숨기는 설정도 CSS입니다. 끄면 숨기는 규칙을 위의 색 규칙과 함께 넣습니다.
 - 별행 수식의 크기와 스크롤도 CSS입니다(`core/display/block.ts`). 규칙 하나를 설정에서 만들어 위의 규칙들과 함께 넣습니다. MathJax는 수식을 그린 높이보다 몇 픽셀 높게 배치하므로, 가로로 스크롤하게 할 때 세로는 숨깁니다. 그러지 않으면 수식마다 세로 스크롤바가 생깁니다.
-- 커서가 `$`의 바깥쪽에 닿은 인라인 수식은 편집기의 표시(`editor/inline-result.ts`)로 그립니다. Live Preview는 이 상태에서 원문을 보여 주므로, 그 수식의 `$`부터 `$`까지를 그린 결과로 바꾸는 표시를 그 상태에서만 넣습니다. 커서가 더 멀어지면 Live Preview가 직접 그리고, 안으로 들어가면 아무도 그리지 않습니다. 수식은 Obsidian의 `renderMath`로 그리므로 위의 변환과 인용 표시(13장)가 그대로 적용됩니다. Live Preview인지는 `editorLivePreviewField`로 압니다.
 
 감싸는 지점은 `MathJax.tex2chtml`입니다. Obsidian 1.16.2(MathJax 4.1.3)에서 Live Preview와 읽기 모드 모두 이 함수로 수식을 그리는 것을 확인했습니다. 공개된 API는 아닙니다.
 
@@ -291,7 +289,6 @@ Obsidian 1.16.2에서 확인한 구조는 다음과 같습니다. 문서로 공�
 | `MathJax.tex2chtml` (7장) | `obsidian/mathjax.ts` | 표시 기능이 적용되지 않습니다. 연결하지 못하면 알림이 뜹니다. | `Copy diagnostics`에 MathJax에 관한 정보가 들어 있습니다. |
 | MathJax가 괄호의 단계를 적는 class 이름 (2.5) | `obsidian/bracket-size.ts` | brace를 씌워도 `\left...\right`가 그대로입니다. | `\left(\int x\right)`의 안을 선택하고 `U`를 누릅니다. |
 | Live Preview가 인용문의 수식을 넣는 구조 (7장) | `styles.css`, `editor/highlight/quote-marks.ts` | 인용문의 수식 위아래에 빈 줄이 다시 보이거나, 줄 앞에 `>`가 보입니다. | 인용문 안에 별행 수식을 씁니다. |
-| Live Preview가 커서가 닿은 인라인 수식을 그리지 않는다는 것 (7장) | `editor/inline-result.ts` | Obsidian이 그 상태에서도 그리게 되면 이 파일은 필요 없습니다. 둘이 같은 자리를 바꾸므로 하나만 보입니다. | `$x$` 바로 뒤에 커서를 둡니다. |
 
 Tab과 Shift+Enter는 다른 플러그인이나 Obsidian의 동작(표, 목록)보다 먼저 받습니다. 플러그인이 할 일이 없을 때만 넘깁니다(5장).
 
