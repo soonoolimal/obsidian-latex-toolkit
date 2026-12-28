@@ -7,21 +7,3 @@
 	width: 100%;
 	vertical-align: top;
 }
-
-.latex-toolkit-setting-table {
-	margin-top: 0.5em;
-	border-spacing: 0;
-}
-
-.latex-toolkit-setting-table td {
-	padding: 0.15em 1.5em 0.15em 0;
-	vertical-align: top;
-}
-
-.latex-toolkit-setting-table td:first-child {
-	white-space: nowrap;
-}
-
-.latex-toolkit-setting-table code {
-	margin-inline-end: 0.5em;
-}

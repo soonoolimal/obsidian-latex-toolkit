@@ -29,12 +29,11 @@ export function widenRows(tex: string, { size, environments }: RowGap): string {
 	});
 }
 
-/** The environments with rows where the MathJax of Obsidian takes a gap, for the settings screen. */
-export const ENVIRONMENTS = {
-	Equations: ['align', 'gather', 'multline', 'alignat', 'flalign', 'eqnarray'],
-	'Parts of equations': ['cases', 'aligned', 'gathered', 'split', 'alignedat'],
-	Matrices: ['matrix', 'pmatrix', 'bmatrix', 'Bmatrix', 'vmatrix', 'Vmatrix', 'smallmatrix', 'array'],
-};
+/** The environments with rows where the MathJax of Obsidian takes a gap. */
+export const ENVIRONMENTS = [
+	...['align', 'gather', 'cases', 'aligned', 'gathered', 'split', 'multline', 'alignat', 'alignedat', 'flalign', 'eqnarray'],
+	...['matrix', 'pmatrix', 'bmatrix', 'Bmatrix', 'vmatrix', 'Vmatrix', 'smallmatrix', 'array'],
+];
 
 /** Reads `align, gather`. A `*` or a backslash that was typed too does not matter. */
 export function readEnvironments(list: string): Set<string> {

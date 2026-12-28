@@ -2,8 +2,6 @@
 import { type App, type Plugin, PluginSettingTab, type Setting, type SettingDefinitionItem } from 'obsidian';
 import { hasLabel, SIZES, type Size } from '../core/display/label-size';
 import type { PaletteColor } from '../core/display/palette';
-import { ENVIRONMENTS } from '../core/display/row-gap';
-import { annotationExamples } from '../core/engine/annotation';
 import {
 	checkEnvironments,
 	checkLabelSize,
@@ -50,7 +48,8 @@ export class SettingsTab extends PluginSettingTab {
 					},
 					{
 						name: 'Environments',
-						desc: describe('Names with commas between them. align stands for align* too. You can use:', Object.entries(ENVIRONMENTS)),
+						desc:
+							'Separate names with commas. Supported: align, gather, cases, aligned, gathered, split, multline, alignat, alignedat, flalign, eqnarray, array, and matrices such as bmatrix. Each includes its * version.',
 						control: {
 							type: 'text',
 							key: 'rowGapEnvironments',
@@ -82,10 +81,7 @@ export class SettingsTab extends PluginSettingTab {
 				items: [
 					{
 						name: 'Colors in Formulas and Text',
-						desc: describe('Write the name of a color. It is shown in the color of the list below.', [
-							['Type color in a formula', ['\\textcolor{green}{x}']],
-							['Type color-green in text', ['<span style="color: green;">x</span>']],
-						]),
+						desc: 'Works in formulas and in text. Write \\textcolor{green}{x} in a formula, or type color-green in text.',
 					},
 				],
 			},
@@ -111,26 +107,23 @@ export class SettingsTab extends PluginSettingTab {
 				items: [
 					{
 						name: 'Comma in Cases',
-						desc: 'Shift+Enter ends a row of cases with a comma.',
+						desc: 'Shift+Enter ends each row of cases with a comma.',
 						control: { type: 'toggle', key: 'casesComma' },
 					},
 					{
 						name: 'Column for Notes',
-						desc: describe('Puts a column or a gap in front of a note in a block formula.', [
-							['Works for', this.owner.annotations],
-							...annotationExamples().map(([place, result]): [string, string[]] => [place, [result]]),
-						]),
+						desc: `Puts && (align), & (cases) or \\qquad (elsewhere) before ${listOf(this.owner.annotations)}.`,
 						control: { type: 'toggle', key: 'annotationPrefix' },
 					},
 				],
 			},
 			{
 				type: 'group',
-				heading: 'Quotes',
+				heading: 'Quotes and Callouts',
 				items: [
 					{
 						name: 'Show the Result While Editing',
-						desc: 'Shows a block formula below its source while the cursor is in it. Callouts never do.',
+						desc: 'For block formulas in quotes. Turned off, only the source is shown while you edit, as Obsidian always does in callouts.',
 						control: { type: 'toggle', key: 'quoteResult' },
 					},
 				],
@@ -141,7 +134,7 @@ export class SettingsTab extends PluginSettingTab {
 				items: [
 					{
 						name: 'Show the Place of the Cursor',
-						desc: 'Shows how the plugin reads the formula around the cursor. Helps to find mistakes of the plugin.',
+						desc: 'Shows how the plugin reads the formula around the cursor. For finding mistakes of the plugin.',
 						control: { type: 'toggle', key: 'statusBar' },
 					},
 				],
@@ -246,21 +239,10 @@ function replaced<T extends object>(list: T[], index: number, item: T): T[] {
 	return list.map((old, other) => (other === index ? { ...item } : old));
 }
 
-/** A sentence and a table with LaTeX or HTML in the second column. */
-function describe(text: string, rows: [label: string, code: string[]][]): DocumentFragment {
-	return createFragment((desc) => {
-		desc.appendText(text);
-		const table = desc.createEl('table', { cls: 'latex-toolkit-setting-table' });
-		for (const [label, codes] of rows) {
-			const row = table.createEl('tr');
-			row.createEl('td', { text: label });
-			const cell = row.createEl('td');
-			for (const code of codes) {
-				cell.createEl('code', { text: code });
-				cell.appendText(' ');
-			}
-		}
-	});
+/** Writes `where, if and desc`. A comma that belongs to a name, as in `i.e.,`, is left out. */
+function listOf(names: string[]): string {
+	const words = names.map((name) => name.replace(/,$/, ''));
+	return [words.slice(0, -1).join(', '), ...words.slice(-1)].filter(Boolean).join(' and ');
 }
 
 /** Shows where the label of a command stands. */

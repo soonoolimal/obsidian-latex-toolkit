@@ -79,8 +79,7 @@ export function checkRowGapSize(size: unknown): string | null {
 export function checkEnvironments(list: string): string | null {
 	const names = [...readEnvironments(list)];
 	if (names.length === 0 || !/^[A-Za-z*,\s\\]*$/.test(list)) return 'Write names with commas between them, such as align, gather.';
-	const known = Object.values(ENVIRONMENTS).flat();
-	const unknown = names.filter((name) => !known.includes(name));
+	const unknown = names.filter((name) => !ENVIRONMENTS.includes(name));
 	return unknown.length === 0 ? null : `Not supported: ${unknown.join(', ')}.`;
 }
 
