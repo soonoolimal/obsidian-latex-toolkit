@@ -1,4 +1,4 @@
-/** Everything that changes about a formula right before it is drawn (docs/features.md 6). */
+/** Everything that changes about a formula right before it is drawn (docs/features.md 8). */
 import { colorsOf, labelSizesOf, type Settings } from '../settings';
 import { resizeLabels } from './label-size';
 import { paintFormula } from './palette';

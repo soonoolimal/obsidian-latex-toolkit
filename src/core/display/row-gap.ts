@@ -1,4 +1,4 @@
-/** Shows `\\` as `\\[0.5em]` (docs/features.md 6.1). */
+/** Shows `\\` as `\\[0.5em]` (docs/features.md 8.1). */
 import { ROW_GAP } from '../tex/scan';
 
 export interface RowGap {

@@ -1,4 +1,4 @@
-/** Sets the size of the labels of braces and long arrows (docs/features.md 6.2). */
+/** Sets the size of the labels of braces and long arrows (docs/features.md 8.2). */
 import { DRESSES } from '../engine/symbol';
 import { holdsWords } from '../tex/scan';
 import { tokenize } from '../tex/tokens';

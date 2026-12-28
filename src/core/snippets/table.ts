@@ -58,7 +58,7 @@ export interface TableOptions {
 	annotationPrefix?: boolean;
 	/** Words that turn into a note, such as `where` into `\text{where }`. Names in snippets.js go first. */
 	noteWords?: string[];
-	/** Names of colours. Each gets a name in text, such as `color-green` (docs/features.md 6.3). */
+	/** Names of colours. Each gets a name in text, such as `color-green` (docs/features.md 8.3). */
 	colors?: Iterable<string>;
 }
 

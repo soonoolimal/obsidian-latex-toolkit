@@ -3,7 +3,7 @@
  *
  * They are kept in the order that Tab visits them. A template inside a hole comes before that
  * hole, so Tab stops at the end of the hole before it goes on to the next one
- * (docs/features.md 2.2).
+ * (docs/features.md 2.5).
  */
 import { type ChangeDesc, EditorSelection, type SelectionRange } from '@codemirror/state';
 import type { Stop } from '../../core/engine/template';

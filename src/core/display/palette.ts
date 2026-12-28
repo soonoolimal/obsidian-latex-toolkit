@@ -1,4 +1,4 @@
-/** Shows colour names in the colours of the palette (docs/features.md 6.3). */
+/** Shows colour names in the colours of the palette (docs/features.md 8.3). */
 
 export interface PaletteColor {
 	/** As written in notes, such as `green`. */

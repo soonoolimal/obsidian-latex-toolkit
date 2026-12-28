@@ -1,4 +1,4 @@
-/** The settings of the plugin, as they stand in data.json (docs/features.md 5, 6). */
+/** The settings of the plugin, as they stand in data.json (docs/features.md 9). */
 import { hasLabel, SIZES, type Size } from './display/label-size';
 import { isColor, isColorName, type PaletteColor } from './display/palette';
 import { ENVIRONMENTS, isLength, readEnvironments } from './display/row-gap';

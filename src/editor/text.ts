@@ -1,6 +1,6 @@
 /**
  * Names in text, outside formulas. They are not cut: the longest name that ends at the cursor
- * acts (docs/features.md 2.3).
+ * acts (docs/features.md 6).
  */
 import { isolateHistory } from '@codemirror/commands';
 import type { EditorState, SelectionRange, Transaction, TransactionSpec } from '@codemirror/state';

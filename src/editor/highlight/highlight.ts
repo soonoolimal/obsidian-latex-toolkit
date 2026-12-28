@@ -1,4 +1,4 @@
-/** How formulas look while they are edited (docs/features.md 1). */
+/** How formulas look while they are edited (docs/features.md 3.4). */
 import type { Extension } from '@codemirror/state';
 import { bracketTheme, markBrackets, markPairAtCursor } from './brackets';
 import { dollarTheme, markDollars } from './dollars';
