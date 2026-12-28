@@ -60,7 +60,8 @@ export class CitationPreview {
 		plugin.registerDomEvent(document, 'keydown', leave, true);
 		plugin.registerDomEvent(document, 'scroll', leave, true);
 
-		// The button stays until it is used, the note is typed in, or another note is looked at.
+		// The button stays until it is used, Escape is pressed, the note is typed in, or another note is looked at.
+		plugin.registerDomEvent(document, 'keydown', (event) => event.key === 'Escape' && this.removeBack(), true);
 		plugin.registerEvent(
 			workspace.on('editor-change', (_editor, info) => {
 				if (info === this.back?.view) this.removeBack();
