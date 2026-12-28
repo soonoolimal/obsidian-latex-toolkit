@@ -185,27 +185,27 @@ export class SettingsTab extends PluginSettingTab {
 				items: [
 					{
 						name: 'Number by Headings',
-						desc: 'The command Autonumber equations starts each number with those of the headings above, as in 1.2.3. Turned off, it counts through the note: 1, 2, 3.',
+						desc: 'The command Autonumber equations starts each number with those of the headings above, as in 1.2.3. If turned off, it counts through the note: 1, 2, 3.',
 						control: { type: 'toggle', key: 'numberByHeadings' },
 					},
 					{
 						name: 'Color',
-						desc: 'For a citation such as Eq. 1.1. Write a name from the Color Palette or a CSS color such as #1e90ff. Empty, it is the accent color of Obsidian.',
+						desc: 'For a citation such as Eq. 1.1. Write a name from the Color Palette or a CSS color such as #1e90ff. If empty, it is the accent color of Obsidian.',
 						render: (setting: Setting) => this.renderOwnColor(setting, 'citationColor', '--color-accent'),
 					},
 					{
 						name: 'Color of Missing Numbers',
-						desc: 'A citation shows ??? for a number that no equation has. Empty, it is the error color of Obsidian.',
+						desc: 'A citation shows ??? for a number that no equation has. If empty, it is the error color of Obsidian.',
 						render: (setting: Setting) => this.renderOwnColor(setting, 'missingColor', '--text-error'),
 					},
 					{
 						name: 'List Width',
-						desc: 'Width of the list that completes a number, in pixels. Empty, the list is as wide as its formulas. A formula that does not fit can be scrolled.',
+						desc: 'Width of the list that completes a number, in pixels. If empty, the list is as wide as its formulas. A formula that does not fit can be scrolled.',
 						control: { type: 'text', key: 'listWidth', placeholder: 'Fit', validate: (value) => checkListSize(value) ?? undefined },
 					},
 					{
 						name: 'List Height',
-						desc: 'The list is at most this high, in pixels. A longer list can be scrolled. Empty, Obsidian sets its height.',
+						desc: 'The list is at most this high, in pixels. A longer list can be scrolled. If empty, Obsidian sets its height.',
 						control: { type: 'text', key: 'listHeight', placeholder: 'Auto', validate: (value) => checkListSize(value) ?? undefined },
 					},
 				],
@@ -216,7 +216,7 @@ export class SettingsTab extends PluginSettingTab {
 				items: [
 					{
 						name: 'Show the Result in Quotes While Editing',
-						desc: 'For block formulas. Turned off, only the source is shown while you edit, as Obsidian always does in callouts.',
+						desc: 'For block formulas. If turned off, only the source is shown while you edit, as Obsidian always does in callouts.',
 						control: { type: 'toggle', key: 'quoteResult' },
 					},
 					{
