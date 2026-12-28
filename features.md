@@ -834,8 +834,8 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 | 묶음 | 설정 | 기본값 | 하는 일 |
 |---|---|---|---|
 | LaTeX Conventions | Comma in Cases | 켜짐 | `cases`에서 Shift+Enter가 쉼표를 넣습니다(5.1). |
-| | Column for Notes | 켜짐 | 조건과 설명에 앞부분을 붙입니다(5.2). |
 | | Words for Notes | `where if s.t. i.e.,` | `\text{...}`가 되는 단어입니다(5.2). |
+| | Column for Notes | 켜짐 | 조건과 설명에 앞부분을 붙입니다(5.2). |
 | Row Gap | Show a Gap Between Rows | 켜짐 | 줄 간격을 넓혀 보여 줍니다(8.1). |
 | | Gap | `0.5em` | 간격입니다. 위 설정을 끄면 숨습니다. |
 | | Environments | `align gather cases` | 적용할 환경입니다. 위 설정을 끄면 숨습니다. |
