@@ -1,5 +1,5 @@
 /** The formulas that a citation can name, for the list that completes a number and for the preview of a citation. */
-import { NOTE_MARK } from './citations';
+import { NOTE_MARK, splitNumber } from './citations';
 import { formulaTex, readNote } from './note';
 import { placeTags } from './tags';
 
@@ -85,9 +85,25 @@ export function writtenNumber({ label, from }: Candidate): string {
 	return from ? `${from.footnote}${NOTE_MARK}{${label}}` : label;
 }
 
-/** The formulas that a citation names, in its order. A number that no formula has is left out. */
-export function cited(all: readonly Candidate[], numbers: readonly string[]): Candidate[] {
-	return [...new Set(numbers)].flatMap((number) => all.find(({ label }) => label === number) ?? []);
+/**
+ * The formulas that a citation names, in its order. A number that no formula has is left out.
+ *
+ * @param numbers Those of another note as `bc^2.1.3`.
+ * @param notes The notes that the footnotes of the citation name, as far as there are such notes.
+ */
+export function cited(all: readonly Candidate[], numbers: readonly string[], notes: readonly OtherNote[] = []): Candidate[] {
+	return [...new Set(numbers)].flatMap((number) => {
+		const { footnote, local } = splitNumber(number);
+		if (footnote === null) return all.find(({ label }) => label === local) ?? [];
+		const note = notes.find((each) => each.footnote === footnote);
+		const found = note?.candidates.find(({ label }) => label === local);
+		return note && found ? { ...found, from: { footnote, title: note.title } } : [];
+	});
+}
+
+/** The footnotes of the numbers that a citation names of other notes. */
+export function citedFootnotes(numbers: readonly string[]): string[] {
+	return [...new Set(numbers.flatMap((number) => splitNumber(number).footnote ?? []))];
 }
 
 /**

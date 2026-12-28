@@ -1,11 +1,19 @@
 /**
  * The preview of a citation (docs/features.md 16): while the mouse rests on `Eq. 1.1, 1.3`, a
  * small window shows the formulas that it names. A click on one of them there scrolls to it, where
- * it lights up for a moment, and a button then leads back to where the note stood.
+ * it lights up for a moment, and a button then leads back to where the note stood. For a formula
+ * of another note, the click opens that note in the same tab (docs/features.md 17).
  */
-import { type App, finishRenderMath, MarkdownView, type Plugin } from 'obsidian';
-import { type Candidate, candidates, cited, ENTRY_CLASS } from '../../core/equations/candidates';
-import { FLASH_CLASS } from '../../core/equations/citations';
+import { type App, finishRenderMath, getLinkpath, MarkdownView, type Plugin, type TFile } from 'obsidian';
+import {
+	type Candidate,
+	candidates,
+	cited,
+	citedFootnotes,
+	ENTRY_CLASS,
+	type OtherNote,
+} from '../../core/equations/candidates';
+import { FLASH_CLASS, footnoteLinks } from '../../core/equations/citations';
 import { tagLabels } from '../../core/equations/tags';
 import { type CitationMarks, numbersOf, SELECTOR } from './citations';
 import { drawEntry } from './entry';
@@ -53,6 +61,8 @@ export class CitationPreview {
 		// Anything else that is done closes the preview: a click, a key, scrolling the note.
 		const leave = (event: Event): void => {
 			if (event.target instanceof Node && this.open?.element.contains(event.target)) return;
+			// A click in the preview may come with one of these held down.
+			if (event instanceof KeyboardEvent && ['Control', 'Meta', 'Shift', 'Alt'].includes(event.key)) return;
 			this.forget();
 			this.close();
 		};
@@ -124,7 +134,9 @@ export class CitationPreview {
 
 	private async show(citation: Element): Promise<void> {
 		const note = citation.isConnected ? await this.marks.noteOf(citation) : null;
-		const entries = note ? cited(candidates(note.text), numbersOf(citation)) : [];
+		const numbers = numbersOf(citation);
+		const others = note ? await this.othersOf(note, citedFootnotes(numbers)) : [];
+		const entries = note ? cited(candidates(note.text), numbers, others.map((other) => other.note)) : [];
 		const drawn = await Promise.all(entries.map(drawWhenReady));
 		// The mouse may have left meanwhile.
 		if (this.waiting?.citation !== citation) return;
@@ -141,7 +153,11 @@ export class CitationPreview {
 			const item = document.createElement('div');
 			item.className = ENTRY_CLASS;
 			item.append(...(drawn[index] ?? [entry.tex]));
-			if (target) {
+			const other = others.find((each) => each.note.footnote === entry.from?.footnote)?.file;
+			if (other && view) {
+				item.classList.add(LINK_CLASS);
+				item.addEventListener('click', (event) => void this.jumpToNote(view, other, entry, event.ctrlKey || event.metaKey));
+			} else if (!entry.from && target) {
 				item.classList.add(LINK_CLASS);
 				item.addEventListener('click', () => this.jump(target, entry));
 			}
@@ -157,23 +173,64 @@ export class CitationPreview {
 		element.style.visibility = '';
 	}
 
+	/** The notes that footnotes of a note name, with their formulas. A footnote that names no note is left out. */
+	private othersOf(note: { path: string; text: string }, footnotes: readonly string[]): Promise<{ note: OtherNote; file: TFile }[]> {
+		const links = footnotes.length > 0 ? footnoteLinks(note.text) : new Map<string, string>();
+		const files = footnotes.flatMap((footnote) => {
+			const link = links.get(footnote);
+			const file = link === undefined ? null : this.app.metadataCache.getFirstLinkpathDest(getLinkpath(link), note.path);
+			return file ? [{ footnote, file }] : [];
+		});
+		return Promise.all(
+			files.map(async ({ footnote, file }) => {
+				const all = candidates(await this.app.vault.cachedRead(file));
+				return { file, note: { footnote, title: file.basename, candidates: all } };
+			}),
+		);
+	}
+
 	/** Scrolls to a formula of the note. The cursor stays where it is, so that the formula stays drawn. */
-	private jump(view: MarkdownView, { label, line }: Candidate): void {
+	private jump(view: MarkdownView, entry: Candidate): void {
 		this.close();
 		const origin = view.currentMode.getScroll();
-		// By its line first, so that Obsidian draws the formula. The editor can bring a line to the middle.
-		const isEditing = view.getMode() === 'source';
-		if (isEditing) view.editor.scrollIntoView({ from: { line, ch: 0 }, to: { line, ch: 0 } }, true);
-		else view.currentMode.applyScroll(line);
-		void settle(view.contentEl, label, isEditing);
+		scrollTo(view, entry);
+		this.offerBack(view, () => view.currentMode.applyScroll(origin));
+	}
+
+	/**
+	 * Opens another note at a formula. In the same tab, the button then leads back to the note and
+	 * the place that the jump started from. A new tab leaves that note as it stands, so it gets no button.
+	 */
+	private async jumpToNote(view: MarkdownView, file: TFile, entry: Candidate, isNewTab: boolean): Promise<void> {
+		if (!isNewTab && file.path === view.file?.path) return this.jump(view, entry);
+		this.close();
+		const origin = { file: view.file, scroll: view.currentMode.getScroll() };
+		const leaf = isNewTab ? this.app.workspace.getLeaf('tab') : view.leaf;
+		await leaf.openFile(file, { eState: { scroll: entry.line } });
+		if (!(leaf.view instanceof MarkdownView)) return;
+		// A note that was just opened takes longer to draw its formulas.
+		scrollTo(leaf.view, entry, 2 * LOOKS);
+		const from = origin.file;
+		if (isNewTab || !from) return;
+		this.offerBack(leaf.view, () => {
+			void leaf.openFile(from, { eState: { scroll: origin.scroll } }).then(async () => {
+				// Obsidian draws the note with the next frames.
+				await frames(2);
+				if (leaf.view instanceof MarkdownView && leaf.view.file?.path === from.path) leaf.view.currentMode.applyScroll(origin.scroll);
+			});
+		});
+	}
+
+	/** Puts the button into the tab of a note that a jump has scrolled. */
+	private offerBack(view: MarkdownView, goBack: () => void): void {
 		this.removeBack();
 		const button = document.createElement('button');
 		button.className = BACK_CLASS;
 		button.textContent = 'Back';
 		button.addEventListener('mousedown', keepFocus);
 		button.addEventListener('click', () => {
-			view.currentMode.applyScroll(origin);
 			this.removeBack();
+			goBack();
 		});
 		view.contentEl.append(button);
 		this.back = { view, path: view.file?.path, button };
@@ -185,15 +242,24 @@ export class CitationPreview {
 	}
 }
 
+/** Scrolls a note to a formula by its line first, so that Obsidian draws it. The editor can bring a line to the middle. */
+function scrollTo(view: MarkdownView, { label, line }: Candidate, looks = LOOKS): void {
+	const isEditing = view.getMode() === 'source';
+	if (isEditing) view.editor.scrollIntoView({ from: { line, ch: 0 }, to: { line, ch: 0 } }, true);
+	else view.currentMode.applyScroll(line);
+	void settle(view.contentEl, label, isEditing, looks);
+}
+
 /**
  * Brings the drawn formula to the middle of the note and lets it light up for a moment.
  *
  * @param isInMiddle Whether the line of the formula was brought to the middle, and not to the top.
+ * @param looks How often it looks for the formula.
  */
-async function settle(content: HTMLElement, label: string, isInMiddle: boolean): Promise<void> {
+async function settle(content: HTMLElement, label: string, isInMiddle: boolean, looks: number): Promise<void> {
 	// Obsidian scrolls and draws with the next frames.
 	await frames(2);
-	for (let look = 0; look < LOOKS; look++) {
+	for (let look = 0; look < looks; look++) {
 		const formula = drawnFormula(content, label, isInMiddle);
 		if (formula) {
 			center(formula, content);

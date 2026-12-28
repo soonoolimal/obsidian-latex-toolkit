@@ -289,6 +289,13 @@ export function noteFootnotes(text: string): { name: string; link: string }[] {
 	return footnotes;
 }
 
+/** The link of each footnote that holds nothing but a link to a note. Of two with one name, the first counts. */
+export function footnoteLinks(text: string): Map<string, string> {
+	const links = new Map<string, string>();
+	for (const { name, link } of noteFootnotes(text)) if (!links.has(name)) links.set(name, link);
+	return links;
+}
+
 /** The lines of a note that are not code and not properties, with their place in the note. */
 function proseLines(text: string): { text: string; from: number; index: number }[] {
 	const lines = text.split('\n');

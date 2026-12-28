@@ -22,7 +22,7 @@ import {
 	citationPieces,
 	type KnownNumbers,
 	MISSING_CLASS,
-	noteFootnotes,
+	footnoteLinks,
 	noteLabels,
 	OTHER_CLASS,
 	readCitation,
@@ -46,9 +46,7 @@ interface NoteFacts {
 }
 
 function factsOf(text: string): NoteFacts {
-	const footnotes = new Map<string, string>();
-	for (const { name, link } of noteFootnotes(text)) if (!footnotes.has(name)) footnotes.set(name, link);
-	return { labels: noteLabels(text), footnotes };
+	return { labels: noteLabels(text), footnotes: footnoteLinks(text) };
 }
 
 /** A citation in place of an inline formula, or `null` for any other formula. */

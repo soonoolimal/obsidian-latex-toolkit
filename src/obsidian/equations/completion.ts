@@ -25,7 +25,7 @@ import {
 	matchingOther,
 	writtenNumber,
 } from '../../core/equations/candidates';
-import { noteFootnotes } from '../../core/equations/citations';
+import { footnoteLinks } from '../../core/equations/citations';
 import { citationAt } from '../../editor/equations/citation';
 import { drawEntry } from './entry';
 
@@ -59,9 +59,7 @@ export class CitationSuggest extends EditorSuggest<Candidate> {
 	getSuggestions({ editor, query, file }: EditorSuggestContext): Candidate[] | Promise<Candidate[]> {
 		const text = editor.getValue();
 		if (this.note?.text !== text) {
-			const footnotes = new Map<string, string>();
-			for (const { name, link } of noteFootnotes(text)) if (!footnotes.has(name)) footnotes.set(name, link);
-			this.note = { text, candidates: candidates(text), footnotes };
+			this.note = { text, candidates: candidates(text), footnotes: footnoteLinks(text) };
 			this.keep('', this.note.candidates);
 		}
 		const { footnotes } = this.note;

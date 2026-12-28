@@ -5,6 +5,7 @@ import {
 	flashCss,
 	mayCite,
 	missingCitations,
+	footnoteLinks,
 	noteFootnotes,
 	noteLabels,
 	openCitation,
@@ -97,6 +98,16 @@ describe('renameCitations', () => {
 		expect(rename('a $\\ref{eq:1.1}$\r\n```\r\n$\\ref{eq:1.1}$\r\n```\r\nb $\\ref{eq:1.2}$\r\n')).toBe(
 			'a $\\ref{eq:1.2}$\r\n```\r\n$\\ref{eq:1.1}$\r\n```\r\nb $\\ref{eq:1.3}$\r\n',
 		);
+	});
+});
+
+describe('footnoteLinks', () => {
+	it('gives the link of each footnote that names a note, the first of two with one name', () => {
+		const links = footnoteLinks('[^b]: [[B]]\n[^b]: [[C]]\n[^t]: text [[D]]\n[^1]: [[folder/E#H|shown]]');
+		expect([...links]).toEqual([
+			['b', 'B'],
+			['1', 'folder/E#H'],
+		]);
 	});
 });
 

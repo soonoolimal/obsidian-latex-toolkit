@@ -3,6 +3,7 @@ import {
 	askedFootnotes,
 	candidates,
 	cited,
+	citedFootnotes,
 	listCss,
 	matching,
 	matchingOther,
@@ -169,5 +170,20 @@ describe('cited', () => {
 	it('leaves out a number that no formula has, and a number named again', () => {
 		expect(labels(['1.1', '9', '1.1', '1.2'])).toEqual(['1.1', '1.2']);
 		expect(labels(['9'])).toEqual([]);
+	});
+
+	it('finds the formulas of other notes by their footnote', () => {
+		const other = { footnote: 'bc', title: 'B', candidates: candidates(note('$$', 'x', '\\tag{1.1}', '$$', '$$', 'y', '\\tag{2}', '$$')) };
+		const found = cited(all, ['1.1', 'bc^1.1', 'bc^9', 'zz^2', 'bc^2', 'bc^1.1'], [other]);
+		expect(found.map(({ label, tex, from }) => `${from?.title ?? ''}:${label}:${tex}`)).toEqual([':1.1:a', 'B:1.1:x', 'B:2:y']);
+		expect(found[1]?.from).toEqual({ footnote: 'bc', title: 'B' });
+		expect(cited(all, ['bc^1.1'])).toEqual([]);
+	});
+});
+
+describe('citedFootnotes', () => {
+	it('names each footnote once, in the order of the citation', () => {
+		expect(citedFootnotes(['1.1', 'bc^1.1', 'a^2', 'bc^2'])).toEqual(['bc', 'a']);
+		expect(citedFootnotes(['1.1', '1.2'])).toEqual([]);
 	});
 });
