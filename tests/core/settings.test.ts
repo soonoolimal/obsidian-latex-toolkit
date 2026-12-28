@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	checkEnvironments,
+	checkListSize,
 	checkLabelSize,
 	checkNoteWords,
 	checkPaletteColor,
@@ -31,6 +32,8 @@ describe('readSettings', () => {
 			numberByHeadings: false,
 			citationColor: 'green',
 			missingColor: '#ff0000',
+			listWidth: '600',
+			listHeight: '400',
 			quoteResult: false,
 			statusBar: true,
 		};
@@ -53,6 +56,13 @@ describe('readSettings', () => {
 		expect(readSettings({ citationColor: ' teal ', missingColor: 3 })).toMatchObject({ citationColor: 'teal', missingColor: '' });
 	});
 
+	it('leaves the size of the list to Obsidian unless it is a number of pixels', () => {
+		expect(readSettings({ listWidth: ' 600 ', listHeight: '40em' })).toMatchObject({ listWidth: '600', listHeight: '' });
+		expect(readSettings({ listWidth: 600 }).listWidth).toBe('');
+		expect(readSettings({}).listHeight).toBe('400');
+		expect(readSettings({ listHeight: '' }).listHeight).toBe('');
+	});
+
 	it('reads the names that are turned off', () => {
 		expect(readSettings({ customOff: ['h4', 1] }).customOff).toEqual(['h4']);
 		expect(readSettings({ customOff: 'h4' }).customOff).toEqual([]);
@@ -71,6 +81,15 @@ describe('checks', () => {
 	it('explains what is wrong', () => {
 		expect(checkRowGapSize('0.5em')).toBeNull();
 		expect(checkRowGapSize('0.5')).toContain('Not a length');
+	});
+
+	it('takes a number of pixels or nothing for a size of the list', () => {
+		expect(checkListSize('600')).toBeNull();
+		expect(checkListSize(' 600 ')).toBeNull();
+		expect(checkListSize('')).toBeNull();
+		expect(checkListSize('600px')).toContain('number of pixels');
+		expect(checkListSize('0')).toContain('number of pixels');
+		expect(checkListSize('-5')).toContain('number of pixels');
 	});
 
 	it('finds what is wrong with the environments', () => {

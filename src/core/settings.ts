@@ -33,6 +33,10 @@ export interface Settings {
 	citationColor: string;
 	/** The colour of the `???` of a citation without a formula. Empty for Obsidian's colour of errors. */
 	missingColor: string;
+	/** The width in pixels of the list that completes a number. Empty for a list as wide as its formulas. */
+	listWidth: string;
+	/** The largest height of that list in pixels. Empty for the height that Obsidian gives it. */
+	listHeight: string;
 	/** Whether a quote shows the drawn formula below its source. */
 	quoteResult: boolean;
 	statusBar: boolean;
@@ -59,6 +63,8 @@ export const DEFAULT_SETTINGS: Settings = {
 	numberByHeadings: true,
 	citationColor: '',
 	missingColor: '',
+	listWidth: '',
+	listHeight: '400',
 	quoteResult: true,
 	statusBar: false,
 };
@@ -71,6 +77,7 @@ export function readSettings(data: unknown): Settings {
 		return typeof value === 'boolean' ? value : fallback;
 	};
 	const { rowGapSize, rowGapEnvironments, labelSizes, palette, noteWords, customOff, citationColor, missingColor } = saved;
+	const size = (value: unknown): string => (typeof value === 'string' && checkListSize(value.trim()) === null ? value.trim() : '');
 	return {
 		rowGap: flag('rowGap', DEFAULT_SETTINGS.rowGap),
 		rowGapSize: checkRowGapSize(rowGapSize) === null ? String(rowGapSize) : DEFAULT_SETTINGS.rowGapSize,
@@ -89,6 +96,8 @@ export function readSettings(data: unknown): Settings {
 		numberByHeadings: flag('numberByHeadings', DEFAULT_SETTINGS.numberByHeadings),
 		citationColor: typeof citationColor === 'string' ? citationColor.trim() : '',
 		missingColor: typeof missingColor === 'string' ? missingColor.trim() : '',
+		listWidth: size(saved.listWidth),
+		listHeight: 'listHeight' in saved ? size(saved.listHeight) : DEFAULT_SETTINGS.listHeight,
 		quoteResult: flag('quoteResult', DEFAULT_SETTINGS.quoteResult),
 		statusBar: flag('statusBar', DEFAULT_SETTINGS.statusBar),
 	};
@@ -97,6 +106,11 @@ export function readSettings(data: unknown): Settings {
 /** What is wrong with a gap, or `null`. */
 export function checkRowGapSize(size: unknown): string | null {
 	return typeof size === 'string' && isLength(size) ? null : 'Not a length. Write a number and a unit, such as 0.5em or 6pt.';
+}
+
+/** What is wrong with a size of the list that completes a number, or `null`. */
+export function checkListSize(size: string): string | null {
+	return /^(?:[1-9]\d{0,4})?$/.test(size.trim()) ? null : 'Write a number of pixels, such as 600.';
 }
 
 /** What is wrong with a list of environments, or `null`. */

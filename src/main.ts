@@ -2,6 +2,7 @@ import type { EditorView } from '@codemirror/view';
 import { apiVersion, debounce, MarkdownView, Notice, Plugin } from 'obsidian';
 import { paletteCss } from './core/display/palette';
 import { changesNote, makeTransform, type Transform } from './core/display/transform';
+import { listCss } from './core/equations/candidates';
 import { citationCss, mayCite } from './core/equations/citations';
 import { colorsOf, DEFAULT_SETTINGS, readSettings, readWords, type Settings } from './core/settings';
 import type { SnippetEntry } from './core/snippets/validate';
@@ -112,11 +113,12 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 		this.snippets.rebuild();
 		this.mathJax.transform = makeTransform(this.settings);
 		this.suggest.forget();
-		const { palette, quoteResult, citationColor, missingColor } = this.settings;
+		const { palette, quoteResult, citationColor, missingColor, listWidth, listHeight } = this.settings;
 		const colors = colorsOf(palette);
 		this.style.textContent = [
 			paletteCss(colors),
 			citationCss(citationColor, missingColor, colors),
+			listCss(listWidth, listHeight),
 			quoteResult ? '' : HIDE_RESULT_CSS,
 		].join('\n');
 		this.snippetsCss.toggle(this.settings.custom);

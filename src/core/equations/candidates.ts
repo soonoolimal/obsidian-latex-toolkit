@@ -2,6 +2,9 @@
 import { formulaTex, readNote } from './note';
 import { placeTags } from './tags';
 
+/** The class of each entry of the list. */
+export const ENTRY_CLASS = 'latex-toolkit-suggestion';
+
 export interface Candidate {
 	/** The number, as it stands in `\tag{}`. */
 	label: string;
@@ -34,4 +37,17 @@ export function candidates(text: string): Candidate[] {
  */
 export function matching(all: readonly Candidate[], typed: string, others: readonly string[]): Candidate[] {
 	return all.filter(({ label }) => label.startsWith(typed) && !others.includes(label));
+}
+
+/**
+ * The rule for the size of the list that holds the entries, in pixels.
+ *
+ * @param width The list is this wide. Without it, the list is as wide as its formulas need.
+ * @param height The list is at most this high. Without it, the list keeps the height that Obsidian gives it.
+ */
+export function listCss(width: string, height: string): string {
+	const pixels = (size: string): string | null => (/^[1-9]\d*$/.test(size.trim()) ? `${size.trim()}px` : null);
+	const [wide, high] = [pixels(width), pixels(height)];
+	const sizes = [wide ? `width: ${wide}; max-width: ${wide};` : 'max-width: none;', high && `max-height: ${high};`];
+	return `.suggestion-container:has(.${ENTRY_CLASS}) { ${sizes.filter(Boolean).join(' ')} }`;
 }
