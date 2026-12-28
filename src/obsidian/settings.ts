@@ -131,6 +131,11 @@ export class SettingsTab extends PluginSettingTab {
 				heading: 'Editor',
 				items: [
 					{
+						name: 'Custom Names and Styles',
+						desc: 'Names in the custom group of snippets.js, such as h4 and css-caption, and their styles in snippets.css.',
+						control: { type: 'toggle', key: 'custom' },
+					},
+					{
 						name: 'Show the Result in Quotes While Editing',
 						desc: 'For block formulas. Turned off, only the source is shown while you edit, as Obsidian always does in callouts.',
 						control: { type: 'toggle', key: 'quoteResult' },

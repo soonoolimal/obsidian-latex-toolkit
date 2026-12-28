@@ -158,6 +158,7 @@ export default {
 			'Eq. ': '$\\ref{eq:$0}$$1',
 			'eq. ': '$\\ref{eq:$0}$$1',
 			fnote: '[^$0]',
+			'css-color': '<span style="color: ${0:orange};">$1</span>$2',
 			LINE: '$\\phantom{\\text{This is dummy line for line break.}}$\n$0',
 		},
 

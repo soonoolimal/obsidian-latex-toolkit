@@ -23,6 +23,8 @@ export interface Settings {
 	annotationPrefix: boolean;
 	/** Words with spaces between them, because some of them contain a comma. */
 	noteWords: string;
+	/** Whether the names in the group `custom` and their styles in snippets.css are used. */
+	custom: boolean;
 	/** Whether a quote shows the drawn formula below its source. */
 	quoteResult: boolean;
 	statusBar: boolean;
@@ -44,6 +46,7 @@ export const DEFAULT_SETTINGS: Settings = {
 	casesComma: true,
 	annotationPrefix: true,
 	noteWords: 'where if s.t. i.e.,',
+	custom: true,
 	quoteResult: true,
 	statusBar: false,
 };
@@ -69,6 +72,7 @@ export function readSettings(data: unknown): Settings {
 		casesComma: flag('casesComma', DEFAULT_SETTINGS.casesComma),
 		annotationPrefix: flag('annotationPrefix', DEFAULT_SETTINGS.annotationPrefix),
 		noteWords: typeof noteWords === 'string' ? noteWords : DEFAULT_SETTINGS.noteWords,
+		custom: flag('custom', DEFAULT_SETTINGS.custom),
 		quoteResult: flag('quoteResult', DEFAULT_SETTINGS.quoteResult),
 		statusBar: flag('statusBar', DEFAULT_SETTINGS.statusBar),
 	};

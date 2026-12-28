@@ -12,6 +12,7 @@ import { measureBrackets } from './obsidian/bracket-size';
 import { describeFormulas } from './obsidian/diagnostics';
 import { MathJaxHook, redrawNotes } from './obsidian/mathjax';
 import { type SettingsOwner, SettingsTab } from './obsidian/settings';
+import { SnippetsCss } from './obsidian/snippets-css';
 import { SnippetsFile } from './obsidian/snippets-file';
 import { statusBarExtension } from './obsidian/status-bar';
 
@@ -27,8 +28,10 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 	private readonly snippets = new SnippetsFile(this, () => ({
 		annotationPrefix: this.settings.annotationPrefix,
 		noteWords: readWords(this.settings.noteWords),
+		custom: this.settings.custom,
 		colors: colorsOf(this.settings.palette).keys(),
 	}));
+	private readonly snippetsCss = new SnippetsCss(this);
 	private readonly mathJax = new MathJaxHook(unchanged);
 	private statusBar: HTMLElement | null = null;
 	/** Rules that depend on the settings, so they cannot stand in styles.css. */
@@ -43,6 +46,7 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 		this.register(() => this.style.remove());
 		this.settings = readSettings(await this.loadData());
 		this.applySettings();
+		await this.snippetsCss.load();
 		this.addSettingTab(new SettingsTab(this.app, this));
 
 		this.registerEditorExtension(
@@ -63,8 +67,11 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 
 		this.app.workspace.onLayoutReady(async () => {
 			await this.snippets.reload();
-			// Coming back from the editor where snippets.js was changed.
-			this.registerDomEvent(window, 'focus', () => void this.snippets.reloadIfChanged());
+			// Coming back from the editor where the files were changed.
+			this.registerDomEvent(window, 'focus', () => {
+				void this.snippets.reloadIfChanged();
+				void this.snippetsCss.reloadIfChanged();
+			});
 
 			if (await this.mathJax.install()) {
 				// Obsidian drew the notes that were open already without the plugin.
@@ -91,6 +98,7 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 		this.mathJax.transform = makeTransform(this.settings);
 		const { palette, quoteResult } = this.settings;
 		this.style.textContent = [paletteCss(colorsOf(palette)), quoteResult ? '' : HIDE_RESULT_CSS].join('\n');
+		this.snippetsCss.toggle(this.settings.custom);
 		this.statusBar?.toggle(this.settings.statusBar);
 	}
 

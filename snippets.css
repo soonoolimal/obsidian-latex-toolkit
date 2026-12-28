@@ -1,0 +1,37 @@
+/*
+ * Styles for the names in the `custom` group of snippets.js. Changes show as soon as you come back
+ * to Obsidian. The colors of the Color Palette setting can be used by name, as in
+ * `var(--latex-toolkit-gray)`.
+ */
+
+/* Inline heading: h4 */
+.h4 {
+	/* Links in the heading are bold too. */
+	--link-weight: bold;
+	font-weight: var(--link-weight);
+
+	&::after {
+		content: ". ";
+		white-space: pre;
+	}
+}
+
+/* Captions: css-caption, css-math-caption */
+.caption,
+.math-caption {
+	display: inline-block;
+	max-width: 90%;
+	font-size: 0.9em;
+	color: var(--latex-toolkit-gray, gray);
+}
+
+.caption {
+	position: relative;
+	left: 50%;
+	transform: translateX(-50%);
+	text-align: center;
+}
+
+.math-caption {
+	padding-left: 2em;
+}

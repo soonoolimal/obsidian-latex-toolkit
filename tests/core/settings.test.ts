@@ -26,6 +26,7 @@ describe('readSettings', () => {
 			casesComma: false,
 			annotationPrefix: false,
 			noteWords: 'where since',
+			custom: false,
 			quoteResult: false,
 			statusBar: true,
 		};
