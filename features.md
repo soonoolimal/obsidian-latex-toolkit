@@ -868,7 +868,7 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 | | Show the Place of the Cursor in the Status Bar | 꺼짐 | 커서가 있는 곳을 플러그인이 어떻게 읽는지 보여 줍니다(11장). |
 | Reset | Reset to Defaults | | `Reset`을 누르면 확인 창을 띄운 뒤, 위의 모든 설정을 기본값으로 되돌립니다. 직접 적은 색, 명령어, 환경, 단어도 사라지고 되살릴 수 없습니다. `snippets.js`는 바꾸지 않습니다. |
 
-기본값이 화면에 드러나지 않는 설정(Size, List Height)은 설명 아래에 `Default: 400`처럼 기본값을 한 줄로 적습니다. Reset to Defaults가 되돌리는 값입니다. List Height를 비우면 칸에 `Auto`가 보이고, Obsidian이 높이를 정합니다.
+기본값이 있는 글자 입력 설정(Words for Notes, Gap, Environments, Size, List Height)은 설명의 맨 끝 줄에 `Default: 400`처럼 기본값을 적습니다. Reset to Defaults가 되돌리는 값입니다. List Height를 비우면 칸에 `Auto`가 보이고, Obsidian이 높이를 정합니다.
 
 노트에 들어가는 글자를 바꾸는 LaTeX Conventions가 맨 위에 있고, 수식의 모양만 바꾸는 묶음, `custom`의 이름과 모양에 관한 묶음, 수식 번호에 관한 묶음, 인용에 관한 묶음, 편집 화면에 관한 묶음이 차례로 이어집니다.
 
