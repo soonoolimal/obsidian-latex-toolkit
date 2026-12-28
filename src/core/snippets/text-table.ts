@@ -1,4 +1,4 @@
-/** The names that act in text, outside formulas. They are never cut (docs/features.md 2.3). */
+/** The names that act in text, outside formulas. They are never cut (docs/features.md 6). */
 import { parseTemplate, type TemplatePart } from '../engine/template';
 import type { SnippetData } from './validate';
 

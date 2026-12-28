@@ -8,24 +8,24 @@ smaller codebase.
 - **Not a fork.** Features are ported selectively into a fresh TypeScript + CodeMirror 6 codebase.
 - **Desktop only** (`isDesktopOnly: true`).
 - Plugin id: `latex-toolkit`.
+- Needs Obsidian 1.13.0 or newer.
 
-Status: in development. In formulas, the names, abbreviations and templates of `snippets.js` turn into
-commands as you type (`alpha`, `xinnRR`, `frac`, `setminus`). Accents and fonts go around the next
-symbol (`hatx`, `bfalpha`), subscripts and superscripts go to the one before (`x1`, `xii`, `Atop`), and
-spaces are added only where they are needed. Tab moves through the holes of a template and adds the
-limits of `sum` or `int`. In text, `mk` and `dm` open a formula, and names such as `->` turn into signs
-and HTML. Keys such as `U` or `C` go around a selection. In block formulas, `ali`, `case` or `mat` open
-an environment. There Shift+Enter starts a new row, Tab goes to the next cell of a matrix or leaves any
-other environment, and notes such as `where` and `if` go to the right column. Brackets around `\frac`,
-`\sum` and the like grow with `\left...\right`, and get a fixed size such as `\bigg` when a brace is put
-in them. Tab also goes behind the next closing bracket and out of the formula, and Backspace in an empty
-`$$` takes both dollars away. Brackets are coloured by pair, the pair around the cursor is marked, and
-brackets or dollars without a partner are red. Block formulas in callouts are drawn without the `>` that
-Live Preview adds. On the screen only, the rows of `align`, `gather` and `cases` get a gap of `0.5em`,
-the labels of braces and long arrows are drawn larger, and colour names such as `green` are shown in the
-colours of a palette, in formulas and in HTML. The settings change all three. They also switch the comma
-in `cases`, the column for notes and the result below a formula that is edited in a quote on or off, and
-show in the status bar how the plugin reads the place of the cursor.
+## Status
+
+The part taken from Latex Suite is finished: names, templates and holes, brackets, environments and
+their keys, LaTeX conventions, display features and settings. The part taken from Equation Citator
+has not been started.
+
+## Documentation
+
+The documents are on the [`docs`](https://github.com/soonoolimal/obsidian-latex-toolkit/tree/docs)
+branch, in Korean.
+
+| Document | Content |
+|---|---|
+| [features.md](https://github.com/soonoolimal/obsidian-latex-toolkit/blob/docs/features.md) | What the plugin does: keys and their results, the settings, the layout of `snippets.js` |
+| [editing-rules.md](https://github.com/soonoolimal/obsidian-latex-toolkit/blob/docs/editing-rules.md) | How formulas are written, and why |
+| [plugin-design.md](https://github.com/soonoolimal/obsidian-latex-toolkit/blob/docs/plugin-design.md) | How the code is built, and where it depends on Obsidian's internals |
 
 ## Repository layout
 

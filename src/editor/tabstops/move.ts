@@ -1,4 +1,4 @@
-/** Tab: puts the limits on a `\sum`, or goes to the next hole (docs/features.md 4). */
+/** Tab: puts the limits on a `\sum`, or goes to the next hole (docs/features.md 2.5). */
 import { isolateHistory } from '@codemirror/commands';
 import type { EditorState, TransactionSpec } from '@codemirror/state';
 import { fillTemplate } from '../../core/engine/template';

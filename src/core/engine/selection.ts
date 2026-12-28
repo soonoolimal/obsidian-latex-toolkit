@@ -1,4 +1,4 @@
-/** Puts the selected text into the templates of the `visual` groups (docs/features.md 7.3). */
+/** Puts the selected text into the templates of the `visual` groups (docs/features.md 10.3). */
 import type { TemplatePart } from './template';
 
 const WHOLE = '${VISUAL}';
