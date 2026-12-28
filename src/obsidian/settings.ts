@@ -1,5 +1,13 @@
 /** The settings screen. */
-import { type App, ConfirmationModal, type Plugin, PluginSettingTab, type Setting, type SettingDefinitionItem } from 'obsidian';
+import {
+	type App,
+	ConfirmationModal,
+	type ExtraButtonComponent,
+	type Plugin,
+	PluginSettingTab,
+	type Setting,
+	type SettingDefinitionItem,
+} from 'obsidian';
 import { hasLabel, SIZES, type Size } from '../core/display/label-size';
 import type { PaletteColor } from '../core/display/palette';
 import {
@@ -11,6 +19,7 @@ import {
 	checkPaletteColor,
 	checkRowGapSize,
 	colorsOf,
+	DEFAULT_SETTINGS,
 	type LabelSize,
 	readSettings,
 	type Settings,
@@ -35,6 +44,8 @@ type ControlKey = keyof Settings | `${typeof CUSTOM}${string}`;
 export class SettingsTab extends PluginSettingTab {
 	constructor(app: App, private readonly owner: SettingsOwner) {
 		super(app, owner);
+		// For the line break in descriptions (styles.css).
+		this.containerEl.classList.add('latex-toolkit-settings');
 	}
 
 	getSettingDefinitions(): SettingDefinitionItem<ControlKey>[] {
@@ -47,7 +58,7 @@ export class SettingsTab extends PluginSettingTab {
 		return [
 			{
 				type: 'group',
-				heading: 'LaTeX Conventions',
+				...this.headingOf('LaTeX Conventions', ['casesComma', 'noteWords', 'annotationPrefix']),
 				items: [
 					{
 						name: 'Comma in Cases',
@@ -56,10 +67,11 @@ export class SettingsTab extends PluginSettingTab {
 					},
 					{
 						name: 'Words for Notes',
-						desc: 'Separate words with spaces. Typing where gives \\text{where }.',
+						desc: withDefault('Separate words with spaces. Typing where gives \\text{where }.', 'noteWords'),
 						control: {
 							type: 'text',
 							key: 'noteWords',
+							placeholder: 'None',
 							validate: (value) => checkNoteWords(value, (word) => formulaNames.some(({ name }) => name === word)) ?? undefined,
 						},
 					},
@@ -72,7 +84,7 @@ export class SettingsTab extends PluginSettingTab {
 			},
 			{
 				type: 'group',
-				heading: 'Row Gap',
+				...this.headingOf('Row Gap', ['rowGap', 'rowGapSize', 'rowGapEnvironments']),
 				items: [
 					{
 						name: 'Show a Gap Between Rows',
@@ -81,14 +93,16 @@ export class SettingsTab extends PluginSettingTab {
 					},
 					{
 						name: 'Gap',
-						desc: 'A length such as 0.5em or 6pt.',
+						desc: withDefault('A length such as 0.5em or 6pt.', 'rowGapSize'),
 						control: { type: 'text', key: 'rowGapSize', validate: (value) => checkRowGapSize(value) ?? undefined },
 						visible: hasGap,
 					},
 					{
 						name: 'Environments',
-						desc:
+						desc: withDefault(
 							'Separate names with spaces. Supported: align, gather, cases, split, multline, alignat, flalign, eqnarray, array, and matrices such as bmatrix. Each includes its * version. Versions with -ed, such as aligned, can be added too.',
+							'rowGapEnvironments',
+						),
 						control: {
 							type: 'text',
 							key: 'rowGapEnvironments',
@@ -100,7 +114,7 @@ export class SettingsTab extends PluginSettingTab {
 			},
 			{
 				type: 'list',
-				heading: 'Label Size of Braces and Arrows',
+				...this.headingOf('Label Size of Braces and Arrows', ['labelSizes']),
 				emptyState: 'Labels have the size that LaTeX gives them.',
 				items: settings.labelSizes.map((labelSize, index) => ({
 					id: `label-size-${index}`,
@@ -117,7 +131,7 @@ export class SettingsTab extends PluginSettingTab {
 			{
 				// A list, so that the rows stand as close together as those of the label sizes.
 				type: 'list',
-				heading: 'Color Palette',
+				...this.headingOf('Color Palette', ['palette']),
 				items: [
 					{
 						name: 'Colors in Formulas and Text',
@@ -138,17 +152,12 @@ export class SettingsTab extends PluginSettingTab {
 			},
 			{
 				type: 'group',
-				heading: 'Block Formulas',
+				...this.headingOf('Block Formulas', ['blockSize', 'blockScroll']),
 				items: [
 					{
 						name: 'Size',
-						desc: 'How large block formulas are next to the text. 1.1 is a tenth larger. Empty, Obsidian sets the size.',
-						control: {
-							type: 'text',
-							key: 'blockSize',
-							placeholder: 'Default',
-							validate: (value) => checkBlockSize(value) ?? undefined,
-						},
+						desc: withDefault('How large block formulas are next to the text. 1 is the size of the text.', 'blockSize'),
+						control: { type: 'text', key: 'blockSize', validate: (value) => checkBlockSize(value) ?? undefined },
 					},
 					{
 						name: 'Scroll Wide Formulas',
@@ -160,7 +169,7 @@ export class SettingsTab extends PluginSettingTab {
 			{
 				// A list for the same reason.
 				type: 'list',
-				heading: 'Custom Names and Styles',
+				...this.headingOf('Custom Names and Styles', ['custom', 'customOff']),
 				items: [
 					{
 						name: 'Use Custom Names and Styles',
@@ -177,7 +186,7 @@ export class SettingsTab extends PluginSettingTab {
 			},
 			{
 				type: 'group',
-				heading: 'Equation Citations',
+				...this.headingOf('Equation Citations', ['numberByHeadings', 'citationColor', 'missingColor', 'listWidth', 'listHeight']),
 				items: [
 					{
 						name: 'Number by Headings',
@@ -201,14 +210,17 @@ export class SettingsTab extends PluginSettingTab {
 					},
 					{
 						name: 'List Height',
-						desc: 'The list is at most this high, in pixels. A longer list can be scrolled. Empty, Obsidian sets its height.',
-						control: { type: 'text', key: 'listHeight', placeholder: 'Default', validate: (value) => checkListSize(value) ?? undefined },
+						desc: withDefault(
+							'The list is at most this high, in pixels. A longer list can be scrolled. Empty, Obsidian sets its height.',
+							'listHeight',
+						),
+						control: { type: 'text', key: 'listHeight', placeholder: 'Auto', validate: (value) => checkListSize(value) ?? undefined },
 					},
 				],
 			},
 			{
 				type: 'group',
-				heading: 'Editor',
+				...this.headingOf('Editor', ['quoteResult', 'statusBar']),
 				items: [
 					{
 						name: 'Show the Result in Quotes While Editing',
@@ -376,6 +388,19 @@ export class SettingsTab extends PluginSettingTab {
 		});
 	}
 
+	/** The heading of a group, with a button that puts the settings of the group back to their defaults at once. */
+	private headingOf(
+		heading: string,
+		keys: (keyof Settings)[],
+	): { heading: string; extraButtons: ((button: ExtraButtonComponent) => unknown)[] } {
+		const reset = (button: ExtraButtonComponent): unknown =>
+			button
+				.setIcon('rotate-ccw')
+				.setTooltip('Reset to defaults')
+				.onClick(() => this.reset(keys));
+		return { heading, extraButtons: [reset] };
+	}
+
 	/** Asks first, because the lists that were typed in are lost. */
 	private confirmReset(): void {
 		new ConfirmationModal(this.app)
@@ -386,8 +411,10 @@ export class SettingsTab extends PluginSettingTab {
 			.open();
 	}
 
-	private reset(): void {
-		void this.owner.changeSettings(readSettings(null));
+	/** @param keys The settings to put back. Without them, all. */
+	private reset(keys?: (keyof Settings)[]): void {
+		const defaults = readSettings(null);
+		void this.owner.changeSettings(keys ? Object.fromEntries(keys.map((key) => [key, defaults[key]])) : defaults);
 		this.update();
 	}
 
@@ -395,6 +422,14 @@ export class SettingsTab extends PluginSettingTab {
 		void this.owner.changeSettings({ [key]: list });
 		this.update();
 	}
+}
+
+/** A description with the value that Reset to Defaults brings back, on a line of its own. */
+function withDefault(
+	desc: string,
+	key: 'noteWords' | 'rowGapSize' | 'rowGapEnvironments' | 'blockSize' | 'listHeight',
+): string {
+	return `${desc}\n(Default: ${DEFAULT_SETTINGS[key]})`;
 }
 
 function without<T>(list: T[], index: number): T[] {

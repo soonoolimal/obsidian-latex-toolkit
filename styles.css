@@ -52,3 +52,8 @@
 .latex-toolkit-dim {
 	opacity: 0.35;
 }
+
+/* A description of a setting may end with a line of its own, such as "(Default: 400)". */
+.latex-toolkit-settings .setting-item-description {
+	white-space: pre-line;
+}

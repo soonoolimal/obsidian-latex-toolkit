@@ -59,12 +59,10 @@ describe('readSettings', () => {
 		expect(readSettings({ citationColor: ' teal ', missingColor: 3 })).toMatchObject({ citationColor: 'teal', missingColor: '' });
 	});
 
-	it('leaves the size of block formulas to Obsidian unless it is a number', () => {
+	it('gives block formulas their default size unless a number is saved', () => {
 		expect(readSettings({})).toMatchObject({ blockSize: '1.1', blockScroll: true });
 		expect(readSettings({ blockSize: ' 1.2 ', blockScroll: false })).toMatchObject({ blockSize: '1.2', blockScroll: false });
-		expect(readSettings({ blockSize: '' }).blockSize).toBe('');
-		expect(readSettings({ blockSize: '1.1em' }).blockSize).toBe('');
-		expect(readSettings({ blockSize: 1.1 }).blockSize).toBe('');
+		for (const blockSize of ['', '1.1em', 1.1]) expect(readSettings({ blockSize }).blockSize).toBe('1.1');
 	});
 
 	it('leaves the size of the list to Obsidian unless it is a number of pixels', () => {
@@ -94,9 +92,10 @@ describe('checks', () => {
 		expect(checkRowGapSize('0.5')).toContain('Not a length');
 	});
 
-	it('takes a number or nothing for the size of block formulas', () => {
+	it('takes a number for the size of block formulas', () => {
 		expect(checkBlockSize('1.1')).toBeNull();
-		expect(checkBlockSize('')).toBeNull();
+		expect(checkBlockSize('1')).toBeNull();
+		expect(checkBlockSize('')).toContain('number such as 1.1');
 		expect(checkBlockSize('1.1em')).toContain('number such as 1.1');
 		expect(checkBlockSize('0')).toContain('number such as 1.1');
 	});
