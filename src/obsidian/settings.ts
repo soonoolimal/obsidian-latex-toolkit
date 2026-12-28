@@ -343,6 +343,15 @@ export class SettingsTab extends PluginSettingTab {
 						change({ color: value.trim() });
 						follow();
 					});
+				// Tab in the empty field writes the dimmed default into it. The next Tab leaves the field as always.
+				text.inputEl.addEventListener('keydown', (event) => {
+					const fill = defaultColorOf(current.name);
+					if (event.key !== 'Tab' || event.shiftKey || text.getValue() !== '' || fill === '') return;
+					event.preventDefault();
+					text.setValue(fill);
+					change({ color: fill });
+					follow();
+				});
 			});
 		});
 		setting.addExtraButton((button) =>
