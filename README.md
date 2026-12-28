@@ -138,12 +138,12 @@ New-Item -ItemType Directory -Force $dst | Out-Null
 Copy-Item main.js, manifest.json, styles.css, snippets.js $dst
 ```
 
-Then in Obsidian: *Settings → Community plugins* → turn off Restricted mode → enable **LaTeX Toolkit**.
+Then in Obsidian: Settings → Community plugins → turn off Restricted mode → enable **LaTeX Toolkit**.
 
 **Auto-reload while developing.** Install the [Hot Reload](https://github.com/pjeby/hot-reload)
 plugin in that vault. With Option A it detects the `.git` folder in the plugin directory and
 reloads the plugin whenever `npm run dev` rewrites `main.js`. Without it, toggle the plugin off and
-on, or run *Reload app without saving* from the command palette. The developer console is
+on, or run "Reload app without saving" from the command palette. The developer console is
 `Ctrl+Shift+I`.
 
 ## License and attribution
