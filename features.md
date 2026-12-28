@@ -206,9 +206,10 @@ x &\text{if }x>0, \\
 
 목록에 있는 단어(`where`, `if` 등)를 치면, 그 순간의 상황을 보고 맞는 앞부분(`&&`, `&`, `\qquad`)을 붙입니다. 붙이는 규칙은 [editing-rules.md](editing-rules.md) 3.6에 있습니다.
 
-- 단어 목록은 `snippets.js`에 있습니다. `since`처럼 단어를 더하려면 목록에만 적습니다.
+- 단어는 설정의 **Words for Notes**에 띄어쓰기로 구분해 적습니다. 기본값은 `where if s.t. i.e.,`입니다. `i.e.,`처럼 쉼표가 든 단어가 있어서 쉼표로는 구분하지 않습니다.
+- `since`처럼 단어를 더하면 `\text{since }`가 됩니다. 두 글자 이상이어야 하고, `snippets.js`에 이미 있는 이름은 쓸 수 없습니다.
+- `cause`(`\because`)와 `desc`(`($0)`)처럼 결과가 따로 있는 것은 `snippets.js`의 `annotations`에 적습니다. 앞부분은 똑같이 붙습니다.
 - 끄면 앞부분 없이 `\text{where }`만 넣습니다.
-- 설정 화면의 설명에 대상 단어와 앞부분을 적어 둡니다. 단어는 `snippets.js`에서 가져오므로, 목록에 더하면 설명에도 나옵니다.
 
 | 상황 | `if`를 치면 |
 |---|---|
@@ -322,8 +323,8 @@ Obsidian 설정의 LaTeX Toolkit 항목에 모두 모읍니다. 바꾸면 바로
 |---|---|---|
 | Row Gap | 사용 여부, 간격, 적용할 환경 (6.1) | 켜짐, `0.5em`, `align, gather, cases` |
 | Label Size of Braces and Arrows | 명령어와 크기의 목록 (6.2) | 6.2의 표 |
-| Color Palette, Colors | 쓰는 법의 설명, 이름과 색의 목록 (6.3) | 6.3의 표 |
-| LaTeX Conventions | `cases`의 쉼표 (5.1), 조건과 설명의 앞부분 (5.2) | 켜짐 |
+| Color Palette | 쓰는 법의 설명, 이름과 색의 목록 (6.3) | 6.3의 표 |
+| LaTeX Conventions | `cases`의 쉼표 (5.1), 조건과 설명의 앞부분과 단어 (5.2) | 켜짐, `where if s.t. i.e.,` |
 | Quotes and Callouts | 인용문에서 편집 중인 수식의 결과 표시 (6.4) | 켜짐 |
 | Status Bar | 커서가 있는 곳을 플러그인이 어떻게 읽는지 표시 | 꺼짐 |
 
@@ -341,7 +342,7 @@ Obsidian 설정의 LaTeX Toolkit 항목에 모두 모읍니다. 바꾸면 바로
 | 공백 | 전부 | 없음 |
 | 괄호 | 자동 확대, `\mid` 확대, brace 크기 | 괄호의 틀 |
 | 환경 | 키 동작, `\begin`과 `\end` 붙이기, 줄 간격 | 환경의 이름과 틀 |
-| 조건과 설명 | 앞부분 붙이기, `cases` 쉼표 | 단어 목록 |
+| 조건과 설명 | 앞부분 붙이기, `cases` 쉼표, 단어 목록(설정) | 결과가 따로 있는 `cause`, `desc` |
 | 색 | 팔레트, `color-이름` | 수식의 `color`, 본문의 `C` |
 | 본문 | `Eq. `의 닫는 괄호 넘기(2.3) | 나머지 전부 |
 
@@ -365,7 +366,7 @@ Obsidian 설정의 LaTeX Toolkit 항목에 모두 모읍니다. 바꾸면 바로
 | `templates` | 치면 칸이 있는 틀이 됩니다. | `frac` → `\frac{‸}{}`, `mk` → `$‸$` |
 | `expand` | 이름 뒤에서 Tab을 누르면 틀로 펼쳐집니다. | `sum` Tab → `\sum_{i=1}^{N}` |
 | `visual` | 선택하고 키를 누르면 감쌉니다. | `U` → `\underbrace{...}_{‸}` |
-| `annotations` | 상황에 맞는 앞부분이 붙습니다(5.2). | `where` → `&&\text{where }` |
+| `annotations` | 상황에 맞는 앞부분이 붙습니다(5.2). `where`처럼 글자만 넣는 단어는 설정에 적습니다. | `cause` → `&&\because` |
 | `custom` | `templates`와 같지만, 직접 만든 CSS가 있어야 제대로 보입니다. 그 CSS가 없는 vault에서는 지워도 됩니다. | `h4` → `<span class="h4">‸</span>` |
 
 대문자로 쓴 이름은 그룹 안의 분류입니다. 분류는 아래가 전부이고, 그 밖의 대문자 이름(`PP`, `LINE` 등)은 보통 항목입니다.
@@ -381,8 +382,7 @@ Obsidian 설정의 LaTeX Toolkit 항목에 모두 모읍니다. 바꾸면 바로
 | | `SUP` | 위 첨자로 붙입니다. `Ainv` → `A^{-1}` |
 | `env`의 `templates` | `ENV` | 환경의 이름입니다. `\begin`, `\end`와 줄바꿈은 플러그인이 붙입니다. |
 | | `MAT` | 행렬 환경의 이름입니다. 인라인에서도 동작하고, 그때는 한 줄로 넣습니다. |
-| `annotations` | `TEXT` | `\text{where }`처럼 글자로 넣는 단어입니다. |
-| `exceptions` | `SPLIT` | 이어서 친 글자를 끊을 위치입니다. `x\|inn`은 `xinn`을 `x`와 `inn`으로 끊습니다. |
+| `exceptions` | `SPLIT` | 이어서 친 글자를 끊을 위치입니다. `x\|inn`은 `xinn`을 `x`와 `inn`으로 끊습니다. `x\|if`처럼 설정에 적은 단어도 쓸 수 있습니다. |
 | | `WORD` | 앞뒤가 공백, 문장 부호, 줄의 처음이나 끝일 때만 동작하는 본문의 이름입니다. `admin`의 `dm`은 그대로 둡니다. |
 
 - `env`는 환경 없이 `$$`만 있는 수식에서도 동작합니다. 행렬(`MAT`)만은 인라인에서도 동작합니다.
