@@ -104,16 +104,9 @@ export class SettingsTab extends PluginSettingTab {
 				onDelete: (index) => this.setList('labelSizes', without(this.owner.settings.labelSizes, index)),
 			},
 			{
-				type: 'group',
+				// A list, so that the rows stand as close together as those of the label sizes.
+				type: 'list',
 				heading: 'Color Palette',
-				// Not a list, where the description would get a button to delete it.
-				extraButtons: [
-					(button) =>
-						button
-							.setIcon('plus')
-							.setTooltip('Add a color')
-							.onClick(() => this.setList('palette', [...this.owner.settings.palette, { name: '', color: '' }])),
-				],
 				items: [
 					{
 						name: 'Colors in Formulas and Text',
@@ -126,6 +119,11 @@ export class SettingsTab extends PluginSettingTab {
 						render: (setting: Setting) => this.renderColor(setting, color, index, checkColors),
 					})),
 				],
+				addItem: {
+					name: 'Add a color',
+					action: () => this.setList('palette', [...this.owner.settings.palette, { name: '', color: '' }]),
+				},
+				// No `onDelete`, which would put a button on the description too. Each colour has its own.
 			},
 			{
 				type: 'group',
