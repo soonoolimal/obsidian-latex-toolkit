@@ -235,9 +235,9 @@ x &\text{if }x>0, \\
 |---|---|
 | 사용 여부 | 켜짐 |
 | 간격 | `0.5em` |
-| 적용할 환경 | `align, gather, cases` |
+| 적용할 환경 | `align gather cases` |
 
-- 환경 이름은 쉼표로 구분해 적습니다. `align`을 적으면 `align*`에도 적용합니다.
+- 환경 이름은 띄어쓰기로 구분해 적습니다. 쉼표를 넣어도 읽습니다. `align`을 적으면 `align*`에도 적용합니다.
 - 행렬과 `array`는 기본 목록에 없습니다. `aligned`, `split`, `bmatrix` 등 다른 환경은 필요할 때 추가합니다.
 - 쓸 수 있는 이름은 설정 화면의 설명에 적어 둡니다. 모두 Obsidian과 같은 MathJax 4.1.3으로 확인했습니다. 다른 이름을 적으면 그 칸 아래에 알리고, 저장하지 않습니다.
   - 수식 전체: `align`, `gather`, `multline`, `alignat`, `flalign`, `eqnarray`
@@ -321,12 +321,14 @@ Obsidian 설정의 LaTeX Toolkit 항목에 모두 모읍니다. 바꾸면 바로
 
 | 묶음 | 항목 | 기본값 |
 |---|---|---|
-| Row Gap | 사용 여부, 간격, 적용할 환경 (6.1) | 켜짐, `0.5em`, `align, gather, cases` |
+| LaTeX Conventions | `cases`의 쉼표 (5.1), 조건과 설명의 앞부분과 단어 (5.2) | 켜짐, `where if s.t. i.e.,` |
+| Row Gap | 사용 여부, 간격, 적용할 환경 (6.1) | 켜짐, `0.5em`, `align gather cases` |
 | Label Size of Braces and Arrows | 명령어와 크기의 목록 (6.2) | 6.2의 표 |
 | Color Palette | 쓰는 법의 설명, 이름과 색의 목록 (6.3) | 6.3의 표 |
-| LaTeX Conventions | `cases`의 쉼표 (5.1), 조건과 설명의 앞부분과 단어 (5.2) | 켜짐, `where if s.t. i.e.,` |
-| Quotes and Callouts | 인용문에서 편집 중인 수식의 결과 표시 (6.4) | 켜짐 |
-| Status Bar | 커서가 있는 곳을 플러그인이 어떻게 읽는지 표시 | 꺼짐 |
+| Editor | 인용문에서 편집 중인 수식의 결과 표시 (6.4) | 켜짐 |
+| | 커서가 있는 곳을 플러그인이 어떻게 읽는지 상태 표시줄에 표시 | 꺼짐 |
+
+노트에 들어가는 글자를 바꾸는 LaTeX Conventions를 맨 위에 두고, 수식의 모양만 바꾸는 묶음과 편집 화면에 관한 묶음을 차례로 둡니다.
 
 ## 7. snippets.js
 
