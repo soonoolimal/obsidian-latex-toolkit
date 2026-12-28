@@ -63,7 +63,7 @@ src/
 │  │  ├─ note.ts            노트에서 별행 수식과 제목 찾기
 │  │  ├─ tags.ts            수식 하나의 `\tag` 찾기, 자리 맞추기, 번호 넣기
 │  │  ├─ number.ts          제목에 따른 번호, 노트를 고칠 변경 만들기
-│  │  ├─ citations.ts       번호가 바뀐 수식의 인용 고치기
+│  │  ├─ citations.ts       인용 읽기, 번호가 바뀐 수식의 인용 고치기, 인용이 보여 줄 글
 │  │  └─ report.ts          알림의 글
 │  └─ settings.ts           설정의 기본값, 읽기, 검사
 ├─ editor/                  CodeMirror(편집기)를 다루는 코드
@@ -90,7 +90,8 @@ src/
    ├─ bracket-size.ts       MathJax로 괄호의 크기 재기
    ├─ status-bar.ts         커서의 상황 표시
    ├─ equations/
-   │  └─ numbering.ts       명령 "Autonumber equations": 노트와 다른 노트의 인용 고치기
+   │  ├─ numbering.ts       명령 "Autonumber equations": 노트와 다른 노트의 인용 고치기
+   │  └─ citations.ts       인용을 `Eq. 1.1`로 그리기, 수식이 없는 번호 표시하기
    └─ diagnostics.ts        "Copy diagnostics"에 담을 화면의 구조
 tests/                      src와 같은 구조의 자동 시험
 ```
@@ -317,3 +318,25 @@ Equation Citator에서 가져오는 부분은 층마다 `equations`라는 폴더
 **다른 노트.** Obsidian이 가진 링크 표(`metadataCache.resolvedLinks`)에서 이 노트를 링크한 노트만 엽니다. 각주 `[^1]: [[노트]]`가 이 노트를 가리키는지는 Obsidian의 링크 찾기로 확인합니다. 파일은 읽고 쓰는 사이에 바뀔 수 있으므로, 쓸 때(`vault.process`) 받은 글로 다시 계산합니다.
 
 **MathJax와의 관계.** 번호의 자리는 MathJax 4.1.3이 그리는 방식에 맞췄습니다: `aligned`, `split` 등의 안에서는 `\tag`가 오류이고, `multline`과 `equation`은 `\tag`가 둘이면 오류이며, 마지막 `\\` 뒤의 빈 행에 있는 `\tag`는 그리지 않습니다. 환경의 목록은 `tags.ts`의 첫머리에 있습니다.
+
+## 13. 인용 표시
+
+`$\ref{eq:1.1}$`을 `Eq. 1.1`로 보여 주는 부분입니다. 동작은 [features.md](features.md) 14장에 있습니다.
+
+**그리는 자리.** Obsidian은 모든 수식을 `MathJax.tex2chtml`로 그리고, 플러그인은 표시 기능(8장) 때문에 이미 그 함수 앞에 서 있습니다(`obsidian/mathjax.ts`). 인라인 수식의 내용이 `\ref{eq:…}` 하나뿐이면 MathJax에 넘기지 않고, 글자가 든 `span`을 대신 돌려줍니다. Obsidian은 그것을 수식의 자리에 그대로 넣습니다. 그래서 인용은 Obsidian이 인라인 수식을 그리는 모든 곳(읽기 모드, Live Preview, 인용문, callout, 표)에서 따로 손대지 않아도 보이고, 커서가 들어가면 원문이 보이는 것 같은 동작도 인라인 수식과 같습니다. Equation Citator는 편집기에는 장식을, 읽기 모드에는 그려진 `???`를 찾아 바꾸는 처리를 따로 두었는데, 이 방식에는 둘 다 필요 없습니다.
+
+**모양.** `span` 안은 보통 글자이고 상자도 여백도 없습니다. 글꼴은 물려받고, CSS는 색과 "번호 안에서 줄을 바꾸지 않기" 두 가지뿐입니다(`styles.css`). 번호 하나(또는 범위 하나)마다 안쪽 `span`으로 감싸서 그 안에서만 줄바꿈을 막으므로, 쉼표 뒤에서는 줄이 바뀝니다. 설정의 색은 `main.ts`가 넣는 style에 규칙으로 들어갑니다.
+
+**글 만들기.** `core/equations/citations.ts`의 `readCitation`이 번호의 목록을 내고(범위는 풀어서), `citationPieces`가 보여 줄 조각을 만듭니다. 이어지는 번호가 셋 이상이면 범위 하나로, 노트에 없는 번호는 `???`로 냅니다.
+
+**없는 번호.** 수식을 그리는 순간에는 그 수식이 어느 노트의 것인지 알 수 없습니다. 그래서 먼저 모든 번호가 있다고 보고 그린 뒤, 노트를 아는 곳에서 고칩니다(`obsidian/equations/citations.ts`의 `CitationMarks`). 인용의 `span`은 자기 번호를 속성(`data-numbers`)으로 갖고 있어서 다시 그릴 수 있습니다.
+
+| 곳 | 누가 | 노트의 번호를 얻는 곳 |
+|---|---|---|
+| 읽기 모드, Live Preview가 Markdown으로 그리는 callout과 표, 끼워 넣은 노트 | Markdown post processor | 그 조각이 속한 노트(`sourcePath`)의 글. 열려 있으면 화면의 글, 아니면 파일 |
+| Live Preview의 줄에 있는 인용 | 편집기 extension. 화면이 바뀔 때마다 다음 그리기 직전에 한 번 | 편집기의 글 |
+| 노트가 다른 곳에서 바뀐 뒤 | `metadataCache`의 `changed` | 바뀐 글 |
+
+끼워 넣은 노트(`![[노트]]`)의 인용은 그 노트의 번호로 판단해야 하므로, post processor가 인용마다 노트의 경로를 기억해 두고 편집기 extension은 다른 노트의 인용을 건드리지 않습니다. 노트의 번호는 `noteLabels`가 12장의 `note.ts`와 `tags.ts`로 읽습니다.
+
+**알림.** `Autonumber equations`는 변경을 적용한 뒤의 글에서 `missingCitations`로 수식이 없는 인용의 줄을 찾아 알림에 더합니다.
