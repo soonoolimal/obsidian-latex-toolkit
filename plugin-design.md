@@ -90,7 +90,7 @@ src/
    ├─ bracket-size.ts       MathJax로 괄호의 크기 재기
    ├─ status-bar.ts         커서의 상황 표시
    ├─ equations/
-   │  └─ numbering.ts       명령 "Number equations": 노트와 다른 노트의 인용 고치기
+   │  └─ numbering.ts       명령 "Auto-number equations": 노트와 다른 노트의 인용 고치기
    └─ diagnostics.ts        "Copy diagnostics"에 담을 화면의 구조
 tests/                      src와 같은 구조의 자동 시험
 ```
@@ -296,7 +296,7 @@ Tab과 Shift+Enter는 다른 플러그인이나 Obsidian의 동작(표, 목록)�
 
 Equation Citator에서 가져오는 부분은 층마다 `equations`라는 폴더에 둡니다(`core/equations/`, `obsidian/equations/`, 편집기 코드가 생기면 `editor/equations/`). Latex Suite에서 가져온 부분과 폴더로 구분하면서, 층 사이의 규칙은 그대로 지킵니다. 두 부분이 함께 쓰는 것은 수식 문자열을 읽는 `core/tex/`와 설정뿐입니다.
 
-명령 `Number equations`는 노트 전체의 글을 받아 "고칠 곳의 목록"을 내는 함수 하나(`core/equations/number.ts`의 `numberNote`)를 부릅니다. 편집기와 Obsidian을 모르는 함수이므로, 규칙은 모두 자동 시험으로 확인합니다. 동작은 [features.md](features.md) 13장, 규칙은 [editing-rules.md](editing-rules.md) 3.9에 있습니다.
+명령 `Auto-number equations`는 노트 전체의 글을 받아 "고칠 곳의 목록"을 내는 함수 하나(`core/equations/number.ts`의 `numberNote`)를 부릅니다. 편집기와 Obsidian을 모르는 함수이므로, 규칙은 모두 자동 시험으로 확인합니다. 동작은 [features.md](features.md) 13장, 규칙은 [editing-rules.md](editing-rules.md) 3.9에 있습니다.
 
 | 단계 | 파일 | 하는 일 |
 |---|---|---|
@@ -304,13 +304,15 @@ Equation Citator에서 가져오는 부분은 층마다 `equations`라는 폴더
 | 2 | `tags.ts` | 수식 하나를 받아 번호를 넣은 수식을 냅니다. 수식을 "번호를 하나씩 갖는 단위"로 나누고, `\tag`를 단위마다 모은 뒤, 단위의 끝에 줄을 바꿔 다시 적습니다. |
 | 3 | `number.ts` | 제목을 세어 다음 번호를 만들고, 수식마다 2단계를 불러 결과를 모읍니다. 바뀐 번호의 표(옛 번호 → 새 번호)도 만듭니다. 설정 Number by Headings를 끄면 제목을 세지 않으므로 번호가 1, 2, 3이 됩니다. |
 | 4 | `citations.ts` | 그 표로 `$\ref{eq:…}$`를 고칩니다. 묶음은 쉼표로 나누고, 범위는 풀어서 고친 뒤 다시 묶습니다. |
-| 5 | `obsidian/equations/numbering.ts` | 3과 4의 변경을 편집기에 한 번에 넣고, 이 노트를 링크한 노트의 파일을 고치고, 알림을 띄웁니다. |
+| 5 | `obsidian/equations/numbering.ts` | 3과 4의 변경을 편집기에 한 번에 넣고(읽기 모드에서는 파일에 적고), 이 노트를 링크한 노트의 파일을 고치고, 알림을 띄웁니다. |
 
 **단위.** 2단계의 핵심입니다. 수식 전체가 `\tag`를 안에 둘 수 있는 환경 하나이면 행마다 단위 하나이고, 그 뒤에 "`\end` 뒤"라는 단위가 하나 더 있습니다. 그 밖의 수식은 전체가 단위 하나입니다. `multline`과 `equation`은 안에 `\tag`를 두지만 번호가 하나이므로, 행으로 나누지 않습니다. 행을 나누는 `\\`는 그 환경 바로 안에 있고 중괄호 밖에 있는 것만 셉니다. 그래서 `align*` 안의 `cases`가 가진 `\\`는 행을 나누지 않습니다.
 
 **맨 밑의 번호.** 마지막 행과 "`\end` 뒤" 단위에 `\tag`도 `\notag`도 없으면 마지막 행에 빈 `\tag`를 하나 더한 뒤 번호를 채웁니다. 마지막 `\\` 뒤의 빈 행은 MathJax가 번호를 그리지 않으므로, 그 앞의 행을 마지막 행으로 봅니다.
 
 **변경을 작게.** 수식의 새 글을 통째로 바꿔 넣지 않고, 옛 글과 비교해 달라진 부분만 변경으로 만듭니다. 줄 단위로 한 번, 달라진 줄 안에서 글자 단위로 한 번 비교합니다(가장 긴 공통 부분열). 편집기는 변경에 들어 있지 않은 글자의 자리를 지키므로 커서가 움직이지 않고, 변경이 한 묶음이므로 Ctrl+Z 한 번으로 돌아갑니다.
+
+**읽기 모드.** 명령은 편집기 명령이 아니라, 앞에 있는 노트 화면(`MarkdownView`)에 대한 명령으로 등록합니다. 편집기 명령은 읽기 모드에서 명령 목록에 나오지 않기 때문입니다. 화면이 편집 모드이면 편집기에 변경을 넣고, 읽기 모드이면 `vault.process`로 파일을 고칩니다. 두 길 모두 같은 함수(`planOf`)가 만든 변경을 씁니다.
 
 **다른 노트.** Obsidian이 가진 링크 표(`metadataCache.resolvedLinks`)에서 이 노트를 링크한 노트만 엽니다. 각주 `[^1]: [[노트]]`가 이 노트를 가리키는지는 Obsidian의 링크 찾기로 확인합니다. 파일은 읽고 쓰는 사이에 바뀔 수 있으므로, 쓸 때(`vault.process`) 받은 글로 다시 계산합니다.
 
