@@ -1,126 +1,398 @@
-# 기능 명세
+# 작동 설명
 
-LaTeX Toolkit이 하는 일과 설정을 적는 문서입니다. 무엇을 치면 무엇이 되는지는 [editing-rules.md](editing-rules.md)에 있고, 이 문서는 그 규칙을 실행하는 기능을 다룹니다.
+LaTeX Toolkit이 무엇을 하는지를, 누르는 키와 그 결과로 적은 문서입니다.
 
-- 기능을 하나 구현해 직접 쳐 본 다음, 해당하는 부분을 함께 보며 고칩니다.
-- 아직 정하지 않은 것은 8장에 모아 둡니다. 나머지는 모두 합의한 내용입니다.
-- 예에서 `‸`는 커서입니다.
+- 표의 결과는 모두 플러그인을 실제로 돌려서 얻은 것입니다. 기본 설정과 repo의 `snippets.js`가 기준입니다.
+- `‸`는 커서이고, `«x»`는 선택된 글자입니다.
+- "치는 것"과 "누르는 키"에서 `alpha`처럼 코드 글꼴로 적은 것은 그대로 치는 글자이고, Tab, Space, Shift+Enter처럼 적은 것은 키입니다.
+- 따로 말하지 않으면 별행 수식(`$$`) 안에서 친 것이고, 표에는 `$$` 사이의 내용만 적습니다. 커서가 수식 밖으로 나간 결과에는 `$$`까지 적습니다.
+- 왜 그렇게 적는지는 [editing-rules.md](editing-rules.md)에, 어떻게 구현했는지는 [plugin-design.md](plugin-design.md)에 있습니다.
 
 ## 1. 기능 목록
 
-| 기능 | 출처 | 자세한 내용 |
+| 기능 | 하는 일 | 자세한 내용 |
 |---|---|---|
-| Snippet | Latex Suite. 이름을 읽는 방식과 파일 형식은 새로 만듭니다. | 2장, 7장 |
-| 공백 관리 | 새 기능 | 2.4 |
-| 괄호 자동 확대 | Latex Suite. `\mid` 확대와 brace 크기 선택을 더합니다. | 3장 |
-| Enter, Shift+Enter, Tab | Latex Suite의 행렬 단축키. 키를 바꾸고 대상 환경을 넓힙니다. | 4장 |
-| LaTeX Convention | 새 기능 | 5장 |
-| 표시 기능 (줄 간격, 설명의 크기, 색 팔레트, callout 안의 수식) | 새 기능 | 6장 |
-| Tabout, 빈 `$$` 자동 삭제 | Latex Suite | 4.1 |
-| 괄호 색상, 커서 괄호 강조, `$` 강조 | Latex Suite | 3.4 |
-| Excalidraw 지원 | Latex Suite | 이후 구현 (8장) |
+| 이름 읽기 | 수식에서 이름을 치면 명령어가 됩니다. 백슬래시는 치지 않습니다. | 2.1, 2.2 |
+| 첨자, 글꼴, 악센트 | 앞이나 뒤의 기호 하나에 붙습니다. | 2.3, 2.4 |
+| 틀과 칸 | 채울 칸이 있는 틀을 넣고, Tab으로 칸을 옮겨 다닙니다. | 2.5 |
+| 공백 | 필요한 곳에만 공백을 넣고, 필요 없는 공백은 지웁니다. | 2.6 |
+| 괄호 | 짝을 맞추고, 내용에 맞춰 크기를 정하고, 색으로 구분합니다. | 3장 |
+| 환경과 키 | 환경을 열고, Shift+Enter와 Tab으로 행과 칸을 옮깁니다. | 4장 |
+| LaTeX Convention | `cases`의 쉼표와, 조건과 설명의 앞부분을 넣습니다. | 5장 |
+| 본문 | 본문에서 `mk`, `dm` 등의 이름이 동작합니다. | 6장 |
+| 선택하고 감싸기 | 글을 선택하고 키 하나를 누르면 감쌉니다. | 7장 |
+| 표시 기능 | 노트는 그대로 두고, 줄 간격, 설명의 크기, 색을 화면에서만 바꿉니다. | 8장 |
+| 설정 | | 9장 |
+| `snippets.js` | 이름과 결과의 목록입니다. 고치면 바로 반영됩니다. | 10장 |
 
-알림, 상태 표시줄, 명령, 설정처럼 플러그인이 화면에 띄우는 글은 영어로 씁니다. 설정의 제목은 단어마다 대문자로 시작하고(`Row Gap`), 설명은 표나 고정폭 글꼴 없이 짧은 줄글로 씁니다.
+Latex Suite의 기능 중 가져오지 않은 것: `/` 자동 분수(분수는 `frac`, `div`로 입력), 수식 박스와 선택 명령, conceal, 수식 미리보기 popup, Vim, IME 전용 모드, debug, 중국어 UI. Excalidraw 지원은 이후에 구현합니다.
 
-Latex Suite에서 가져오지 않는 것: `/` 자동 분수(분수는 `frac`, `div`로 입력), 수식 박스와 선택 명령, conceal, 수식 미리보기 popup, Vim, IME 전용 모드, debug, 중국어 UI.
+## 2. 수식에서 치기
 
-## 2. Snippet
+### 2.1 이름과 약어
 
-snippet은 `snippets.js` 파일 하나로 관리합니다(7장). 주변 상황을 봐야 하는 일은 플러그인이 맡고, 파일에는 이름과 결과만 적습니다.
+`snippets.js`에 있는 이름을 치면 명령어가 됩니다. 인라인 수식과 별행 수식에서 똑같이 동작합니다.
 
-### 2.1 이름 읽기
+| 치는 것 | 결과 | 설명 |
+|---|---|---|
+| `alpha` | `\alpha‸` | 이름 |
+| `eps` | `\epsilon‸` | 약어 |
+| `RR` | `\mathbb{R}‸` |  |
+| `a->b` | `a\rightarrow b‸` |  |
+| `a,...,b` | `a,\dots,b‸` |  |
+| `x\|y` | `x\mid y‸` |  |
+| `xalpha` | `x\alpha‸` | 글자에 붙여 쳐도 됩니다. |
+| `alphax` | `\alpha x‸` | 명령어 뒤의 글자는 한 칸 띄웁니다(2.6). |
+| `2pi` | `2\pi‸` |  |
+| `xleqy` | `x\leq y‸` |  |
+| `xinnRR` | `x\in\mathbb{R}‸` | `inn`은 `\in`입니다([editing-rules.md](editing-rules.md) 2.5). |
 
-- 수식에서는 이어서 친 글자를 가장 적은 조각으로 끊어 읽습니다([editing-rules.md](editing-rules.md) 2.2). 글자를 칠 때마다 처음부터 다시 읽으므로, 이미 바뀐 결과도 다음 글자에 따라 다시 바뀝니다.
-- 이어서 치는 동안 Backspace를 누르면 마지막에 친 글자 하나를 되돌립니다. 예: `\alpha` → `alph`. 커서를 옮긴 뒤에는 화면의 글자 하나를 지웁니다.
-- 바뀐 직후에 Ctrl+Z를 누르면 마지막 변환 하나를 친 글자로 되돌리고, 그 글자는 이어서 쳐도 다시 바꾸지 않습니다. 예: `\alpha+\pi` → `\alpha+pi`, `\xi` → `xi`, 이어서 `j` → `xij`. 한 번 더 누르면 보통의 실행 취소입니다.
-- 틀도 같습니다. `\frac{‸}{}`가 나온 직후에 Backspace는 `fra`로, Ctrl+Z는 `frac`으로 되돌립니다.
-- 본문에서는 끊어 읽지 않습니다. 커서 앞의 글자와 맞는 이름 중 가장 긴 것이 동작합니다. 예: `mmk`는 `mk`가 아니라 `mmk`
-- 기능은 snippet의 이름이 아니라 문서에 들어간 결과를 보고 동작합니다. 예: brace 크기 선택(3.2)은 `U`라는 이름이 아니라 `\underbrace`가 씌워진 것을 봅니다. snippet의 이름을 바꿔도 기능이 깨지지 않습니다.
+이어서 친 글자는 **가장 적은 수의 조각**으로 끊어 읽습니다([editing-rules.md](editing-rules.md) 2.2). 글자를 칠 때마다 처음부터 다시 읽으므로, 도중에 나온 결과는 다음 글자에 따라 바뀝니다.
 
-### 2.2 칸 이동
+| 치는 것 | 결과 | 설명 |
+|---|---|---|
+| `exi` | `e\xi‸` | 도중의 모습 |
+| `exis` | `e\xi s‸` |  |
+| `exists` | `\exists‸` | 다 치면 한 조각 |
+| `cdotsum` | `\cdot\sum‸` | `\cdots`, `u`, `m`이 아니라 두 조각 |
+| `xinv` | `x^{-1}‸` | `\xi`, `n`, `v`가 아니라 두 조각 |
+| `colon` | `:‸` |  |
+| `coloneqq` | `\coloneqq‸` | `colon`에 이어서 치면 다른 이름 |
 
-틀의 칸은 Tab으로 옮겨 다닙니다. 칸 안에서 다른 틀을 쓴 뒤 Tab을 누르면, 바깥 틀의 다음 칸으로 넘어가기 전에 지금 칸의 끝에서 한 번 멈춥니다.
+- 공백을 치면 이어 읽기가 끝납니다. 예: `sin` Space `n` → `\sin n`
+- 커서를 옮기거나 다른 곳을 고쳐도 끝납니다. 돌아와서 다시 치면, 커서 바로 앞에 있는 글자부터 다시 읽습니다. 이미 있던 글자는 새로 친 글자와 합쳐 이름이 될 때만 바꿉니다.
 
-분자 안에서 `bfx`를 치고 Tab을 누를 때:
+| 처음 | 누르는 키 | 결과 | 설명 |
+|---|---|---|---|
+| `alph‸` | `a` | `\alpha‸` | 합쳐서 이름이 됩니다. |
+| `xi‸` | `nn` | `x\in‸` |  |
+| `xi‸` | `j` | `xij‸` | `xi`는 그대로 둡니다. |
+| `\xi‸` | `i` | `\xi i‸` | 이미 명령어인 것은 다시 읽지 않습니다. |
 
-- Latex Suite: `\frac{\mathbf{x}}{‸}`
-- 이 플러그인: `\frac{\mathbf{x}‸}{}`
+바꾸지 않는 것:
 
-그 밖의 동작:
+- **`\`를 직접 쳐서 쓴 명령어.** `\left`, `\right`, `\middle`, `\big` 계열은 바로 뒤의 괄호까지 명령어로 봅니다. 예: `\left|x\right|`를 그대로 치면 `|`가 `\mid`가 되지 않습니다.
+- **글자를 적는 자리.** 아래 명령어의 중괄호 안에서는 이름이 친 대로 남습니다.
+  - 글: `\text`, `\textrm`, `\textup`, `\textit`, `\textbf`, `\textsf`, `\texttt`, `\textnormal`, `\mbox`, `\hbox`, `\fbox`
+  - 이름: `\tag`, `\label`, `\ref`, `\eqref`, `\operatorname`, `\color`, `\unicode`, `\require`, `\begin`, `\end`
+  - 첫 칸만 이름인 것: `\textcolor`, `\class`, `\cssId`, `\style`, `\href`의 첫 칸. `\colorbox`는 색과 글, `\fcolorbox`는 색 둘과 글입니다.
+  - `array`의 열 지정(`{cc}`)과 `alignat`의 개수
+- **`env` 묶음의 이름**(`ali`, `teq`, `where` 등)은 인라인 수식에서 동작하지 않습니다. 행렬(`mat` 등)만 인라인에서도 동작합니다.
 
-- Shift+Tab은 앞 칸으로 돌아가 그 내용을 선택합니다.
-- 마지막 칸에서 Tab을 누르면 틀 밖으로 나갑니다. 예: `\frac{a}{b‸}` → `\frac{a}{b}‸`
-- 기본값이 있는 칸은 그 값이 선택된 채로 열립니다. 바로 치면 바뀌고, Tab을 누르면 그대로 둡니다. 예: `\int f\,d«x»`에서 `t` → `\int f\,dt`
-- 번호가 같은 칸은 함께 채웁니다. 예: `gradJ` → Tab → `theta` → `\nabla_{\theta‸}J(\theta‸)`
+| 처음 | 누르는 키 | 결과 |
+|---|---|---|
+| `\text{‸}` | `alpha` | `\text{alpha‸}` |
+| `\tag{‸}` | `alpha` | `\tag{alpha‸}` |
+| `\textcolor{red}{‸}` | `alpha` | `\textcolor{red}{\alpha‸}` |
+
+- 한글처럼 조합해서 입력하는 글자를 치는 동안에는 동작하지 않습니다.
+- 커서가 여러 개면 커서마다 따로 읽습니다.
+
+### 2.2 되돌리기
+
+| 치는 것 | 결과 | 설명 |
+|---|---|---|
+| `alpha` Backspace | `alph‸` | Backspace는 마지막에 친 글자 하나를 되돌립니다. |
+| `frac` Backspace | `fra‸` |  |
+| `alpha+pi` Ctrl+Z | `\alpha+pi‸` | Ctrl+Z는 마지막 변환 하나를 친 글자로 되돌립니다. |
+| `xi` Ctrl+Z `j` | `xij‸` | 되돌린 글자는 이어서 쳐도 다시 바꾸지 않습니다. |
+| `frac` Ctrl+Z | `frac‸` |  |
+| `setminus` Ctrl+Z | `setminus‸` |  |
+| `alpha+pi` Ctrl+Z Ctrl+Z | `‸` | 한 번 더 누르면 이어서 친 글자가 모두 지워집니다. |
+
+- Backspace가 친 글자를 되돌리는 것은 이어서 치는 동안뿐입니다. 커서를 옮긴 뒤에는 화면의 글자 하나를 지웁니다. 예: `\alpha‸`에서 Backspace → `\alph‸`
+- 도중의 모습(`e\xi st`)은 실행 취소 기록에 남지 않습니다.
+
+### 2.3 첨자
+
+첨자는 앞에 있는 **기호 하나**에 붙고, 항상 중괄호로 씁니다([editing-rules.md](editing-rules.md) 2.4).
+
+| 치는 것 | 결과 | 설명 |
+|---|---|---|
+| `x_` | `x_{‸}` | `,,`도 같습니다. |
+| `x^` | `x^{‸}` | `--`도 같습니다. |
+| `xii` | `x_{i}‸` | 두 번 치는 첨자: `gg`, `ii`, `jj`, `kk`, `nn`, `tt` |
+| `xtt` | `x_{t}‸` |  |
+| `x1` | `x_{1}‸` | 기호 뒤의 숫자 한 자리 |
+| `alpha1` | `\alpha_{1}‸` |  |
+| `ax1` | `ax_{1}‸` |  |
+| `x12` | `x_{1}2‸` | 둘째 숫자는 첨자가 아닙니다. |
+| `x_12` | `x_{12‸}` | 두 자리 첨자는 `_`로 엽니다. |
+| `xstar` | `x^{*}‸` | `**`도 같습니다. |
+| `Atop` | `A^{\top}‸` | `trans`도 같습니다. |
+| `Ainv` | `A^{-1}‸` |  |
+
+붙는 곳:
+
+| 치는 것 | 결과 | 설명 |
+|---|---|---|
+| `hatxii` | `\hat{x}_{i}‸` | 글꼴이나 악센트를 씌운 글자도 기호 하나입니다. |
+| `bfx1` | `\mathbf{x}_{1}‸` |  |
+| `x'ii` | `x'_{i}‸` | 프라임도 같은 기호에 속합니다. |
+| `(AB)top` | `(AB)^{\top}‸` | 첨자 약어는 괄호, 함수, 큰 연산자에도 붙습니다. |
+| `logii` | `\log_{i}‸` |  |
+| `sumii` | `\sum_{i}‸` |  |
+| `(x)1` | `(x)1‸` | 숫자는 글자 뒤에서만 첨자가 됩니다. |
+| `log2` | `\log2‸` |  |
+| `=ii` | `=ii‸` | 붙을 기호가 없으면 친 대로 둡니다. |
+
+첨자가 이미 있을 때:
+
+| 치는 것 | 결과 | 설명 |
+|---|---|---|
+| `xiitt` | `x_{it}‸` | 있는 첨자에 합칩니다. |
+| `wstartop` | `w^{*\top}‸` |  |
+| `x1_` | `x_{1‸}` | 있는 첨자 안으로 들어갑니다. |
+| `xii1` | `x_{i}1‸` | 숫자는 합치지 않습니다. |
+| `x_ii` | `x_{ii‸}` | 막 연 첨자 안에서는 내용만 넣습니다. |
+| `A^top` | `A^{\top‸}` |  |
+| `x_yii` | `x_{y_{i}‸}` |  |
+| `x'iitop` | `x'^{\top}_{i}‸` | 위 첨자는 프라임 바로 뒤에 둡니다. |
+
+이미 있던 기호에도 똑같이 붙습니다.
+
+| 처음 | 누르는 키 | 결과 |
+|---|---|---|
+| `x_{i}‸` | `tt` | `x_{it}‸` |
+| `\mathbb{R}‸` | `^n` | `\mathbb{R}^{n‸}` |
+
+### 2.4 글꼴과 악센트
+
+글꼴(`bf`, `rm`, `cal`, `bb`)과 악센트(`hat`, `bar`, `tilde`, `vec`)는 뒤에 오는 기호 하나에 씌웁니다. 이름을 치면 바로 중괄호가 열리고, 기호 하나를 치면 커서가 중괄호 밖으로 나옵니다.
+
+| 치는 것 | 결과 | 설명 |
+|---|---|---|
+| `hat` | `\hat{‸}` |  |
+| `hatx` | `\hat{x}‸` |  |
+| `bfx` | `\mathbf{x}‸` |  |
+| `bfalpha` | `\boldsymbol{\alpha}‸` | 그리스 문자와 기호는 `\boldsymbol`입니다([editing-rules.md](editing-rules.md) 3.2). |
+| `bf1` | `\mathbf{1}‸` |  |
+| `rmP` | `\mathrm{P}‸` |  |
+| `calL` | `\mathcal{L}‸` |  |
+| `bbR` | `\mathbb{R}‸` |  |
+| `hatalpha` | `\hat{\alpha}‸` |  |
+| `hatbf` | `\hat{\mathbf{‸}}` | 겹쳐 쓸 수 있습니다. |
+| `hatbfx` | `\hat{\mathbf{x}}‸` |  |
+| `hatx_i` | `\hat{x}_{i‸}` |  |
+| `hat{` | `\hat{‸}` | 여러 기호에 씌울 때는 `{`를 칩니다. |
+| `hat(` | `\hat{(‸)}` | 기호가 아닌 것은 중괄호 안에 들어갑니다. |
+| `hat` Tab | `\hat{}‸` | Tab으로 빈 중괄호에서 나옵니다. |
+| `hatgrad` | `\hat{\nabla}_{}‸()` | 틀의 첫 기호에 씌웁니다. |
+
+`dd`는 미분 기호입니다. 뒤에 기호가 올 때만 동작합니다.
+
+| 치는 것 | 결과 | 설명 |
+|---|---|---|
+| `fddx` | `f\,dx‸` |  |
+| `xdd` | `xdd‸` | 기호가 올 때까지는 친 대로 둡니다. |
+| `x_odd` | `x_{odd‸}` | `odd`의 `dd`는 바뀌지 않습니다. |
+
+### 2.5 틀과 칸
+
+채울 칸이 있는 것은 틀로 나옵니다. 커서는 첫 칸에 들어가고, Tab으로 다음 칸으로 갑니다.
+
+| 치는 것 | 결과 | 설명 |
+|---|---|---|
+| `frac` | `\frac{‸}{}` | `div`도 같습니다. |
+| `fraca` Tab `b` | `\frac{a}{b‸}` |  |
+| `fraca` Tab `b` Tab | `\frac{a}{b}‸` | 마지막 칸에서 Tab을 누르면 틀 밖으로 나갑니다. |
+| `fraca` Tab `b` Shift+Tab | `\frac{«a»}{b}` | Shift+Tab은 앞 칸으로 돌아가 그 내용을 선택합니다. |
+| `fracxii` | `\frac{x_{i}‸}{}` | 첫 칸 안에서도 이름을 계속 읽습니다. |
+| `fracsqrtx` Tab | `\frac{\sqrt{x}‸}{}` | 칸 안에서 다른 틀을 썼으면, 그 칸의 끝에서 한 번 멈춥니다. |
+| `fracsqrtx` Tab Tab | `\frac{\sqrt{x}}{‸}` |  |
+| `fracbfx` Tab | `\frac{\mathbf{x}}{‸}` | 글꼴은 스스로 닫히므로 멈추지 않습니다. |
+
 - 아직 가지 않은 칸은 옅게 표시합니다.
 - 커서가 틀 밖으로 나가면 그 틀의 칸은 잊습니다.
+- 실행 취소로 틀이 돌아오면 칸도 함께 돌아옵니다.
 
-### 2.3 본문
+기본값이 있는 칸은 그 값이 선택된 채로 열립니다. 바로 치면 바뀌고, Tab을 누르면 그대로 둡니다.
 
-- `Eq. `를 괄호 안에서 쓰면 마지막 Tab이 닫는 괄호 뒤로 갑니다. 예: `(Eq. ` → `($\ref{eq:‸}$)` → Tab → `($\ref{eq:1}$)‸`
-- `dm`과 `LINE`은 단어의 일부일 때 동작하지 않습니다(7.2의 `WORD`).
-- 기호로 된 이름은 같은 기호가 앞에 이어져 있으면 동작하지 않습니다. `-->`와 `##### `는 그대로 둡니다.
-- 여러 줄로 된 틀은 지금 줄의 callout 표시와 목록의 들여쓰기를 이어받습니다. 예: `> dm`의 세 줄은 모두 `> `로 시작하고, `- dm`의 둘째 줄부터는 두 칸 들여 씁니다.
-- 코드 블록과 인라인 코드 안에서는 동작하지 않습니다.
-- `color-이름`은 색 팔레트(6.3)가 맡습니다.
+| 치는 것 | 결과 |
+|---|---|
+| `dint` | `\int_{‸}^{}\,dx` |
+| `dint0` Tab `1` Tab `f` Tab | `\int_{0}^{1}f\,d«x»` |
+| `dint0` Tab `1` Tab `f` Tab `t` | `\int_{0}^{1}f\,dt‸` |
+| `dint0` Tab `1` Tab `f` Tab Tab | `\int_{0}^{1}f\,dx‸` |
+| `color` | `\textcolor{«gray»}{}` |
+| `colorred` Tab `alpha` | `\textcolor{red}{\alpha‸}` |
 
-### 2.4 공백
+번호가 같은 칸은 커서가 여러 개 생겨 함께 채워집니다.
 
-공백은 snippet이 아니라 플러그인이 맡습니다. 넣는 곳, 지키는 곳, 판단 기준은 [editing-rules.md](editing-rules.md) 4장에 있습니다.
+| 치는 것 | 결과 |
+|---|---|
+| `grad` | `\nabla_{}‸()` |
+| `gradJ` Tab `theta` | `\nabla_{\theta‸}J(\theta‸)` |
+| `gradJ` Tab `theta` Tab | `\nabla_{\theta}J(\theta)‸` |
+| `env` | `\begin{‸}`<br>*(빈 줄)*<br>`\end{‸}` |
+| `envalign` Tab `x` | `\begin{align}`<br>`x‸`<br>`\end{align}` |
 
-### 2.5 선택하고 감싸기
+틀은 이름이 완성되는 즉시 나옵니다. 이어서 친 글자가 더 긴 이름이 되면 틀은 물러납니다.
 
-글을 선택하고 `visual`의 키를 누르면 감쌉니다.
+| 치는 것 | 결과 |
+|---|---|
+| `set` | `\{‸\}` |
+| `setminus` | `\setminus‸` |
+| `var` | `\operatorname{Var}[‸]` |
+| `varphi` | `\varphi‸` |
 
-| 어디서 | 키 | 결과 |
+다음 이름은 바로 뒤에서 **Tab을 누르면** 자주 쓰는 틀로 펼쳐집니다(`snippets.js`의 `expand`).
+
+| 치는 것 | 결과 | 설명 |
 |---|---|---|
-| 수식 | `U` | `\underbrace{a+b}_{‸}` |
-| | `O` | `\overbrace{a+b}^{‸}` |
-| | `C` | `\cancel{a+b}‸` |
-| | `X` | `\xcancel{a+b}‸` |
-| 본문 | `C` | `<span style="color: «orange»;">글자</span>` |
-| | `>` | 선택한 줄마다 앞에 `> ` |
+| `sum` Tab | `\sum_{«i»=1}^{N}` |  |
+| `prod` Tab | `\prod_{«i»=1}^{N}` |  |
+| `cap` Tab | `\bigcap_{«i»=1}^{N}` |  |
+| `cup` Tab | `\bigcup_{«i»=1}^{N}` |  |
+| `int` Tab | `\int‸\,dx` |  |
+| `iint` Tab | `\iint‸\,dx\,dy` |  |
+| `iiint` Tab | `\iiint‸\,dx\,dy\,dz` |  |
+| `lim` Tab | `\lim_{«n»\to\infty}` |  |
+| `exp` Tab | `\mathbb{E}_{‸}[]` |  |
+| `sum` Tab `j` Tab `1` Tab `K` Tab `x` | `\sum_{j=1}^{K}x‸` |  |
+| `int` Tab `f` Tab `t` | `\int f\,dt‸` |  |
+| `int` Tab Tab | `\int\,d«x»` | 이미 펼친 틀에서는 다음 칸으로 갑니다. |
+| `sum` Tab Ctrl+Z | `\sum‸` | 직후의 Ctrl+Z는 틀만 되돌립니다. |
 
-- 수식의 키는 선택한 부분이 한 수식 안에 있을 때, 본문의 키는 양 끝이 모두 본문일 때 동작합니다.
-- `>`는 줄의 일부만 선택해도 줄 전체에 적용합니다.
-- Tab으로 간 칸처럼 플러그인이 선택해 둔 것은 감싸지 않고 바꿔 씁니다. 예: `\int f\,d«x»`에서 `X` → `\int f\,dX`
-- 직후에 Ctrl+Z를 누르면 선택한 상태로 돌아갑니다.
+그 밖의 틀입니다. 전체 목록은 `snippets.js`의 `math.templates`에 있습니다.
+
+| 치는 것 | 결과 |
+|---|---|
+| `dfrac` | `\dfrac{‸}{}` |
+| `prac` | `\frac{\partial‸}{\partial}` |
+| `dprac` | `\dfrac{\partial‸}{\partial}` |
+| `sqrt` | `\sqrt{‸}` |
+| `fint` | `\int_{-\infty}^{\infty}‸\,dx` |
+| `max` | `\max_{‸}` |
+| `argmax` | `\operatorname*{argmax}_{‸}` |
+| `amin` | `\operatorname*{argmin}_{‸}` |
+| `PP` | `\mathrm{P}[‸]` |
+| `EE` | `\mathbb{E}[‸]` |
+| `cov` | `\operatorname{Cov}[‸]` |
+| `kld` | `D_{\mathrm{KL}}\left[‸\;\middle\\|\;\right]` |
+| `indic` | `\boldsymbol{1}[‸]` |
+| `trace` | `\operatorname{tr}(‸)` |
+| `pdot` | `\langle‸\rangle` |
+| `abs` | `\lvert‸\rvert` |
+| `norm` | `\lVert‸\rVert` |
+| `plug` | `\left.‸\right\|_{=}` |
+| `over` | `\overset{}{‸}` |
+| `over=` Tab `(a)` Tab | `\overset{(a)}{=}‸` |
+| `stack` | `\substack{‸\\}` |
+| `X->` | `\xrightarrow[]{‸}` |
+| `X->f` Tab | `\xrightarrow[‸]{f}` |
+| `text` | `\text{‸}` |
+| `small` | `{\small{‸}}` |
+
+- `argmax`, `argmin`은 인라인 수식에서 별표 없이 `\operatorname{argmax}_{‸}`가 됩니다([editing-rules.md](editing-rules.md) 3.4).
+- `text`는 `"`로도 엽니다.
+
+### 2.6 공백
+
+`x\alpha`처럼 붙여 쓰고, 정해진 다섯 곳에만 공백을 넣습니다([editing-rules.md](editing-rules.md) 4장). 직접 친 `&`, `\\`, `\qquad`에도 똑같이 넣습니다.
+
+| 치는 것 | 결과 | 설명 |
+|---|---|---|
+| `alphax` | `\alpha x‸` | 명령어와 글자 사이 |
+| `a,` Space Space `b` | `a,\ b‸` | 쉼표 뒤에 공백 두 칸을 치면 `\ ` |
+| `mata` Tab `b` | `\begin{bmatrix}`<br>`a & b‸`<br>`\end{bmatrix}` | 행렬의 `&` 뒤 |
+| `mat1` Tab `-1` | `\begin{bmatrix}`<br>`1 & -1‸`<br>`\end{bmatrix}` | 행렬에서는 연산자 뒤에 넣지 않습니다. |
+| `alix&=y` | `\begin{align*}`<br>`x &= y‸`<br>`\end{align*}` | 그 밖의 환경에서는 `&`와 연산자 뒤, 그리고 `&` 앞 |
+| `alixteqy` | `\begin{align*}`<br>`x &= y‸`<br>`\end{align*}` | `teq`는 `&=`입니다. |
+| `alix\\` | `\begin{align*}`<br>`x \\‸`<br>`\end{align*}` | 식 뒤의 `\\` 앞 |
+| `xtag` | `x \tag{‸}` | 식 뒤의 `\tag` 앞 |
+| `tag` | `\tag{‸}` | 앞에 식이 없으면 넣지 않습니다. |
+| `alix=y` | `\begin{align*}`<br>`x=y‸`<br>`\end{align*}` | `&`가 없는 `=`에는 넣지 않습니다. |
+
+필요 없는 공백은 명령어가 들어갈 때 한 칸 지우고, 직접 더 띄운 공백과 필요한 공백은 지킵니다.
+
+| 치는 것 | 결과 | 설명 |
+|---|---|---|
+| `x` Space `alpha` | `x\alpha‸` | 친 공백 한 칸을 지웁니다. |
+| `x` Space Space `alpha` | `x \alpha‸` | 두 칸을 쳤으면 한 칸이 남습니다. |
+| `x` Space `+` Space `y` | `x + y‸` | 명령어가 들어가지 않으면 그대로입니다. |
+| `alix&=alpha` | `\begin{align*}`<br>`x &= \alpha‸`<br>`\end{align*}` | 넣은 공백은 지우지 않습니다. |
+
+- callout의 `> ` 뒤에 있는 공백과 줄 맨 앞의 들여쓰기도 지우지 않습니다.
 
 ## 3. 괄호
 
-### 3.1 자동 확대와 `\mid`
+### 3.1 짝
 
-키가 큰 명령어를 괄호 안에 치면, 그 괄호를 `\left...\right`로 키우고 그 괄호의 `\mid`도 함께 키웁니다. 키가 큰 명령어는 `\sum`, `\int`, `\frac`, `\prod`, `\bigcup`, `\bigcap`과 이름이 이것으로 끝나는 것(`\dfrac`, `\iint` 등)입니다.
+| 치는 것 | 결과 | 설명 |
+|---|---|---|
+| `(` | `(‸)` | `[`, `{`도 같습니다. |
+| `f(x)` | `f(x)‸` | 닫는 괄호를 치면 새로 넣지 않고 그 뒤로 넘어갑니다. |
+| `set` | `\{‸\}` |  |
+| `f'` | `f'‸` | `'`는 프라임이므로 하나만 들어갑니다. |
 
-- `(frac` → `\left(\frac{‸}{}\right)`
+| 처음 | 누르는 키 | 결과 | 설명 |
+|---|---|---|---|
+| `\left(x‸\right)` | `)` | `\left(x\right)‸` | 크기가 붙은 괄호도 넘어갑니다. |
+| `\{x‸\}` | `}` | `\{x\}‸` |  |
+| `x‸)` | `)` | `x)‸)` | 짝이 되는 여는 괄호가 없으면 친 대로 들어갑니다. |
+| `«x+y»` | `(` | `(«x+y»)` | 선택하고 여는 괄호를 치면 Obsidian이 감쌉니다. |
 
-- `p(x\mid\frac{a}{b})` → `p\left(x\;\middle|\;\frac{a}{b}\right)`. `\middle|`은 양옆 간격이 없으므로 `\;`를 넣어 `\mid`와 간격을 맞춥니다.
-- 이미 `\left...\right`인 괄호에서는 `\mid`만 바꿉니다. 키가 큰 명령어가 먼저 있고 `\mid`를 나중에 쳐도 같습니다. 키가 큰 명령어가 없으면 `\mid`를 그대로 둡니다.
+### 3.2 자동 확대와 `\mid`
+
+키가 큰 명령어를 괄호 안에 치면, 그 괄호를 `\left...\right`로 키웁니다. 키가 큰 명령어는 `\sum`, `\int`, `\frac`, `\prod`, `\bigcup`, `\bigcap`과, 이름이 이것으로 끝나는 명령어(`\dfrac`, `\iint` 등)입니다.
+
+| 치는 것 | 결과 | 설명 |
+|---|---|---|
+| `(frac` | `\left(\frac{‸}{}\right)` |  |
+| `(fraca` Tab `b` | `\left(\frac{a}{b‸}\right)` |  |
+| `[int` | `\left[\int‸\right]` |  |
+| `(dfrac` | `\left(\dfrac{‸}{}\right)` |  |
+| `setfraca` | `\left\{\frac{a‸}{}\right\}` |  |
+| `absfrac` | `\left\lvert\frac{‸}{}\right\rvert` |  |
+| `pdotsum` | `\left\langle\sum‸\right\rangle` |  |
+| `p(x\|fraca` Tab `b` | `p\left(x\;\middle\|\;\frac{a}{b‸}\right)` | 그 괄호의 `\mid`도 함께 키웁니다. |
+| `(frac` Backspace | `(fra‸)` | 명령어가 되돌아가면 괄호도 되돌아갑니다. |
+| `(frac` Ctrl+Z | `(frac‸)` |  |
+
+- 커지는 괄호는 `()`, `[]`, `\{\}`, `\langle\rangle`, `\lvert\rvert`, `\lVert\rVert`, `\lfloor\rfloor`, `\lceil\rceil`입니다.
+- `\middle|`은 양옆 간격이 없으므로 `\;`를 넣어 `\mid`와 간격을 맞춥니다.
 - 지금 치고 있는 명령어를 둘러싼 괄호만 바꿉니다. 직접 `(...)`로 되돌려 둔 다른 괄호는 건드리지 않습니다.
-- Backspace나 Ctrl+Z로 명령어가 되돌아가면 괄호와 `\mid`도 함께 되돌아갑니다.
-- `\big`처럼 크기를 정한 괄호, 여는 괄호와 닫는 괄호 사이에 `&`나 `\\`가 있는 괄호(`\left...\right`로 쓰면 오류), `\sqrt[3]{x}`의 `[]`는 바꾸지 않습니다.
+
+| 처음 | 누르는 키 | 결과 | 설명 |
+|---|---|---|---|
+| `\left(\frac{a}{b}‸\right)` | `\|c` | `\left(\frac{a}{b}\;\middle\|\;c‸\right)` | 이미 `\left...\right`이면 `\mid`만 바꿉니다. |
+| `(x‸)` | `\|y` | `(x\mid y‸)` | 키가 큰 명령어가 없으면 `\mid`를 그대로 둡니다. |
+| `\big(‸\big)` | `frac` | `\big(\frac{‸}{}\big)` | 크기를 정한 괄호는 바꾸지 않습니다. |
+| `\sqrt[‸]{x}` | `frac` | `\sqrt[\frac{‸}{}]{x}` | 옵션의 `[]`는 바꾸지 않습니다. |
+| `\begin{bmatrix}`<br>`(a & ‸)`<br>`\end{bmatrix}` | `frac` | `\begin{bmatrix}`<br>`(a & \frac{‸}{})`<br>`\end{bmatrix}` | 사이에 `&`나 `\\`가 있으면 바꾸지 않습니다. `\left...\right`로 쓰면 오류이기 때문입니다. |
+
 - 안쪽 괄호, `{}` 그룹, 환경, 첨자에 속한 `\mid`는 바꾸지 않습니다.
+- 처음부터 `\left...\right`로 쓰려면 `lr(`, `lr[`, `lr{`, `lr<`, `lrabs`, `lrnorm`을 칩니다.
 
-### 3.2 brace가 있는 괄호의 크기
+| 치는 것 | 결과 |
+|---|---|
+| `lr(` | `\left(‸\right)` |
+| `lr[` | `\left[‸\right]` |
+| `lr{` | `\left\{‸\right\}` |
+| `lr<` | `\left\langle‸\right\rangle` |
+| `lrabs` | `\left\lvert‸\right\rvert` |
+| `lrnorm` | `\left\lVert‸\right\rVert` |
 
-`\left...\right` 안의 내용에 `\underbrace`나 `\overbrace`를 씌우면, 괄호를 알맞은 고정 크기로 바꿉니다. `\left`는 brace와 그 설명까지 덮으려 해서 지나치게 커지기 때문입니다.
+### 3.3 brace가 있는 괄호의 크기
 
-- 예: `\left(\underbrace{\int ...}_{1}\right)` → `\bigg(\underbrace{\int ...}_{1}\bigg)`
-- 크기는 **brace가 없었다면 `\left`가 골랐을 크기**입니다. `\int`에 brace를 씌우면 `\bigg(...\bigg)`, `x+y`에 씌우면 보통 괄호 `(...)`입니다.
-- 내용에 **brace를 씌우는 순간** 바꿉니다. 크기는 brace의 설명과 무관하므로, 설명을 나중에 써도 결과가 같습니다.
-- 안에 있는 `\;\middle|\;`도 같은 크기로 바꿉니다. `\bigg` 괄호에서는 `\biggm|`, 보통 괄호에서는 `\mid`입니다. `\middle`은 `\left...\right` 밖에서는 오류이고, 이 둘은 간격이 자동으로 들어가므로 `\;`가 필요 없습니다.
-- 괄호까지 통째로 감싼 `\underbrace{\left(...\right)}_{1}`은 바꾸지 않습니다. `\left`가 본체만 감싸므로 크기가 알맞습니다.
-- brace가 없으면 `\left...\right`를 그대로 둡니다. 위아래 범위가 있는 `\sum`도 바꾸지 않습니다.
-- 크기 값은 고정해 두지 않고 Obsidian의 MathJax로 재서 고릅니다. 버전에 따라 크기가 다릅니다. `\left`의 크기가 `\big` 계열의 사이에 있으면 작은 쪽을 고릅니다.
-- 괄호가 여러 겹이면 brace를 둘러싼 `\left...\right`를 모두 바꿉니다.
+`\left...\right` 안의 내용을 선택하고 `U`나 `O`로 brace를 씌우면(7장), 괄호를 알맞은 고정 크기로 바꿉니다. `\left`는 brace와 그 설명까지 덮으려 해서 지나치게 커지기 때문입니다.
 
-### 3.3 괄호 짝
+| 처음 | 누르는 키 | 결과 | 설명 |
+|---|---|---|---|
+| `\left(«\int x»\right)` | `U` | `\bigg(\underbrace{\int x}_{‸}\bigg)` | brace가 없었다면 `\left`가 골랐을 크기입니다. |
+| `\left(«\frac{a}{b}»\right)` | `O` | `\Big(\overbrace{\frac{a}{b}}^{‸}\Big)` |  |
+| `\left(«\sum_{i=1}^{N}x_{i}»\right)` | `U` | `\Bigg(\underbrace{\sum_{i=1}^{N}x_{i}}_{‸}\Bigg)` |  |
+| `\left(«x+y»\right)` | `U` | `(\underbrace{x+y}_{‸})` | 보통 크기이면 보통 괄호가 됩니다. |
+| `\left(a\;\middle\|\;«\int b»\right)` | `U` | `\bigg(a\biggm\|\underbrace{\int b}_{‸}\bigg)` | 안의 `\;\middle\|\;`도 같은 크기로 바꿉니다. |
+| `\left[\left(«\int x»\right)\right]` | `U` | `\bigg[\bigg(\underbrace{\int x}_{‸}\bigg)\bigg]` | 여러 겹이면 모두 바꿉니다. |
+| `«\left(\int x\right)»` | `U` | `\underbrace{\left(\int x\right)}_{‸}` | 괄호까지 통째로 감싸면 바꾸지 않습니다. |
 
-- 수식에서 `(`, `[`, `{`를 치면 닫는 괄호까지 넣습니다.
-- 바로 뒤에 짝이 되는 닫는 괄호가 있을 때 닫는 괄호를 치면, 새로 넣지 않고 그 뒤로 넘어갑니다. 예: `f(x)`를 그대로 치면 `f(x)‸`. 닫는 괄호가 `\right)`이거나 `\}`여도 같습니다.
-- 앞에 짝이 되는 여는 괄호가 없으면 친 대로 들어갑니다.
-- 수식에서 `'`는 프라임이므로, Obsidian의 자동 완성이 켜져 있어도 하나만 들어갑니다.
-- 글을 선택하고 여는 괄호를 치면 Obsidian의 동작(선택한 글을 괄호로 감싸기)에 맡깁니다.
+- 크기는 brace를 씌우는 순간 정합니다. brace의 설명과는 무관합니다.
+- 크기 값은 고정해 두지 않고 Obsidian의 MathJax로 재서 고릅니다. `\left`의 크기가 `\big` 계열의 사이에 있으면 작은 쪽을 고릅니다. 위 표는 MathJax 4.1.3의 결과입니다.
+- `\middle`은 `\left...\right` 밖에서는 오류이므로 `\biggm|`이나 `\mid`로 바꿉니다. 이 둘은 간격이 자동으로 들어가므로 `\;`를 뺍니다.
+- brace가 없으면 `\left...\right`를 그대로 둡니다. 위아래 범위가 있는 `\sum`만으로는 바꾸지 않습니다.
+- MathJax가 크기를 재지 못할 때도 그대로 둡니다.
 
 ### 3.4 색과 강조
 
@@ -129,139 +401,357 @@ snippet은 `snippets.js` 파일 하나로 관리합니다(7장). 주변 상황�
 - 짝이 맞는 괄호는 같은 색으로 칠합니다. 안으로 들어갈수록 파랑, 분홍, 초록 순서로 바뀌고 다시 파랑으로 돌아갑니다.
 - 커서를 둘러싼 가장 안쪽의 괄호 한 쌍에 배경색을 넣습니다.
 - 짝이 없는 괄호는 빨간색입니다. `\left(`만 있고 `\right`가 없을 때도 같습니다. 구간 `[0,1)`은 짝이 없는 것으로 보이지만 오류는 아닙니다.
-- `$`는 초록색입니다. 닫히지 않은 `$$`는 빨간색입니다.
+- 수식을 여닫는 `$`는 초록색입니다. 수식이 닫히지 않았으면 빨간색입니다.
 - `\text{}` 안의 괄호는 글자로 보고 칠하지 않습니다.
 
-## 4. Enter, Shift+Enter, Tab
+## 4. 환경과 키
+
+### 4.1 환경 열기
+
+`\begin`, `\end`와 줄바꿈은 플러그인이 붙입니다. 별행 수식에서만 동작합니다.
+
+| 치는 것 | 결과 | 설명 |
+|---|---|---|
+| `ali` | `\begin{align*}`<br>`‸`<br>`\end{align*}` |  |
+| `gather` | `\begin{gather*}`<br>`‸`<br>`\end{gather*}` |  |
+| `case` | `\begin{cases}`<br>`‸`<br>`\end{cases}` |  |
+| `mat` | `\begin{bmatrix}`<br>`‸`<br>`\end{bmatrix}` | `bmat`도 같습니다. `pmat`, `Bmat`, `vmat`, `Vmat`도 있습니다. |
+| `array` | `\begin{array}{c‸}`<br>*(빈 줄)*<br>`\end{array}` |  |
+| `env` | `\begin{‸}`<br>*(빈 줄)*<br>`\end{‸}` | 이름을 직접 적습니다(2.5). |
+| `dali` | `\begin{align*}`<br>`&‸ \\`<br>`\;&`<br>`\end{align*}` | 줄 맨 앞에 기호를 두는 전개 |
+| `tali` | `\begin{align*}`<br>`&‸, \\`<br>`&\qquad`<br>`\end{align*}` | 다음 줄을 들여 쓰는 전개 |
+| `teq` | `&=‸` |  |
+| `tab` | `&‸` |  |
+| `notag` | `\notag‸` |  |
+
+행렬은 인라인 수식에서도 동작하고, 그때는 한 줄로 넣습니다.
+
+| 치는 것 | 결과 |
+|---|---|
+| `mat` | `\begin{bmatrix}‸\end{bmatrix}` |
+| `bmat1` Tab `2` Shift+Enter `3` | `\begin{bmatrix}1 & 2 \\ 3‸\end{bmatrix}` |
+
+### 4.2 키
 
 | 키 | 동작 |
 |---|---|
 | Enter | 줄바꿈만 합니다. 소스의 가독성을 위한 것이고 수식에는 영향이 없습니다. |
-| Shift+Enter | 환경 안에서 ` \\`를 넣고 줄을 바꿉니다. 환경 밖에서는 Obsidian의 동작 그대로입니다. |
-| Tab | 아래 순서로 할 일을 찾아, 처음 해당하는 것 하나만 합니다. |
+| Shift+Enter | 환경 안에서 `\\`를 넣고 줄을 바꿉니다. 환경 밖에서는 Obsidian의 동작 그대로입니다. |
+| Tab | 아래 순서로 할 일을 찾아, 처음 해당하는 것 하나만 합니다. 해당하는 것이 없으면 Obsidian의 동작 그대로입니다. |
+| Shift+Tab | 앞 칸으로 돌아갑니다. 돌아갈 칸이 없으면 여는 괄호 앞으로 갑니다(4.5). |
 
-Tab의 순서는 Latex Suite와 같습니다.
+Tab의 순서:
 
-1. 바로 앞의 이름을 틀로 펼칩니다(`sum`, `int` 등). 커서가 빈 칸에 있으면 건너뜁니다. 예: 이미 펼친 `\int‸\,dx`
-2. 다음 칸으로 갑니다.
+1. 바로 앞의 이름을 틀로 펼칩니다(`sum`, `int` 등, 2.5). 이미 펼친 `\int‸\,dx`처럼 커서가 빈 칸에 있으면 건너뜁니다.
+2. 다음 칸으로 갑니다. 행렬 안에서는 행렬 밖의 칸으로 건너가지 않습니다.
 3. 행렬 안에서, 커서가 괄호 안에 있으면 그 괄호 밖으로 나갑니다.
 4. 행렬 안에서 ` & `를 넣습니다.
 5. 그 외 환경에서, 뒤에 남은 내용이 없으면 환경 밖으로 나갑니다.
-6. 행렬 밖에서는 tabout을 합니다(4.1).
+6. 닫는 괄호 뒤나 수식 밖으로 나갑니다(4.5).
 
-Enter와 Shift+Enter는 모든 환경에서 똑같이 동작합니다. 환경에 따라 다른 것은 다음뿐입니다.
+환경에 따라 다른 것은 다음뿐입니다. 별표가 붙은 이름(`align*`, `gather*`)도 같습니다.
 
-| | 행렬 (`matrix` 계열, `array`) | 그 외 (`align`, `gather`, `cases`) |
+| | 행렬 (`matrix` 계열, `array`) | 그 외 (`align`, `gather`, `cases` 등) |
 |---|---|---|
 | `&` 넣기 | Tab | `tab`, `teq`. `cases`에서는 `if` 등을 칠 때 들어갑니다(5.2). |
 | 환경에서 나가기 | 방향키나 마우스 | Tab |
 
-- 별표가 붙은 이름(`align*`, `gather*`)도 같습니다.
-- 줄 끝에 이미 `\\`가 있으면 Shift+Enter는 `\\`를 다시 넣지 않고 줄만 바꿉니다.
-- `{}`나 `\left…\right` 안에서 Shift+Enter를 누르면 그 밖으로 나간 다음 `\\`를 넣습니다. 안에 넣으면 수식이 깨지기 때문입니다. 예: `\frac{x‸}{y}`는 `\frac{x}{y} \\`가 됩니다. 짝이 없어도 되는 `()`, `[]`에서는 나가지 않습니다.
-- 행렬에서는 Tab이 ` & `를 넣으므로, 나가는 키를 따로 두지 않습니다.
-- 행렬 안에서는 행렬 밖의 칸으로 건너가지 않습니다. 예: `\frac{}{}`의 분자에 넣은 행렬에서 Tab은 분모로 가지 않고 ` & `를 넣습니다.
-- 인라인 수식의 행렬은 한 줄로 쓰므로, Shift+Enter가 줄바꿈 없이 ` \\ `만 넣습니다.
-- callout이나 목록 안에서는 새 줄이 `> `나 들여쓰기로 시작합니다. 환경을 펼칠 때 생기는 줄도 같습니다.
+### 4.3 Shift+Enter
 
-### 4.1 Tabout, 빈 `$$` 삭제
+모든 환경에서 똑같이 동작합니다. `cases`에서만 쉼표가 함께 들어갑니다(5.1).
 
-| 키 | 커서의 자리 | 동작 | 예 |
+| 치는 것 | 결과 |
+|---|---|
+| `alix=y` Shift+Enter `z` | `\begin{align*}`<br>`x=y \\`<br>`z‸`<br>`\end{align*}` |
+| `bmat1` Tab `2` Shift+Enter `3` Tab `4` | `\begin{bmatrix}`<br>`1 & 2 \\`<br>`3 & 4‸`<br>`\end{bmatrix}` |
+| `casex` Shift+Enter `y` | `\begin{cases}`<br>`x, \\`<br>`y‸`<br>`\end{cases}` |
+
+| 처음 | 누르는 키 | 결과 | 설명 |
 |---|---|---|---|
-| Tab | 뒤에 닫는 괄호가 있음 | 그 괄호 뒤로 갑니다. | `f(x‸)+1` → `f(x)‸+1` |
-| Tab | 인라인 수식의 끝 | `$` 뒤로 갑니다. | `$x‸$` → `$x$‸` |
-| Tab | 별행 수식의 끝 | `$$` 아랫줄로 갑니다. | |
-| Shift+Tab | 돌아갈 칸이 없고, 앞에 여는 괄호가 있음 | 그 괄호 앞으로 갑니다. | `f(x‸)` → `f‸(x)` |
-| Shift+Tab | 수식의 처음 | 여는 `$` 앞으로 갑니다. | `$‸x$` → `‸$x$` |
-| Backspace | 빈 `$‸$` | `$` 두 개를 함께 지웁니다. | |
+| `\begin{align*}`<br>`x \\‸`<br>`\end{align*}` | Shift+Enter | `\begin{align*}`<br>`x \\`<br>`‸`<br>`\end{align*}` | 줄 끝에 이미 `\\`가 있으면 줄만 바꿉니다. |
+| `\begin{align*}`<br>`x‸ \\`<br>`y`<br>`\end{align*}` | Shift+Enter | `\begin{align*}`<br>`x \\`<br>`‸`<br>`y`<br>`\end{align*}` | 커서 뒤에 있어도 같습니다. |
+| `\begin{align*}`<br>`\frac{x‸}{y}`<br>`\end{align*}` | Shift+Enter | `\begin{align*}`<br>`\frac{x}{y} \\`<br>`‸`<br>`\end{align*}` | `{}` 안에서는 그 밖으로 나간 다음 넣습니다. 안에 넣으면 수식이 깨집니다. |
+| `\begin{align*}`<br>`\left(x‸\right)`<br>`\end{align*}` | Shift+Enter | `\begin{align*}`<br>`\left(x\right) \\`<br>`‸`<br>`\end{align*}` | `\left...\right`도 같습니다. |
+| `\begin{align*}`<br>`f(x‸)`<br>`\end{align*}` | Shift+Enter | `\begin{align*}`<br>`f(x \\`<br>`‸)`<br>`\end{align*}` | 짝이 없어도 되는 `()`, `[]`에서는 나가지 않습니다. |
 
-- 커서 뒤에서 처음 나오는 닫는 괄호로 갑니다. 커서 뒤에서 열린 괄호도 셉니다. 예: `a‸+(b)` → `a+(b)‸`
-- `\right)`, `\big)`처럼 크기가 붙은 괄호는 하나로 봅니다. `\begin{…}`, `\end{…}`의 중괄호는 세지 않습니다.
+- 인라인 수식의 행렬에서는 줄바꿈 없이 ` \\ `만 넣습니다(4.1).
+- `\begin{...}`의 이름을 적는 자리에서는 동작하지 않습니다.
+
+### 4.4 Tab
+
+| 치는 것 | 결과 | 설명 |
+|---|---|---|
+| `mat1` Tab `2` | `\begin{bmatrix}`<br>`1 & 2‸`<br>`\end{bmatrix}` | 행렬에서는 ` & ` |
+| `fracmat1` Tab `2` | `\frac{\begin{bmatrix}`<br>`1 & 2‸`<br>`\end{bmatrix}}{}` | 분자에 넣은 행렬에서도 분모로 가지 않습니다. |
+| `alix` Tab | `\begin{align*}`<br>`x`<br>`\end{align*}‸` | 그 외 환경에서는 밖으로 |
+| `alix` Tab Tab | `$$`<br>`\begin{align*}`<br>`x`<br>`\end{align*}`<br>`$$`<br>`‸` | 한 번 더 누르면 수식 아랫줄로(4.5) |
+
+| 처음 | 누르는 키 | 결과 | 설명 |
+|---|---|---|---|
+| `\begin{bmatrix}`<br>`f(x‸)`<br>`\end{bmatrix}` | Tab | `\begin{bmatrix}`<br>`f(x)‸`<br>`\end{bmatrix}` | 행렬에서도 괄호 밖으로 먼저 나갑니다. |
+| `\begin{bmatrix}`<br>`f(x‸)`<br>`\end{bmatrix}` | Tab Tab | `\begin{bmatrix}`<br>`f(x) & ‸`<br>`\end{bmatrix}` |  |
+| `\begin{cases}`<br>`x‸`<br>`\end{cases}` | Tab | `\begin{cases}`<br>`x`<br>`\end{cases}‸` |  |
+
+- 환경 안에서 뒤에 내용이 남아 있으면 나가지 않습니다. 예: `x‸ + y`
+
+### 4.5 수식 밖으로 나가기, 빈 `$$` 지우기
+
+| 처음 | 누르는 키 | 결과 | 설명 |
+|---|---|---|---|
+| `$f(x‸)+1$` | Tab | `$f(x)‸+1$` | 뒤에 있는 닫는 괄호 뒤로 |
+| `$a‸+(b)$` | Tab | `$a+(b)‸$` | 커서 뒤에서 열린 괄호도 셉니다. |
+| `$\left(x‸\right)$` | Tab | `$\left(x\right)‸$` | `\right)`, `\big)`는 하나로 봅니다. |
+| `$x‸$ a` | Tab | `$x$‸ a` | 인라인 수식의 끝에서는 `$` 뒤로 |
+| `$$`<br>`x‸`<br>`$$` | Tab | `$$`<br>`x`<br>`$$`<br>`‸` | 별행 수식의 끝에서는 아랫줄로. 없으면 만듭니다. |
+| `$$`<br>`x‸`<br>`$$`<br>`next` | Tab | `$$`<br>`x`<br>`$$`<br>`‸next` |  |
+| `$f(x‸)$` | Shift+Tab | `$f‸(x)$` | Shift+Tab은 여는 괄호 앞으로 |
+| `$‸x$` | Shift+Tab | `‸$x$` | 수식의 처음에서는 `$` 앞으로 |
+| `$‸$` | Backspace | `‸` | 빈 `$$`에서 Backspace는 둘 다 지웁니다. |
+
+- Tab이 넘어가는 닫는 괄호는 `)`, `]`, `}`, `\}`, `\rbrack`, `\rbrace`, `\rangle`, `\rvert`, `\rVert`, `\rfloor`, `\rceil`, `\urcorner`와, `\right` 뒤의 모든 기호입니다. `\begin{...}`, `\end{...}`의 중괄호는 세지 않습니다.
 - 뒤에 내용이 남았는데 닫는 괄호가 없으면 Tab은 Obsidian의 동작 그대로입니다.
-- 별행 수식에서 나갈 때 아랫줄이 없으면 만들고, 떠나는 줄 끝의 공백은 지웁니다.
-- callout이나 목록 안이면 그 안에 머뭅니다. 아랫줄이 callout이나 목록 밖이면 `> `나 들여쓰기로 시작하는 줄을 새로 넣습니다.
-- Shift+Tab은 돌아갈 칸이 있으면 그 칸부터 갑니다. 방금 친 `(`도 칸을 만들므로, `f(x)`를 막 친 뒤에는 `x`를 선택합니다.
+- 별행 수식에서 나갈 때, 떠나는 줄 끝의 공백은 지웁니다.
+- Shift+Tab은 돌아갈 칸이 있으면 그 칸부터 갑니다(2.5).
+
+### 4.6 callout과 목록 안
+
+새로 생기는 줄은 지금 줄의 callout 표시(`> `)와 목록의 들여쓰기를 이어받습니다. 환경을 펼칠 때, Shift+Enter를 누를 때, 수식 아랫줄로 나갈 때 모두 같습니다.
+
+| 처음 | 누르는 키 | 결과 |
+|---|---|---|
+| `> ‸` | `dm` | `> $$`<br>`> ‸`<br>`> $$` |
+| `> $$`<br>`> ‸`<br>`> $$` | `alix` Shift+Enter `y` | `> $$`<br>`> \begin{align*}`<br>`> x \\`<br>`> y‸`<br>`> \end{align*}`<br>`> $$` |
+| `> $$`<br>`> x‸`<br>`> $$` | Tab | `> $$`<br>`> x`<br>`> $$`<br>`> ‸` |
+| `- ‸` | `dm` | `- $$`<br>`  ‸`<br>`  $$` |
+| `- $$`<br>`  ‸`<br>`  $$` | `alix` Shift+Enter `y` | `- $$`<br>`  \begin{align*}`<br>`  x \\`<br>`  y‸`<br>`  \end{align*}`<br>`  $$` |
+| `- $$`<br>`  x‸`<br>`  $$` | Tab | `- $$`<br>`  x`<br>`  $$`<br>`  ‸` |
+| `> - ‸` | `dmali` | `> - $$`<br>`>   \begin{align*}`<br>`>   ‸`<br>`>   \end{align*}`<br>`>   $$` |
 
 ## 5. LaTeX Convention
 
-LaTeX 관례를 자동으로 지켜 주는 기능을 모은 설정 섹션입니다. 기능마다 켜고 끌 수 있고, 기본값은 켜짐입니다.
+설정의 LaTeX Conventions에서 켜고 끕니다(9장). 기본값은 켜짐입니다.
 
 ### 5.1 `cases`의 쉼표
 
 `cases` 안에서 Shift+Enter로 다음 줄로 넘어갈 때, 쉼표도 함께 넣습니다. 다른 환경에서는 `\\`만 넣습니다.
 
-```latex
-f(x)=\begin{cases}
-x &\text{if }x>0, \\
-0 &\text{otherwise}.
-\end{cases}
-```
+| 치는 것 | 결과 |
+|---|---|
+| `casexifa>0` Shift+Enter `0` | `\begin{cases}`<br>`x &\text{if }a>0, \\`<br>`0‸`<br>`\end{cases}` |
+| `casex` Shift+Enter | `\begin{cases}`<br>`x, \\`<br>`‸`<br>`\end{cases}` |
+| `alix` Shift+Enter | `\begin{align*}`<br>`x \\`<br>`‸`<br>`\end{align*}` |
+
+| 처음 | 누르는 키 | 결과 | 설명 |
+|---|---|---|---|
+| `\begin{cases}`<br>`x,‸`<br>`\end{cases}` | Shift+Enter | `\begin{cases}`<br>`x, \\`<br>`‸`<br>`\end{cases}` | 이미 `,`, `;`, `.`로 끝나는 줄에는 넣지 않습니다. |
+| `\begin{cases}`<br>`x &‸`<br>`\end{cases}` | Shift+Enter | `\begin{cases}`<br>`x &\\`<br>`‸`<br>`\end{cases}` | `&`로 끝나는 줄에도 넣지 않습니다. |
+| `\begin{cases}`<br>`‸`<br>`\end{cases}` | Shift+Enter | `\begin{cases}`<br>`\\`<br>`‸`<br>`\end{cases}` | 빈 줄에도 넣지 않습니다. |
 
 - 줄에 무엇이 있는지는 구분하지 않습니다. 값만 있는 줄과 조건만 있는 줄에도 넣습니다.
-- 빈 줄, `&`로 끝나는 줄, 이미 `,`, `;`, `.`로 끝나는 줄에는 넣지 않습니다.
 - 마지막 줄에서는 Shift+Enter를 치지 않으므로 쉼표가 들어가지 않습니다. 문장에 따라 `,`나 `.`을 직접 적습니다.
-- 줄만 바꾸는 Enter는 쉼표를 넣지 않습니다. 긴 식을 소스에서 여러 줄로 나눌 때 쓰기 때문입니다.
+- 줄만 바꾸는 Enter는 쉼표를 넣지 않습니다.
+- `dcases`, `rcases`와 별표가 붙은 이름도 `cases`로 봅니다.
+
+끄면:
+
+| 치는 것 | 결과 |
+|---|---|
+| `casex` Shift+Enter | `\begin{cases}`<br>`x \\`<br>`‸`<br>`\end{cases}` |
 
 ### 5.2 조건과 설명의 앞부분
 
-목록에 있는 단어(`where`, `if` 등)를 치면, 그 순간의 상황을 보고 맞는 앞부분(`&&`, `&`, `\qquad`)을 붙입니다. 붙이는 규칙은 [editing-rules.md](editing-rules.md) 3.6에 있습니다.
+`where`, `if`, `s.t.`, `i.e.,`와 `cause`, `desc`를 치면, 그 순간의 상황을 보고 맞는 앞부분(`&&`, `&`, `\qquad`)을 붙입니다([editing-rules.md](editing-rules.md) 3.6). 별행 수식에서만 동작합니다.
 
-- 단어는 설정의 **Words for Notes**에 띄어쓰기로 구분해 적습니다. 기본값은 `where if s.t. i.e.,`입니다. `i.e.,`처럼 쉼표가 든 단어가 있어서 쉼표로는 구분하지 않습니다.
-- `since`처럼 단어를 더하면 `\text{since }`가 됩니다. 두 글자 이상이어야 하고, `snippets.js`에 이미 있는 이름은 쓸 수 없습니다.
-- `cause`(`\because`)와 `desc`(`($0)`)처럼 결과가 따로 있는 것은 `snippets.js`의 `annotations`에 적습니다. 앞부분은 똑같이 붙습니다.
-- 끄면 앞부분 없이 `\text{where }`만 넣습니다.
+| 치는 것 | 결과 | 설명 |
+|---|---|---|
+| `alixif` | `\begin{align*}`<br>`x &&\text{if }‸`<br>`\end{align*}` | `align`에서 식 뒤 |
+| `alixteqywhere` | `\begin{align*}`<br>`x &= y &&\text{where }‸`<br>`\end{align*}` | `&`가 하나 있어도 같습니다. |
+| `aliwhere` | `\begin{align*}`<br>`&\qquad\text{where }‸`<br>`\end{align*}` | `align`에서 줄의 처음 |
+| `alix` Shift+Enter `where` | `\begin{align*}`<br>`x \\`<br>`&\qquad\text{where }‸`<br>`\end{align*}` |  |
+| `casexif` | `\begin{cases}`<br>`x &\text{if }‸`<br>`\end{cases}` | `cases`에서 값 뒤 |
+| `xif` | `x \qquad\text{if }‸` | 그 밖의 곳에서 식 뒤 |
+| `gatherxwhere` | `\begin{gather*}`<br>`x \qquad\text{where }‸`<br>`\end{gather*}` |  |
+| `if` | `\text{if }‸` | 앞에 식이 없을 때 |
+| `alix&&where` | `\begin{align*}`<br>`x &&\text{where }‸`<br>`\end{align*}` | 칸이 이미 있을 때 |
+| `alix` Space `\qquad` Space `where` | `\begin{align*}`<br>`x \qquad\text{where }‸`<br>`\end{align*}` | 간격이 이미 있을 때 |
+| `casex&yif` | `\begin{cases}`<br>`x &y \qquad\text{if }‸`<br>`\end{cases}` | `cases`에서 `&`를 이미 쓴 줄 |
 
-| 상황 | `if`를 치면 |
+- `&&`를 붙이는 환경은 `align`, `aligned`, `alignat`, `alignedat`, `flalign`, `xalignat`입니다. 별표가 붙은 이름도 같습니다. 그 안에서도 `&`가 이미 둘 이상인 줄에는 `\qquad`를 붙입니다.
+- `{}` 안에서는 `&`를 붙이지 않고 `\qquad`를 붙입니다.
+
+단어와 결과:
+
+| 치는 것 | 결과 |
 |---|---|
-| `align`, `aligned`, `alignat`, `flalign`에서 식 뒤 | `x &&\text{if }` |
-| 같은 환경에서 줄의 처음 | `&\qquad\text{if }` |
-| `cases`에서 값 뒤 | `x &\text{if }` |
-| 그 밖의 곳에서 식 뒤 | `x \qquad\text{if }` |
-| 앞에 식이 없거나, 칸이나 간격이 이미 있을 때 | `\text{if }` |
+| `xwhere` | `x \qquad\text{where }‸` |
+| `xs.t.` | `x \qquad\text{s.t. }‸` |
+| `xi.e.,` | `x \qquad\text{i.e., }‸` |
+| `xcause` | `x \qquad\because‸` |
+| `xdesc` | `x \qquad(‸)` |
 
-## 6. 표시 기능
+- 글자만 넣는 단어는 설정의 Words for Notes에 띄어쓰기로 구분해 적습니다. 기본값은 `where if s.t. i.e.,`입니다. `i.e.,`처럼 쉼표가 든 단어가 있어서 쉼표로는 구분하지 않습니다.
+- 단어는 두 글자 이상이어야 하고, `snippets.js`에 이미 있는 이름은 쓸 수 없습니다.
+- `cause`, `desc`처럼 결과가 따로 있는 것은 `snippets.js`의 `env.annotations`에 적습니다.
+
+Words for Notes에 `since`를 더하면:
+
+| 치는 것 | 결과 |
+|---|---|
+| `alixsince` | `\begin{align*}`<br>`x &&\text{since }‸`<br>`\end{align*}` |
+
+Column for Notes를 끄면 앞부분 없이 단어만 넣습니다.
+
+| 치는 것 | 결과 |
+|---|---|
+| `alixif` | `\begin{align*}`<br>`x\text{if }‸`<br>`\end{align*}` |
+| `xcause` | `x\because‸` |
+
+## 6. 본문
+
+본문에서는 끊어 읽지 않습니다. 커서 앞의 글자와 맞는 이름 중 가장 긴 것이 동작합니다. 예: `mmk`는 `mk`가 아니라 `mmk`
+
+| 치는 것 | 결과 | 설명 |
+|---|---|---|
+| `mk` | `$‸$` | 인라인 수식 |
+| `mkx` Tab | `$x$‸` |  |
+| `mmk` | `$$‸$$` |  |
+| `dm` | `$$`<br>`‸`<br>`$$` | 별행 수식 |
+| `dmx` Tab | `$$`<br>`x`<br>`$$`<br>`‸` |  |
+| `Eq.` Space | `$\ref{eq:‸}$` | `eq.`도 같습니다. |
+| `Eq.` Space `1` Tab | `$\ref{eq:1}$‸` |  |
+| `(Eq.` Space `1` Tab | `($\ref{eq:1}$)‸` | 괄호 안에서는 마지막 Tab이 닫는 괄호 뒤로 갑니다. |
+| `fnote` | `[^‸]` |  |
+| `LINE` | `$\phantom{\text{This is dummy line for line break.}}$`<br>`‸` | 빈 줄을 만드는 수식 |
+| `->` | `→‸` | `<-`, `=>`, `<>`도 있습니다. |
+| `color-green` | `<span style="color: green;">‸</span>` | 색 팔레트의 이름마다 있습니다(8.3). |
+| `color-greenx` Tab | `<span style="color: green;">x</span>‸` |  |
+| `cbr` | `<br>‸` |  |
+
+`custom`의 이름은 직접 만든 CSS가 있어야 제대로 보입니다.
+
+| 치는 것 | 결과 |
+|---|---|
+| `h4` | `<span class="h4">‸</span>` |
+| `####` Space | `<span class="h4">‸</span>` |
+| `callout` | `> [!callout] ‸`<br>`> `<br>`> ` |
+| `call-center` | `> [!center] `<br>`> ‸` |
+| `css-caption` | `<span class="caption">‸`<br>`</span>` |
+| `css-math-caption` | `<span class="math-caption">(«a»). .`<br>`</span>` |
+
+되돌리기는 수식과 같습니다.
+
+| 치는 것 | 결과 | 설명 |
+|---|---|---|
+| `mk` Backspace | `m‸` | Backspace는 마지막에 친 글자 하나를 되돌립니다. |
+| `mk` Ctrl+Z | `mk‸` | Ctrl+Z는 친 글자로 되돌립니다. |
+
+동작하지 않는 곳:
+
+| 처음 | 누르는 키 | 결과 | 설명 |
+|---|---|---|---|
+| `a‸` | `dmin` | `admin‸` | `dm`과 `LINE`은 단어의 일부일 때 동작하지 않습니다(`exceptions.WORD`). |
+| `-‸` | `->` | `-->‸` | 기호로 된 이름은 같은 기호가 앞에 이어져 있으면 동작하지 않습니다. |
+| `‸` | `#####` Space | `##### ‸` |  |
+| `` `‸` `` | `mk` | `` `mk‸` `` | 인라인 코드 |
+| ```` ``` ````<br>`‸`<br>```` ``` ```` | `mk` | ```` ``` ````<br>`mk‸`<br>```` ``` ```` | 코드 블록 |
+
+- `mk`와 `dm`이 연 수식 안에서 치는 글자는 수식의 규칙(2장)을 따릅니다.
+- 여러 줄로 된 틀은 callout 표시와 목록의 들여쓰기를 이어받습니다(4.6).
+- 한글을 조합하는 중에는 동작하지 않습니다.
+
+## 7. 선택하고 감싸기
+
+글을 선택하고 `visual`의 키를 누르면 감쌉니다.
+
+| 처음 | 누르는 키 | 결과 | 설명 |
+|---|---|---|---|
+| `$«a+b»$` | `U` | `$\underbrace{a+b}_{‸}$` | 수식 |
+| `$«a+b»$` | `U1` Tab | `$\underbrace{a+b}_{1}‸$` |  |
+| `$«a+b»$` | `O` | `$\overbrace{a+b}^{‸}$` |  |
+| `$«a+b»$` | `C` | `$\cancel{a+b}‸$` |  |
+| `$«a+b»$` | `X` | `$\xcancel{a+b}‸$` |  |
+| `«글자»` | `C` | `<span style="color: «orange»;">글자</span>` | 본문. 색 이름이 선택된 채로 나옵니다. |
+| `«one`<br>`two»` | `>` | `> one`<br>`> two‸` | 선택한 줄마다 앞에 `> ` |
+| `ab«c`<br>`d»ef` | `>` | `> abc`<br>`> def‸` | 줄의 일부만 선택해도 줄 전체에 적용합니다. |
+| `$«a+b»$` | `U` Ctrl+Z | `$«a+b»$` | 직후의 Ctrl+Z는 선택한 상태로 돌아갑니다. |
+
+- 수식의 키는 선택한 부분이 한 수식 안에 있을 때, 본문의 키는 양 끝이 모두 본문일 때 동작합니다. 코드 안에서는 동작하지 않습니다.
+- `\left...\right` 안에서 `U`, `O`를 누르면 괄호의 크기도 바꿉니다(3.3).
+- Tab으로 간 칸처럼 플러그인이 선택해 둔 것은 감싸지 않고 바꿔 씁니다. 예: `\int f\,d«x»`에서 `X` → `\int f\,dX`
+- 기능은 키의 이름이 아니라 노트에 들어간 결과를 보고 동작합니다. brace의 키를 `U`가 아닌 다른 글자로 바꿔도 3.3은 그대로 동작합니다.
+
+## 8. 표시 기능
 
 보이는 모양만 바꾸는 기능입니다. 모두 다음을 지킵니다.
 
 - 노트 파일은 바꾸지 않습니다. 플러그인을 끄거나 다른 앱에서 열면 원래 모양으로 보입니다.
 - 편집 모드(Live Preview)와 읽기 모드에서 똑같이 보입니다.
-- 수식은 MathJax에 수식 문자열을 넘기기 직전에 바꿉니다.
+- 수식은 MathJax에 수식 문자열을 넘기기 직전에 바꿉니다. 아래 표의 왼쪽은 노트에 적힌 글자이고, 오른쪽은 MathJax가 받는 글자입니다.
+- 설정을 바꾸면, 모양이 달라지는 수식이 있는 열린 노트를 다시 그립니다.
 
-### 6.1 줄 간격
+### 8.1 줄 간격
 
-노트에는 `\\`만 적고, 화면에는 `\\[0.5em]`으로 쓴 것처럼 표시합니다.
+노트에는 `\\`만 적고, 화면에는 `\\[0.5em]`으로 쓴 것처럼 표시합니다. 기존 노트에서 `\\`만 쓴 수식도 간격이 넓어집니다.
 
-| 설정 | 기본값 |
+| 노트 | MathJax가 받는 것 | 설명 |
+|---|---|---|
+| `\begin{align*}`<br>`a &= b \\`<br>`c &= d`<br>`\end{align*}` | `\begin{align*}`<br>`a &= b \\[0.5em]`<br>`c &= d`<br>`\end{align*}` |  |
+| `\begin{cases}a \\ b\end{cases}` | `\begin{cases}a \\[0.5em] b\end{cases}` |  |
+| `\begin{align*}`<br>`a \\`<br>`\begin{bmatrix}1 \\ 2\end{bmatrix} \\`<br>`b`<br>`\end{align*}` | `\begin{align*}`<br>`a \\[0.5em]`<br>`\begin{bmatrix}1 \\ 2\end{bmatrix} \\[0.5em]`<br>`b`<br>`\end{align*}` | 목록에 있는 환경에 **직접** 속한 `\\`에만 적용합니다. |
+| `\begin{align*}`<br>`\sum_{\substack{i \\ j}} \\`<br>`b`<br>`\end{align*}` | `\begin{align*}`<br>`\sum_{\substack{i \\ j}} \\[0.5em]`<br>`b`<br>`\end{align*}` | `{}` 안에 있는 `\\`는 바꾸지 않습니다. |
+| `\begin{align*}`<br>`a \\[1em]`<br>`b \\[0pt]`<br>`c`<br>`\end{align*}` | `\begin{align*}`<br>`a \\[1em]`<br>`b \\[0pt]`<br>`c`<br>`\end{align*}` | 직접 쓴 값이 우선합니다. 한 줄만 제외하려면 `\\[0pt]`을 씁니다. |
+| `\begin{align*}`<br>`a \\`<br>`b \\`<br>`\end{align*}` | `\begin{align*}`<br>`a \\[0.5em]`<br>`b \\`<br>`\end{align*}` | `\end{...}` 바로 앞의 `\\`에는 적용하지 않습니다. |
+| `\begin{align*}`<br>`a \\ % x \\ y`<br>`b`<br>`\end{align*}` | `\begin{align*}`<br>`a \\[0.5em] % x \\ y`<br>`b`<br>`\end{align*}` | `%` 뒤의 주석은 건드리지 않습니다. |
+| `\begin{align*}`<br>`a \\`<br>`[x] + b`<br>`\end{align*}` | `\begin{align*}`<br>`a \\[0.5em]`<br>`[x] + b`<br>`\end{align*}` | 다음 줄이 `[`로 시작해도 간격 값으로 오해하지 않습니다. |
+| `\begin{bmatrix}1 \\ 2\end{bmatrix}` | `\begin{bmatrix}1 \\ 2\end{bmatrix}` | 목록에 없는 환경은 그대로입니다. |
+| `a \\ b` | `a \\ b` | 환경 밖도 그대로입니다. |
+
+설정:
+
+| 설정 | 기본값 | 적는 법 |
+|---|---|---|
+| Show a Gap Between Rows | 켜짐 | |
+| Gap | `0.5em` | 숫자와 단위. 단위는 `em`, `ex`, `pt`, `pc`, `px`, `mu`, `mm`, `cm`, `in`입니다. |
+| Environments | `align gather cases` | 이름을 띄어쓰기로 구분합니다. 쉼표를 넣어도 읽습니다. |
+
+적을 수 있는 환경은 다음이 전부입니다. 모두 MathJax 4.1.3에서 간격이 적용되는 것을 확인했습니다.
+
+| 종류 | 이름 |
 |---|---|
-| 사용 여부 | 켜짐 |
-| 간격 | `0.5em` |
-| 적용할 환경 | `align gather cases` |
+| 수식 전체 | `align`, `gather`, `multline`, `alignat`, `flalign`, `eqnarray` |
+| 수식의 일부 | `cases`, `aligned`, `gathered`, `split`, `alignedat` |
+| 행렬 | `matrix`, `pmatrix`, `bmatrix`, `Bmatrix`, `vmatrix`, `Vmatrix`, `smallmatrix`, `array` |
 
-- 환경 이름은 띄어쓰기로 구분해 적습니다. 쉼표를 넣어도 읽습니다. `align`을 적으면 `align*`에도 적용합니다.
-- 행렬과 `array`는 기본 목록에 없습니다. `aligned`, `split`, `bmatrix` 등 다른 환경은 필요할 때 추가합니다.
-- 쓸 수 있는 이름은 설정 화면의 설명에 적어 둡니다. 모두 Obsidian과 같은 MathJax 4.1.3으로 확인했습니다. 다른 이름을 적으면 그 칸 아래에 알리고, 저장하지 않습니다.
-  - 수식 전체: `align`, `gather`, `multline`, `alignat`, `flalign`, `eqnarray`
-  - 수식의 일부: `cases`, `aligned`, `gathered`, `split`, `alignedat`
-  - 행렬: `matrix`, `pmatrix`, `bmatrix`, `Bmatrix`, `vmatrix`, `Vmatrix`, `smallmatrix`, `array`
+- `align`을 적으면 `align*`에도 적용합니다. 별표는 적지 않아도 됩니다.
+- `aligned`처럼 `-ed`가 붙은 이름은 `align`과 별개입니다. 따로 적어야 적용합니다.
 
-규칙:
+Environments를 `align bmatrix`로, Gap을 `1ex`로 바꾸면:
 
-1. 목록에 있는 환경에 **직접** 속한 `\\`에만 적용합니다. `align` 안에 있는 `bmatrix`의 `\\`에는, 목록에 `bmatrix`가 있을 때만 적용합니다.
-2. `\substack{a \\ b}`처럼 `{}` 안에 있는 `\\`는 바꾸지 않습니다.
-3. 직접 쓴 값이 우선합니다. `\\[1em]`은 1em이며, 설정값이 더해지지 않습니다. 한 줄만 제외하려면 `\\[0pt]`을 씁니다.
-4. `\end{...}` 바로 앞의 `\\`에는 적용하지 않습니다.
-5. `%` 뒤의 주석은 건드리지 않습니다.
-6. `\\` 다음 줄이 `[x]`처럼 대괄호로 시작해도 간격 값으로 오해하지 않습니다.
+| 노트 | MathJax가 받는 것 |
+|---|---|
+| `\begin{align*}`<br>`a \\`<br>`\begin{bmatrix}1 \\ 2\end{bmatrix} \\`<br>`b`<br>`\end{align*}` | `\begin{align*}`<br>`a \\[1ex]`<br>`\begin{bmatrix}1 \\[1ex] 2\end{bmatrix} \\[1ex]`<br>`b`<br>`\end{align*}` |
 
-기존 노트에서 `\\`만 쓴 수식도 간격이 넓어집니다.
-
-간격은 숫자와 단위로 적습니다(`em`, `ex`, `pt`, `px`, `mm` 등). MathJax가 읽지 못하는 값을 적으면 그 칸 아래에 알리고, 저장하지 않습니다.
-
-### 6.2 설명의 크기
+### 8.2 설명의 크기
 
 노트에는 표준 LaTeX인 `\underbrace{...}_{1}`, `\xrightarrow[...]{...}`만 적고, 화면에는 설명을 설정한 크기로 표시합니다. `\large`는 원래 LaTeX의 수식 안에서는 효과가 없으므로 소스에 적지 않습니다.
 
-설정은 명령어를 적는 칸과 크기를 적는 칸이 한 줄을 이루고, 줄을 더하거나 지울 수 있습니다. 기본값:
+| 노트 | MathJax가 받는 것 | 설명 |
+|---|---|---|
+| `\underbrace{x+y}_{1}` | `\underbrace{x+y}_{\large 1}` |  |
+| `\underbrace{x+y}_1` | `\underbrace{x+y}_{\large 1}` | 중괄호가 없으면 넣습니다. |
+| `\overbrace{x+y}^{n}` | `\overbrace{x+y}^{\large n}` |  |
+| `\underbrace{x}_{a}^{b}` | `\underbrace{x}_{\large a}^{\large b}` | 위아래 모두 설명입니다. |
+| `\xrightarrow{f}` | `\xrightarrow{\large f}` |  |
+| `\xrightarrow[below]{above}` | `\xrightarrow[\large below]{\large above}` |  |
+| `\underbrace{x}_{\small 1}` | `\underbrace{x}_{\small 1}` | 크기 명령을 직접 적었으면 그것을 따릅니다. |
+| `\underbrace{x}_{\displaystyle 1}` | `\underbrace{x}_{\displaystyle 1}` | style 명령이 적힌 설명도 그대로 둡니다. |
+| `\underbrace{x}_{}` | `\underbrace{x}_{}` | 빈 설명은 그대로 둡니다. |
+| `\overset{(a)}{=}` | `\overset{(a)}{=}` | `\overset`, `\underset`의 설명은 바꾸지 않습니다. |
+
+- 본체의 크기는 바꾸지 않고 설명만 바꿉니다. 설명은 brace에서는 뒤에 붙는 `_{}`와 `^{}`이고, 화살표에서는 `[]`와 `{}`입니다.
+- 설정은 명령어와 크기가 한 줄을 이루고, 줄을 더하거나 지울 수 있습니다. 명령어는 `\` 없이 적습니다.
+
+기본값:
 
 | 명령어 | 크기 |
 |---|---|
@@ -270,13 +760,17 @@ x &\text{if }x>0, \\
 | `xrightarrow` | `large` |
 | `xleftarrow` | `large` |
 
-- 명령어는 `\` 없이 적습니다. 크기는 LaTeX의 크기 명령(`tiny`부터 `Huge`까지) 중에서 고릅니다.
-- 본체의 크기는 바꾸지 않고 설명만 바꿉니다. 설명은 `underbrace`와 `overbrace`에서는 뒤에 붙는 `_{}`와 `^{}`이고, `xrightarrow`와 `xleftarrow`에서는 `[]`와 `{}`입니다.
-- brace와 `x`로 시작하는 화살표만 지원합니다. `overset`, `underset`의 설명은 크게 하지 않습니다. 지원하지 않는 명령어를 적으면 그 줄에 표시합니다.
-- 같은 명령어를 두 번 적으면 나중 줄에 중복이라고 표시하고, 먼저 적은 줄의 크기를 씁니다.
-- 설명에 크기 명령을 직접 적었으면 그것을 따릅니다. `\large`가 이미 적힌 기존 노트에도 겹쳐 적용하지 않습니다. `\displaystyle` 등 네 가지 style 명령이 적힌 설명도 그대로 둡니다.
+적을 수 있는 것은 다음이 전부입니다.
 
-### 6.3 색 팔레트
+| | 값 |
+|---|---|
+| 명령어 | `underbrace`, `overbrace`, 그리고 이름이 `x`로 시작하는 화살표 |
+| 크기 | `tiny`, `scriptsize`, `footnotesize`, `small`, `normalsize`, `large`, `Large`, `LARGE`, `huge`, `Huge` |
+
+- 화살표로 받는 이름은 `x…arrow`(`xrightarrow`, `xleftarrow`, `xleftrightarrow`, `xRightarrow`, `xLeftarrow`, `xLeftrightarrow`, `xhookrightarrow`, `xhookleftarrow`, `xtwoheadrightarrow`, `xtwoheadleftarrow`), `x…harpoonup`, `x…harpoondown`, `x…harpoons`(`xrightharpoonup`, `xrightleftharpoons` 등), `xmapsto`, `xlongequal`, `xtofrom`입니다. 실제로 그려지는지는 Obsidian의 MathJax가 그 명령어를 아는지에 달려 있습니다.
+- 크기를 가리는 명령은 위의 크기 열 가지와 `\Tiny`, 그리고 `\displaystyle`, `\textstyle`, `\scriptstyle`, `\scriptscriptstyle`입니다. 이 중 하나가 설명에 있으면 바꾸지 않습니다.
+
+### 8.3 색 팔레트
 
 색 이름과 실제 색의 짝을 설정에서 정하고, 본문과 수식이 같은 팔레트를 씁니다. 노트에는 이름만 적고, 화면에는 팔레트의 색으로 표시합니다.
 
@@ -289,50 +783,92 @@ x &\text{if }x>0, \\
 | `purple` | `mediumorchid` |
 | `gray` | `gray` |
 
-| 입력 | 결과 |
-|---|---|
-| 본문에서 `color-green` | `<span style="color: green;">‸</span>` |
-| 본문에서 글을 선택하고 `C` | `<span style="color: orange;">선택한 글</span>` |
-| 수식에서 `color` | `\textcolor{gray}{‸}` |
+수식:
 
-- 어느 쪽이든 색 자리에 `green`을 적으면 화면에는 `limegreen`으로 보입니다.
-- `C`와 `color`는 색 이름이 선택된 채로 나오므로 바로 바꿔 칠 수 있습니다.
-- `color-이름`은 팔레트에 있는 이름마다 만들어집니다. 이름을 더하거나 색을 바꾸는 것은 설정에서 합니다.
-- 팔레트를 바꾸면 이미 쓴 노트에도 바로 적용됩니다. `limegreen`처럼 실제 색으로 적힌 것은 그대로 보입니다.
-- 수식에서는 `\textcolor`, `\color`, `\colorbox`, `\fcolorbox`의 색 자리에 적용합니다. `\textcolor[rgb]{...}`처럼 숫자로 적은 색은 그대로 둡니다.
-- 본문의 색은 CSS로 덮어씁니다. `<span style="...">`의 `color`만 바꾸고 `background-color`는 바꾸지 않습니다.
-- 이름에는 영문자, 숫자, `-`만 씁니다. 색은 CSS의 색 이름이나 `#1e90ff` 같은 값으로 적고, 색 선택기로 고를 수도 있습니다. 잘못 적으면 그 줄에 표시합니다. 같은 이름을 두 번 적으면 나중 줄에 중복이라고 표시하고, 먼저 적은 색을 씁니다.
-
-### 6.4 callout 안의 별행 수식
-
-편집 모드의 Obsidian은 callout 안의 별행 수식을 그릴 때 줄 앞의 `> `까지 수식으로 봅니다. 그래서 `>`가 부등호로 보입니다. 플러그인이 이 `> `를 떼고 그려서 읽기 모드와 같게 만듭니다. 부등호로 쓴 `>`는 남깁니다.
-
-또한 편집 모드에서는 인용문, callout, 목록 안의 별행 수식 위아래에 빈 줄이 하나씩 보입니다. 플러그인이 이 빈 줄을 없앱니다.
-
-인용문에서 커서를 수식 안에 두면 소스가 보이는데, 이때 둘째 줄부터 줄 앞의 `>`가 숨지 않고 남습니다. 플러그인이 다른 인용문 줄처럼 커서가 있는 줄에만 `>`를 보여 줍니다. callout과 소스 모드에서는 바꾸지 않습니다.
-
-위의 세 가지는 설정 없이 항상 동작합니다.
-
-인용문의 수식을 고치는 동안, Obsidian은 소스 아래에 결과도 그려 보여 줍니다. callout에서는 보여 주지 않습니다. 설정에서 끄면 인용문에서도 보여 주지 않고, 커서가 수식 밖으로 나가면 그립니다. 기본값은 Obsidian과 같은 켜짐입니다.
-
-### 6.5 설정 화면
-
-Obsidian 설정의 LaTeX Toolkit 항목에 모두 모읍니다. 바꾸면 바로 저장하고, 모양이 달라지는 수식이 있는 노트만 다시 그립니다.
-
-| 묶음 | 항목 | 기본값 |
+| 노트 | MathJax가 받는 것 | 설명 |
 |---|---|---|
-| LaTeX Conventions | `cases`의 쉼표 (5.1), 조건과 설명의 앞부분과 단어 (5.2) | 켜짐, `where if s.t. i.e.,` |
-| Row Gap | 사용 여부, 간격, 적용할 환경 (6.1) | 켜짐, `0.5em`, `align gather cases` |
-| Label Size of Braces and Arrows | 명령어와 크기의 목록 (6.2) | 6.2의 표 |
-| Color Palette | 쓰는 법의 설명, 이름과 색의 목록 (6.3) | 6.3의 표 |
-| Editor | 인용문에서 편집 중인 수식의 결과 표시 (6.4) | 켜짐 |
-| | 커서가 있는 곳을 플러그인이 어떻게 읽는지 상태 표시줄에 표시 | 꺼짐 |
+| `\textcolor{green}{x}` | `\textcolor{limegreen}{x}` |  |
+| `\color{red} x` | `\color{crimson} x` |  |
+| `\colorbox{blue}{x}` | `\colorbox{dodgerblue}{x}` |  |
+| `\fcolorbox{red}{blue}{x}` | `\fcolorbox{crimson}{dodgerblue}{x}` | 테두리와 배경 둘 다 바꿉니다. |
+| `\textcolor{limegreen}{x}` | `\textcolor{limegreen}{x}` | 실제 색으로 적은 것은 그대로입니다. |
+| `\textcolor{Green}{x}` | `\textcolor{Green}{x}` | 대소문자를 구분합니다. |
+| `\textcolor[rgb]{0,1,0}{x}` | `\textcolor[rgb]{0,1,0}{x}` | 숫자로 적은 색은 그대로 둡니다. |
 
-노트에 들어가는 글자를 바꾸는 LaTeX Conventions를 맨 위에 두고, 수식의 모양만 바꾸는 묶음과 편집 화면에 관한 묶음을 차례로 둡니다.
+본문에서는 `<span style="color: green;">` 같은 HTML의 `color`를 CSS로 덮어씁니다. `background-color`는 바꾸지 않습니다.
 
-## 7. snippets.js
+입력하는 방법:
 
-### 7.1 플러그인과 파일의 분담
+| 어디서 | 입력 | 결과 |
+|---|---|---|
+| 수식 | `color` | `\textcolor{«gray»}{}` (2.5) |
+| 본문 | `color-green` | `<span style="color: green;">‸</span>` (6장) |
+| 본문 | 글을 선택하고 `C` | `<span style="color: «orange»;">글</span>` (7장) |
+
+- `color-이름`은 팔레트에 있는 이름마다 만들어집니다.
+- 팔레트를 바꾸면 이미 쓴 노트에도 바로 적용됩니다.
+- 이름에는 영문자, 숫자, `-`만 쓰고 영문자로 시작합니다. 색은 CSS의 색 이름이나 `#1e90ff` 같은 hex 값으로 적고, 색 선택기로 고를 수도 있습니다. `rgb(...)` 같은 표기는 LaTeX에서 다른 뜻인 기호가 들어 있어서 받지 않습니다.
+- 같은 이름을 두 번 적으면 먼저 적은 색을 씁니다.
+
+### 8.4 인용문과 callout 안의 별행 수식
+
+편집 모드에서만 생기는 Obsidian의 문제를 고칩니다. 설정 없이 항상 동작합니다.
+
+| 문제 | 고친 모양 |
+|---|---|
+| callout 안의 별행 수식을 그릴 때, 줄 앞의 `> `까지 수식으로 봐서 `>`가 부등호로 그려집니다. | `> `를 떼고 그려서 읽기 모드와 같게 만듭니다. 부등호로 쓴 `>`는 남깁니다. |
+| 인용문, callout, 목록 안의 별행 수식 위아래에 빈 줄이 하나씩 보입니다. | 빈 줄을 없앱니다. |
+| 인용문에서 커서를 수식 안에 두면, 둘째 줄부터 줄 앞의 `>`가 숨지 않고 남습니다. | 다른 인용문 줄처럼 커서가 있는 줄에만 `>`를 보여 줍니다. callout과 소스 모드에서는 바꾸지 않습니다. |
+
+인용문의 수식을 고치는 동안, Obsidian은 소스 아래에 결과도 그려 보여 줍니다. callout에서는 보여 주지 않습니다. 설정의 Show the Result in Quotes While Editing을 끄면 인용문에서도 보여 주지 않고, 커서가 수식 밖으로 나가면 그립니다.
+
+## 9. 설정
+
+Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장하고 적용합니다. 값은 플러그인 폴더의 `data.json`에 들어갑니다.
+
+| 묶음 | 설정 | 기본값 | 하는 일 |
+|---|---|---|---|
+| LaTeX Conventions | Comma in Cases | 켜짐 | `cases`에서 Shift+Enter가 쉼표를 넣습니다(5.1). |
+| | Column for Notes | 켜짐 | 조건과 설명에 앞부분을 붙입니다(5.2). |
+| | Words for Notes | `where if s.t. i.e.,` | `\text{...}`가 되는 단어입니다(5.2). |
+| Row Gap | Show a Gap Between Rows | 켜짐 | 줄 간격을 넓혀 보여 줍니다(8.1). |
+| | Gap | `0.5em` | 간격입니다. 위 설정을 끄면 숨습니다. |
+| | Environments | `align gather cases` | 적용할 환경입니다. 위 설정을 끄면 숨습니다. |
+| Label Size of Braces and Arrows | 명령어와 크기의 목록 | 8.2의 표 | 설명의 크기입니다. `Add a command`로 줄을 더합니다. |
+| Color Palette | 이름과 색의 목록 | 8.3의 표 | 색 팔레트입니다. 제목 옆의 `+`로 줄을 더합니다. |
+| Editor | Show the Result in Quotes While Editing | 켜짐 | 인용문에서 편집 중인 수식의 결과를 보여 줍니다(8.4). |
+| | Show the Place of the Cursor in the Status Bar | 꺼짐 | 커서가 있는 곳을 플러그인이 어떻게 읽는지 보여 줍니다(11장). |
+
+노트에 들어가는 글자를 바꾸는 LaTeX Conventions가 맨 위에 있고, 수식의 모양만 바꾸는 묶음과 편집 화면에 관한 묶음이 차례로 이어집니다.
+
+잘못 적으면 그 칸 아래에 알립니다.
+
+| 설정 | 알림 | 뜻 |
+|---|---|---|
+| Words for Notes | `Write spaces between the words, not commas.` | 쉼표로 구분했습니다. |
+| | `… cannot be used. A word has two letters or more, and no LaTeX.` | 한 글자이거나 `\`, `{`, `}`, `$`, `&`가 들어 있습니다. |
+| | `… is a name in snippets.js already.` | `snippets.js`의 수식 이름과 겹칩니다. |
+| Gap | `Not a length. Write a number and a unit, such as 0.5em or 6pt.` | MathJax가 읽지 못하는 값입니다. |
+| Environments | `Not supported: ….` | 8.1의 목록에 없는 이름입니다. |
+| | `Write names with spaces between them, such as align gather.` | 이름이 없거나 다른 기호가 들어 있습니다. |
+| Label Size | `… is not supported. Write underbrace, overbrace, or an arrow such as xrightarrow.` | 8.2의 명령어가 아닙니다. |
+| Color Palette | `A name has only letters, digits and hyphens, and starts with a letter.` | 이름에 쓸 수 없는 글자가 있습니다. |
+| | `Write the name of a CSS color, or a hex value such as #1e90ff.` | 색을 다른 표기로 적었습니다. |
+| | `… is not a CSS color.` | 브라우저가 모르는 색 이름입니다. |
+| Label Size, Color Palette | `… is in the list already. Only the first one counts.` | 같은 명령어나 이름을 두 번 적었습니다. |
+
+- Words for Notes, Gap, Environments는 잘못된 값을 저장하지 않습니다.
+- 목록의 줄은 잘못 적어도 저장하지만 쓰지 않습니다.
+
+## 10. snippets.js
+
+플러그인 폴더(`.obsidian/plugins/latex-toolkit/`)에 있는 파일 하나로 이름과 결과를 관리합니다.
+
+- 파일을 고치고 Obsidian 창으로 돌아오면 다시 읽습니다. build는 필요 없습니다. 명령 `Reload snippets.js`로도 읽습니다.
+- 읽으면 `Loaded 300 names from snippets.js.`처럼 알립니다.
+- 잘못된 곳이 있으면 몇 행의 어느 항목인지 알리고(다섯 개까지), 마지막으로 읽은 정상 내용을 계속 씁니다. 처음부터 잘못되어 있으면 고칠 때까지 이름이 동작하지 않습니다.
+
+### 10.1 플러그인과 파일의 분담
 
 규칙은 플러그인에, 목록은 파일에 둡니다.
 
@@ -346,9 +882,9 @@ Obsidian 설정의 LaTeX Toolkit 항목에 모두 모읍니다. 바꾸면 바로
 | 환경 | 키 동작, `\begin`과 `\end` 붙이기, 줄 간격 | 환경의 이름과 틀 |
 | 조건과 설명 | 앞부분 붙이기, `cases` 쉼표, 단어 목록(설정) | 결과가 따로 있는 `cause`, `desc` |
 | 색 | 팔레트, `color-이름` | 수식의 `color`, 본문의 `C` |
-| 본문 | `Eq. `의 닫는 괄호 넘기(2.3) | 나머지 전부 |
+| 본문 | `Eq. `의 닫는 괄호 넘기(6장) | 나머지 전부 |
 
-### 7.2 구성
+### 10.2 구성
 
 먼저 **어디서 동작하는지**로 크게 묶고, 그 안을 **어떻게 동작하는지**로 나눕니다. 안쪽 이름이 같으면 동작도 같습니다.
 
@@ -388,19 +924,21 @@ Obsidian 설정의 LaTeX Toolkit 항목에 모두 모읍니다. 바꾸면 바로
 | | `WORD` | 앞뒤가 공백, 문장 부호, 줄의 처음이나 끝일 때만 동작하는 본문의 이름입니다. `admin`의 `dm`은 그대로 둡니다. |
 
 - `env`는 환경 없이 `$$`만 있는 수식에서도 동작합니다. 행렬(`MAT`)만은 인라인에서도 동작합니다.
-- `wrappers`의 글꼴과 악센트는 치는 즉시 중괄호를 엽니다. `dd`(`PREFIX`)만은 뒤에 기호가 올 때 동작합니다. `x_{odd}`의 `dd`처럼 뒤에 기호가 없으면 그대로 둡니다.
+- 같은 이름은 치는 곳마다 하나만 둘 수 있습니다. 수식의 이름끼리, 본문의 이름끼리 겹치면 알립니다.
 
-### 7.3 적는 방식
+### 10.3 적는 방식
 
 - 묶음과 그룹의 이름은 JS 관례대로 소문자로 씁니다. 들여쓰기는 tab, 따옴표는 `'`입니다.
 - 분류는 한 줄에 모아 적습니다. 나머지는 항목마다 한 줄씩 적고, 관련 있는 것끼리 이웃하게 둡니다.
 - 결과가 같은 이름은 띄어쓰기로 구분해 함께 적습니다. 예: `'argmax amax'`
 - 공백으로 끝나는 이름은 나누지 않고 통째로 이름 하나로 읽습니다. 예: `'Eq. '`, `',  '`
-- 별행과 인라인의 결과가 다르면 `{ block: ..., inline: ... }`으로 나눠 적습니다.
-- `$0`, `$1`은 Tab으로 옮겨 가는 칸이고, `${1:x}`는 `x`가 미리 들어 있는 칸입니다. `${VISUAL}`은 선택한 부분이고, `${EACH_LINE}`은 선택한 줄마다 하나씩 적용하라는 뜻입니다.
+- 별행과 인라인의 결과가 다르면 `{ block: ..., inline: ... }`으로 나눠 적습니다. `math` 묶음에서만 쓸 수 있습니다.
+- `$0`, `$1`은 Tab으로 옮겨 가는 칸이고, `${1:x}`는 `x`가 미리 들어 있는 칸입니다. 번호는 `$0`부터 빠짐없이 매깁니다. `${VISUAL}`은 선택한 부분이고, `${EACH_LINE}`은 선택한 줄마다 하나씩 적용하라는 뜻입니다.
+- 백슬래시는 두 번 적습니다. 예: `'\\alpha'`. 한 번만 적으면 알립니다.
+- `visual`의 키는 한 글자입니다.
 - 주석은 달지 않습니다. 이름으로 드러나지 않는 것은 이 문서에 적습니다.
 
-### 7.4 Latex Suite의 옵션과의 대응
+### 10.4 Latex Suite의 옵션과의 대응
 
 Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 파일에서는 묶음과 그룹이 그 일을 대신하므로 옵션을 적지 않습니다.
 
@@ -419,21 +957,43 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 
 항목 하나만 동작을 바꾸려면 옵션을 고치는 대신 그 항목을 맞는 그룹으로 옮깁니다.
 
-## 8. 아직 정하지 않은 것
+## 11. 명령, 알림, 상태 표시줄
 
-정할 것:
+플러그인이 화면에 띄우는 글은 모두 영어입니다.
 
-- `Eq. `가 Equation Citator의 기능과 겹치는지. 그 플러그인을 검토할 때 확인합니다.
-- Equation Citator에서 가져올 기능.
+| 명령 | 하는 일 |
+|---|---|
+| `Reload snippets.js` | `snippets.js`를 다시 읽습니다. |
+| `Copy diagnostics` | Obsidian과 MathJax의 버전, 커서 주변의 구조를 복사합니다. 노트의 글은 들어가지 않습니다. Obsidian을 올린 뒤 동작이 이상할 때 씁니다. |
 
-이후 할 것:
+| 알림 | 뜻 |
+|---|---|
+| `Loaded … names from snippets.js.` | 파일을 읽었습니다. |
+| `snippets.js has errors. Still using the last valid version.` | 잘못된 곳이 있어서 이전 내용을 씁니다. 아래에 행과 이유가 이어집니다. |
+| `snippets.js has errors. Snippets are off until it is fixed.` | 처음부터 잘못되어 이름이 동작하지 않습니다. |
+| `snippets.js not found.` | 플러그인 폴더에 파일이 없습니다. |
+| `LaTeX Toolkit: could not connect to MathJax. Run "Copy diagnostics" and report it.` | 표시 기능(8장)을 연결하지 못했습니다. |
 
-- 작동 설명 문서. 기능 수정이 끝나면, 플러그인이 어떻게 작동하는지를 기능마다 입력과 결과로 정리합니다. 줄 간격을 쓸 수 있는 환경처럼 설정 화면에서 줄여 적은 목록도 전부 적습니다.
-- Excalidraw 지원. Excalidraw의 수식 입력 창에서도 snippet과 키가 동작하게 합니다. Excalidraw가 다른 플러그인의 편집기 기능을 그 창에 연결하는 방식부터 확인해야 합니다.
+상태 표시줄은 설정에서 켰을 때만 보입니다. 커서가 있는 곳을 플러그인이 어떻게 읽는지 보여 주므로, 이름이 바뀌지 않을 때 이유를 찾는 데 씁니다.
 
-구현하면서 확인할 것:
+| 표시 | 뜻 |
+|---|---|
+| `Text` | 본문 |
+| `Inline math` | 인라인 수식 |
+| `Block math › align* › column 2` | 별행 수식의 `align*` 안, 둘째 칸 |
+| `Block math › {} depth 1` | 중괄호 한 겹 안 |
+| `Block math › in \text (words)` | `\text{}` 안. 이름을 읽지 않습니다. |
+| `Block math › in \tag (kept as typed)` | 이름을 적는 자리. 이름을 읽지 않습니다. |
 
-- 표시 기능이 PDF export에도 적용되는지. Live Preview와 읽기 모드에서는 확인했습니다.
-- 설정을 바꾸면 읽기 모드로 열려 있는 노트도 다시 렌더링되는지. Live Preview에서는 확인했습니다.
-- 플러그인을 끄면 원래 렌더링으로 돌아가는지
-- 표시 기능이 Equation Citator에서 가져올 수식 미리보기에도 적용되는지
+## 12. 알려진 한계
+
+| 치는 것 | 결과 | 설명 |
+|---|---|---|
+| `grad_` | `\nabla_{}_{‸}()` | `grad` 바로 뒤에 `_`를 치면 첨자가 둘이 됩니다. `grad`의 첨자 칸은 Tab으로 갑니다. |
+| `dint0` Tab `1` Tab `f` Tab `(` | `\int_{0}^{1}f\,d(«x»)` | Tab이 선택해 둔 기본값 위에서 `(`나 `{`를 치면, 바꿔 쓰지 않고 괄호로 감쌉니다. |
+
+| 처음 | 누르는 키 | 결과 | 설명 |
+|---|---|---|---|
+| `\begin{cases}`<br>`x‸, \\`<br>`\end{cases}` | Shift+Enter | `\begin{cases}`<br>`x, \\`<br>`‸, \\`<br>`\end{cases}` | 이미 있는 쉼표 앞에서 Shift+Enter를 누르면 쉼표가 다음 줄로 넘어갑니다. |
+
+- 구간 `[0,1)`의 괄호는 짝이 없는 것으로 보고 빨간색으로 칠합니다.
