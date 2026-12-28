@@ -15,6 +15,14 @@ const table = buildTextTable(validateSnippets(parseSnippetFile(source)).data);
 const find = (before: string, after = ''): string | null => table.find(before, after)?.name ?? null;
 
 describe('buildTextTable', () => {
+	it('makes a name for each colour', () => {
+		const { data } = validateSnippets(parseSnippetFile(source));
+		const { find: findIn } = buildTextTable(data, ['green', 'my-red']);
+		expect(findIn('a color-green', '')?.parts[0]).toBe('<span style="color: green;">');
+		expect(findIn('color-my-red', '')?.name).toBe('color-my-red');
+		expect(findIn('color-blue', '')).toBeNull();
+	});
+
 	it('finds the longest name at the end', () => {
 		expect(find('a <->')).toBe('<->');
 		expect(find('a ->')).toBe('->');

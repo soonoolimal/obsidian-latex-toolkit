@@ -4,7 +4,18 @@ import { holdsWords } from '../tex/scan';
 import { tokenize } from '../tex/tokens';
 
 /** The LaTeX commands for sizes, from small to large. */
-export const SIZES = ['tiny', 'scriptsize', 'small', 'normalsize', 'large', 'Large', 'LARGE', 'huge', 'Huge'] as const;
+export const SIZES = [
+	'tiny',
+	'scriptsize',
+	'footnotesize',
+	'small',
+	'normalsize',
+	'large',
+	'Large',
+	'LARGE',
+	'huge',
+	'Huge',
+] as const;
 
 export type Size = (typeof SIZES)[number];
 

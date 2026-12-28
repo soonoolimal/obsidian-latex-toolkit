@@ -22,9 +22,10 @@ in them. Tab also goes behind the next closing bracket and out of the formula, a
 `$$` takes both dollars away. Brackets are coloured by pair, the pair around the cursor is marked, and
 brackets or dollars without a partner are red. Block formulas in callouts are drawn without the `>` that
 Live Preview adds. On the screen only, the rows of `align`, `gather` and `cases` get a gap of `0.5em`,
-and the labels of braces and long arrows are drawn larger. The settings change both, switch the comma in
-`cases` and the column for notes on or off, and show in the status bar how the plugin reads the place of
-the cursor.
+the labels of braces and long arrows are drawn larger, and colour names such as `green` are shown in the
+colours of a palette, in formulas and in HTML. The settings change all three, switch the comma in `cases`
+and the column for notes on or off, and show in the status bar how the plugin reads the place of the
+cursor.
 
 ## Repository layout
 

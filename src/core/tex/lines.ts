@@ -26,6 +26,11 @@ export function quoteDepth(line: string): number {
 	return /^(?:\s*>)*/.exec(line)?.[0].match(/>/g)?.length ?? 0;
 }
 
+/** Whether a line starts a callout, as in `> [!note] Title`. */
+export function isCalloutTitle(line: string): boolean {
+	return /^\s*(?:>\s*)+\[!/.test(line);
+}
+
 /** What the next line starts with, to stay in the callout and the list item of this one. */
 export function nextLineStart(line: string): string {
 	const marks = /^(?:\s*(?:>|(?:[-*+]|\d+[.)])(?=\s)))*\s*/.exec(line)?.[0] ?? '';

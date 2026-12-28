@@ -1,11 +1,13 @@
-/** The colours in formulas while they are edited (docs/features.md 1). */
+/** How formulas look while they are edited (docs/features.md 1). */
 import type { Extension } from '@codemirror/state';
 import { bracketTheme, markBrackets, markPairAtCursor } from './brackets';
 import { dollarTheme, markDollars } from './dollars';
 import { markFormulas } from './marks';
+import { hideQuoteMarks, quoteMarkTheme } from './quote-marks';
 
 export const formulaHighlight: Extension = [
-	markFormulas([markBrackets, markPairAtCursor, markDollars]),
+	markFormulas([markBrackets, markPairAtCursor, markDollars, hideQuoteMarks]),
 	bracketTheme,
 	dollarTheme,
+	quoteMarkTheme,
 ];
