@@ -265,11 +265,11 @@ describe('citationCss', () => {
 describe('flashCss', () => {
 	const palette = new Map([['green', 'limegreen']]);
 
-	it('lights up in yellow when no colour is named', () => {
+	it('lights up in the default colour when none is named', () => {
 		expect(flashCss('', palette)).toBe(
-			'body .latex-toolkit-flash { --latex-toolkit-flash-color: color-mix(in srgb, yellow 40%, transparent); }',
+			'body .latex-toolkit-flash { --latex-toolkit-flash-color: color-mix(in srgb, khaki 40%, transparent); }',
 		);
-		expect(flashCss('', new Map([['yellow', 'gold']]))).toContain('color-mix(in srgb, gold 40%, transparent)');
+		expect(flashCss('', new Map([['khaki', 'gold']]))).toContain('color-mix(in srgb, gold 40%, transparent)');
 	});
 
 	it('makes a name of the palette or a CSS colour translucent', () => {

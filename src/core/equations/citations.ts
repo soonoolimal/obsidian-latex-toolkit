@@ -219,7 +219,7 @@ const FLASH_COLOR = '--latex-toolkit-flash-color';
 const FLASH_SHARE = '40%';
 
 /** The colour in which a formula lights up when the settings name none. */
-export const FLASH_DEFAULT = 'yellow';
+export const FLASH_DEFAULT = 'khaki';
 
 /** The rule for the colour in which a formula lights up, which is made translucent. */
 export function flashCss(color: string, palette: ReadonlyMap<string, string>): string {
