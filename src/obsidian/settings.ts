@@ -387,7 +387,7 @@ export class SettingsTab extends PluginSettingTab {
 		});
 	}
 
-	/** The heading of a group, with a button that puts the settings of the group back to their defaults. */
+	/** The heading of a group, with a button that puts the settings of the group back to their defaults at once. */
 	private headingOf(
 		heading: string,
 		keys: (keyof Settings)[],
@@ -396,28 +396,21 @@ export class SettingsTab extends PluginSettingTab {
 			button
 				.setIcon('rotate-ccw')
 				.setTooltip('Reset to defaults')
-				.onClick(() => this.confirmReset(heading, keys));
+				.onClick(() => this.reset(keys));
 		return { heading, extraButtons: [reset] };
 	}
 
-	/**
-	 * Asks first, because what was typed in is lost.
-	 *
-	 * @param heading The group to put back. Without it, all settings.
-	 */
-	private confirmReset(heading?: string, keys?: (keyof Settings)[]): void {
-		const what =
-			heading === undefined
-				? 'Your colors, label sizes, environments and words for notes are replaced by the defaults.'
-				: 'The settings of this group are replaced by their defaults.';
+	/** Asks first, because the lists that were typed in are lost. */
+	private confirmReset(): void {
 		new ConfirmationModal(this.app)
-			.setTitle(heading === undefined ? 'Reset to defaults?' : `Reset ${heading}?`)
-			.setContent(`${what} This cannot be undone.`)
-			.addButton((button) => button.setButtonText('Reset').setDestructive().onClick(() => this.reset(keys)))
+			.setTitle('Reset to defaults?')
+			.setContent('Your colors, label sizes, environments and words for notes are replaced by the defaults. This cannot be undone.')
+			.addButton((button) => button.setButtonText('Reset').setDestructive().onClick(() => this.reset()))
 			.addCancelButton()
 			.open();
 	}
 
+	/** @param keys The settings to put back. Without them, all. */
 	private reset(keys?: (keyof Settings)[]): void {
 		const defaults = readSettings(null);
 		void this.owner.changeSettings(keys ? Object.fromEntries(keys.map((key) => [key, defaults[key]])) : defaults);
