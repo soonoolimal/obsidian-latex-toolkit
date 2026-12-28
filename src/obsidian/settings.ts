@@ -59,7 +59,7 @@ export class SettingsTab extends PluginSettingTab {
 					},
 					{
 						name: 'Words for Notes',
-						desc: 'Separate words with spaces. Typing where gives \\text{where }.',
+						desc: withDefault('Separate words with spaces. Typing where gives \\text{where }.', 'noteWords'),
 						control: {
 							type: 'text',
 							key: 'noteWords',
@@ -84,14 +84,16 @@ export class SettingsTab extends PluginSettingTab {
 					},
 					{
 						name: 'Gap',
-						desc: 'A length such as 0.5em or 6pt.',
+						desc: withDefault('A length such as 0.5em or 6pt.', 'rowGapSize'),
 						control: { type: 'text', key: 'rowGapSize', validate: (value) => checkRowGapSize(value) ?? undefined },
 						visible: hasGap,
 					},
 					{
 						name: 'Environments',
-						desc:
+						desc: withDefault(
 							'Separate names with spaces. Supported: align, gather, cases, split, multline, alignat, flalign, eqnarray, array, and matrices such as bmatrix. Each includes its * version. Versions with -ed, such as aligned, can be added too.',
+							'rowGapEnvironments',
+						),
 						control: {
 							type: 'text',
 							key: 'rowGapEnvironments',
@@ -399,7 +401,10 @@ export class SettingsTab extends PluginSettingTab {
 }
 
 /** A description with the value that Reset to Defaults brings back, on a line of its own. */
-function withDefault(desc: string, key: 'blockSize' | 'listHeight'): string {
+function withDefault(
+	desc: string,
+	key: 'noteWords' | 'rowGapSize' | 'rowGapEnvironments' | 'blockSize' | 'listHeight',
+): string {
 	return `${desc}\nDefault: ${DEFAULT_SETTINGS[key]}`;
 }
 
