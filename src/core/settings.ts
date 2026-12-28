@@ -1,7 +1,7 @@
 /** The settings of the plugin, as they stand in data.json (docs/features.md 5, 6). */
 import { hasLabel, SIZES, type Size } from './display/label-size';
 import { isColor, isColorName, type PaletteColor } from './display/palette';
-import { isLength } from './display/row-gap';
+import { ENVIRONMENTS, isLength, readEnvironments } from './display/row-gap';
 
 export interface LabelSize {
 	/** Without the backslash, such as `underbrace`. */
@@ -13,21 +13,23 @@ export interface Settings {
 	rowGap: boolean;
 	/** A length such as `0.5em`. */
 	rowGapSize: string;
-	/** Names without `*`. */
-	rowGapEnvironments: string[];
+	/** Names with commas between them. */
+	rowGapEnvironments: string;
 	labelSizes: LabelSize[];
 	palette: PaletteColor[];
-	/** Whether Shift+Enter puts a comma behind the condition in `cases`. */
+	/** Whether Shift+Enter puts a comma behind a row of `cases`. */
 	casesComma: boolean;
 	/** Whether `where`, `if` and the like get `&&` or `\qquad` in front. */
 	annotationPrefix: boolean;
+	/** Whether a quote shows the drawn formula below its source. */
+	quoteResult: boolean;
 	statusBar: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
 	rowGap: true,
 	rowGapSize: '0.5em',
-	rowGapEnvironments: ['align', 'gather', 'cases'],
+	rowGapEnvironments: 'align, gather, cases',
 	labelSizes: ['underbrace', 'overbrace', 'xrightarrow', 'xleftarrow'].map((command) => ({ command, size: 'large' })),
 	palette: [
 		{ name: 'red', color: 'crimson' },
@@ -39,6 +41,7 @@ export const DEFAULT_SETTINGS: Settings = {
 	],
 	casesComma: true,
 	annotationPrefix: true,
+	quoteResult: true,
 	statusBar: false,
 };
 
@@ -53,9 +56,7 @@ export function readSettings(data: unknown): Settings {
 	return {
 		rowGap: flag('rowGap', DEFAULT_SETTINGS.rowGap),
 		rowGapSize: checkRowGapSize(rowGapSize) === null ? String(rowGapSize) : DEFAULT_SETTINGS.rowGapSize,
-		rowGapEnvironments: (Array.isArray(rowGapEnvironments) ? rowGapEnvironments : DEFAULT_SETTINGS.rowGapEnvironments).filter(
-			(name) => typeof name === 'string',
-		),
+		rowGapEnvironments: typeof rowGapEnvironments === 'string' ? rowGapEnvironments : DEFAULT_SETTINGS.rowGapEnvironments,
 		labelSizes: (Array.isArray(labelSizes) ? labelSizes.filter(isLabelSize) : DEFAULT_SETTINGS.labelSizes).map(
 			({ command, size }) => ({ command, size }),
 		),
@@ -64,6 +65,7 @@ export function readSettings(data: unknown): Settings {
 		),
 		casesComma: flag('casesComma', DEFAULT_SETTINGS.casesComma),
 		annotationPrefix: flag('annotationPrefix', DEFAULT_SETTINGS.annotationPrefix),
+		quoteResult: flag('quoteResult', DEFAULT_SETTINGS.quoteResult),
 		statusBar: flag('statusBar', DEFAULT_SETTINGS.statusBar),
 	};
 }
@@ -71,6 +73,15 @@ export function readSettings(data: unknown): Settings {
 /** What is wrong with a gap, or `null`. */
 export function checkRowGapSize(size: unknown): string | null {
 	return typeof size === 'string' && isLength(size) ? null : 'Not a length. Write a number and a unit, such as 0.5em or 6pt.';
+}
+
+/** What is wrong with a list of environments, or `null`. */
+export function checkEnvironments(list: string): string | null {
+	const names = [...readEnvironments(list)];
+	if (names.length === 0 || !/^[A-Za-z*,\s\\]*$/.test(list)) return 'Write names with commas between them, such as align, gather.';
+	const known = Object.values(ENVIRONMENTS).flat();
+	const unknown = names.filter((name) => !known.includes(name));
+	return unknown.length === 0 ? null : `Not supported: ${unknown.join(', ')}.`;
 }
 
 /** What is wrong with an entry of the label sizes, or `null`. Its command may still be empty. */

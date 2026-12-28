@@ -51,7 +51,7 @@ describe('annotationPrefix', () => {
 
 describe('annotationExamples', () => {
 	it('shows each kind of place', () => {
-		expect(annotationExamples().map(({ result }) => result)).toEqual([
+		expect(annotationExamples().map(([, result]) => result)).toEqual([
 			'x &&\\text{if }',
 			'&\\qquad\\text{if }',
 			'x &\\text{if }',

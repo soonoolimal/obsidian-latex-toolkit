@@ -5,6 +5,7 @@ import { changesNote, makeTransform, type Transform } from './core/display/trans
 import { colorsOf, DEFAULT_SETTINGS, readSettings, type Settings } from './core/settings';
 import { describeNodes, getCursorContext } from './editor/context';
 import { formulaHighlight } from './editor/highlight/highlight';
+import { HIDE_RESULT_CSS } from './editor/highlight/quote-marks';
 import { snippetInput } from './editor/input';
 import { measureBrackets } from './obsidian/bracket-size';
 import { describeFormulas } from './obsidian/diagnostics';
@@ -28,16 +29,16 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 	}));
 	private readonly mathJax = new MathJaxHook(unchanged);
 	private statusBar: HTMLElement | null = null;
-	/** Its rules depend on the settings, so they cannot stand in styles.css. */
-	private readonly paletteStyle = document.createElement('style');
+	/** Rules that depend on the settings, so they cannot stand in styles.css. */
+	private readonly style = document.createElement('style');
 	/** How the open notes were drawn. */
 	private drawn = unchanged;
 	private readonly redrawLater = debounce(() => this.redraw(this.mathJax.transform), REDRAW_DELAY_MS, true);
 
 	async onload(): Promise<void> {
 		this.statusBar = this.addStatusBarItem();
-		document.head.append(this.paletteStyle);
-		this.register(() => this.paletteStyle.remove());
+		document.head.append(this.style);
+		this.register(() => this.style.remove());
 		this.settings = readSettings(await this.loadData());
 		this.applySettings();
 		this.addSettingTab(new SettingsTab(this.app, this));
@@ -87,7 +88,8 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 	private applySettings(): void {
 		this.snippets.rebuild();
 		this.mathJax.transform = makeTransform(this.settings);
-		this.paletteStyle.textContent = paletteCss(colorsOf(this.settings.palette));
+		const { palette, quoteResult } = this.settings;
+		this.style.textContent = [paletteCss(colorsOf(palette)), quoteResult ? '' : HIDE_RESULT_CSS].join('\n');
 		this.statusBar?.toggle(this.settings.statusBar);
 	}
 

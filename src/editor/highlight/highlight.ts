@@ -3,10 +3,10 @@ import type { Extension } from '@codemirror/state';
 import { bracketTheme, markBrackets, markPairAtCursor } from './brackets';
 import { dollarTheme, markDollars } from './dollars';
 import { markFormulas } from './marks';
-import { hideQuoteMarks, quoteMarkTheme } from './quote-marks';
+import { hideQuoteMarks, markLastLine, quoteMarkTheme } from './quote-marks';
 
 export const formulaHighlight: Extension = [
-	markFormulas([markBrackets, markPairAtCursor, markDollars, hideQuoteMarks]),
+	markFormulas([markBrackets, markPairAtCursor, markDollars, hideQuoteMarks, markLastLine]),
 	bracketTheme,
 	dollarTheme,
 	quoteMarkTheme,

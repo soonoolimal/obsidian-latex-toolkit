@@ -1,7 +1,7 @@
 import { EditorState } from '@codemirror/state';
 import { describe, expect, it } from 'vitest';
 import { formulasIn } from '../../src/editor/context';
-import { hideQuoteMarks } from '../../src/editor/highlight/quote-marks';
+import { hideQuoteMarks, markLastLine } from '../../src/editor/highlight/quote-marks';
 import { fakeMarkdown } from './fake-markdown';
 
 /** The note with the hidden marks replaced by `_`. `‸` marks the cursor. */
@@ -33,5 +33,22 @@ describe('hideQuoteMarks', () => {
 
 	it('stops where the quote ends', () => {
 		expect(draw('> $$\n> x\n\n> y‸')).toBe('> $$\n__x\n\n> y');
+	});
+});
+
+describe('markLastLine', () => {
+	const linesOf = (doc: string): number[] => {
+		const state = EditorState.create({ doc, extensions: fakeMarkdown });
+		const marks = formulasIn(state, 0, doc.length).flatMap((formula) => markLastLine(state, formula));
+		return marks.map(({ from }) => state.doc.lineAt(from).number);
+	};
+
+	it('finds the line where a block formula of a quote ends', () => {
+		expect(linesOf('> $$\n> x\n> $$\n> $$y$$\n> $z$')).toEqual([3, 4]);
+	});
+
+	it('leaves other formulas alone', () => {
+		expect(linesOf('$$\nx\n$$')).toEqual([]);
+		expect(linesOf('> $$\n> x')).toEqual([]);
 	});
 });
