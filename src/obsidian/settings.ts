@@ -52,11 +52,6 @@ export class SettingsTab extends PluginSettingTab {
 						control: { type: 'toggle', key: 'casesComma' },
 					},
 					{
-						name: 'Column for Notes',
-						desc: `Puts && (align), & (cases) or \\qquad (elsewhere) before ${listOf([...notes, 'the words below'])}.`,
-						control: { type: 'toggle', key: 'annotationPrefix' },
-					},
-					{
 						name: 'Words for Notes',
 						desc: 'Separate words with spaces. Typing where gives \\text{where }.',
 						control: {
@@ -64,6 +59,11 @@ export class SettingsTab extends PluginSettingTab {
 							key: 'noteWords',
 							validate: (value) => checkNoteWords(value, (word) => formulaNames.some(({ name }) => name === word)) ?? undefined,
 						},
+					},
+					{
+						name: 'Column for Notes',
+						desc: `Puts && (align), & (cases) or \\qquad (elsewhere) before ${listOf([...notes, 'the words above'])}.`,
+						control: { type: 'toggle', key: 'annotationPrefix' },
 					},
 				],
 			},
