@@ -995,7 +995,7 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 |---|---|
 | `Reload snippets.js` | `snippets.js`를 다시 읽습니다. |
 | `Copy diagnostics` | Obsidian과 MathJax의 버전, 커서 주변의 구조를 복사합니다. 노트의 글은 들어가지 않습니다. Obsidian을 올린 뒤 동작이 이상할 때 씁니다. |
-| `Auto-number equations` | 노트의 수식에 번호를 매깁니다(13장). 노트가 열려 있으면 편집 모드와 읽기 모드 모두에서 나옵니다. |
+| `Auto number equations` | 노트의 수식에 번호를 매깁니다(13장). 노트가 열려 있으면 편집 모드와 읽기 모드 모두에서 나옵니다. |
 
 | 알림 | 뜻 |
 |---|---|
@@ -1042,7 +1042,7 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 
 ## 13. 수식 번호
 
-명령 `Auto-number equations`를 실행하면 노트의 별행 수식에 번호를 매기고, `\tag`의 자리와 인용을 맞춥니다. Ctrl+P에서 실행합니다. 이 장의 표에서 "실행 전"과 "실행 후"는 노트 전체입니다.
+명령 `Auto number equations`를 실행하면 노트의 별행 수식에 번호를 매기고, `\tag`의 자리와 인용을 맞춥니다. Ctrl+P에서 실행합니다. 이 장의 표에서 "실행 전"과 "실행 후"는 노트 전체입니다.
 
 ### 13.1 번호
 
