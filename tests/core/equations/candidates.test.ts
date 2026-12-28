@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { candidates, matching } from '../../../src/core/equations/candidates';
+import { candidates, listCss, matching } from '../../../src/core/equations/candidates';
 
 const note = (...lines: string[]): string => lines.join('\n');
 
@@ -76,5 +76,23 @@ describe('matching', () => {
 
 	it('leaves out the numbers that the citation names already', () => {
 		expect(labels('1.', ['1.1'])).toEqual(['1.2', '1.1.1']);
+	});
+});
+
+describe('listCss', () => {
+	const RULE = '.suggestion-container:has(.latex-toolkit-suggestion)';
+
+	it('lets the list be as wide as its formulas unless a width is given', () => {
+		expect(listCss('', '')).toBe(`${RULE} { max-width: none; }`);
+		expect(listCss('', '400')).toBe(`${RULE} { max-width: none; max-height: 400px; }`);
+	});
+
+	it('sets the width and the largest height', () => {
+		expect(listCss('600', ' 400 ')).toBe(`${RULE} { width: 600px; max-width: 600px; max-height: 400px; }`);
+	});
+
+	it('writes nothing but a number of pixels', () => {
+		expect(listCss('600px', '0')).toBe(`${RULE} { max-width: none; }`);
+		expect(listCss('1; } body { display: none', '')).toBe(`${RULE} { max-width: none; }`);
 	});
 });

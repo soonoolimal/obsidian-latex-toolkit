@@ -14,11 +14,10 @@ import {
 	finishRenderMath,
 	renderMath,
 } from 'obsidian';
-import { type Candidate, candidates, matching } from '../../core/equations/candidates';
+import { type Candidate, candidates, ENTRY_CLASS, matching } from '../../core/equations/candidates';
 import { CITATION_WORD } from '../../core/equations/citations';
 import { citationAt } from '../../editor/equations/citation';
 
-const ENTRY_CLASS = 'latex-toolkit-suggestion';
 const LABEL_CLASS = 'latex-toolkit-suggestion-label';
 const FORMULA_CLASS = 'latex-toolkit-suggestion-formula';
 /** For the rows of a formula that the number does not name. */

@@ -4,6 +4,7 @@ import { hasLabel, SIZES, type Size } from '../core/display/label-size';
 import type { PaletteColor } from '../core/display/palette';
 import {
 	checkEnvironments,
+	checkListSize,
 	checkLabelSize,
 	checkNoteWords,
 	checkPaletteColor,
@@ -170,6 +171,16 @@ export class SettingsTab extends PluginSettingTab {
 						name: 'Color of Missing Numbers',
 						desc: 'A citation shows ??? for a number that no equation has. Empty, it is the error color of Obsidian.',
 						render: (setting: Setting) => this.renderOwnColor(setting, 'missingColor', '--text-error'),
+					},
+					{
+						name: 'List Width',
+						desc: 'Width of the list that completes a number, in pixels. Empty, the list is as wide as its formulas. A formula that does not fit can be scrolled.',
+						control: { type: 'text', key: 'listWidth', placeholder: 'Fit', validate: (value) => checkListSize(value) ?? undefined },
+					},
+					{
+						name: 'List Height',
+						desc: 'The list is at most this high, in pixels. A longer list can be scrolled. Empty, Obsidian sets its height.',
+						control: { type: 'text', key: 'listHeight', placeholder: 'Default', validate: (value) => checkListSize(value) ?? undefined },
 					},
 				],
 			},
