@@ -31,20 +31,6 @@ export function annotationPrefix({ environment, braceDepth, cellsBefore, row }: 
 	return '\\qquad';
 }
 
-/** What typing `if` gives, for the settings screen. */
-export function annotationExamples(): [place: string, result: string][] {
-	const spots: [string, string | null, string][] = [
-		['align, after a formula', 'align', 'x '],
-		['align, in a new row', 'align', ''],
-		['cases, after a value', 'cases', 'x '],
-		['Elsewhere, after a formula', null, 'x '],
-	];
-	return spots.map(([place, environment, row]) => {
-		const prefix = annotationPrefix({ environment, row, braceDepth: 0, cellsBefore: 0 });
-		return [place, `${row}${prefix}\\text{if }`];
-	});
-}
-
 export function isCases(environment: string | null): boolean {
 	return environment !== null && CASES.test(environment);
 }

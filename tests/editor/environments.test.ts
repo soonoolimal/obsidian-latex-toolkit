@@ -119,11 +119,12 @@ describe('Shift+Enter', () => {
 		expect(typeIn('cases', rows, '⏎')).toBe(expected);
 	});
 
-	it('leaves a matrix from an empty row', () => {
-		expect(type('mat1⏎⏎x')).toBe('\\begin{bmatrix}\n1\n\\end{bmatrix}x‸');
-		expect(type('mat1⏎⏎↶')).toBe('\\begin{bmatrix}\n1 \\\\\n‸\n\\end{bmatrix}');
-		expect(new Typist('$‸$').type('mat1⏎⏎').text).toBe('$\\begin{bmatrix}1\\end{bmatrix}‸$');
-		expect(typeIn('bmatrix', '1 \\\\\n‸ \\\\\n2', '⏎')).toBe('1 \\\\\n \\\\\n‸\n2');
+	it('does the same in an empty row, whatever the environment is', () => {
+		for (const name of ['align*', 'bmatrix']) {
+			expect(typeIn(name, '1 \\\\\n‸', '⏎')).toBe('1 \\\\\n\\\\\n‸');
+			expect(typeIn(name, '1 \\\\\n‸ \\\\\n2', '⏎')).toBe('1 \\\\\n \\\\\n‸\n2');
+		}
+		expect(new Typist('$‸$').type('mat1⏎⏎2').text).toBe('$\\begin{bmatrix}1 \\\\ 2‸\\end{bmatrix}$');
 	});
 
 	it('keeps what Tab selected', () => {
