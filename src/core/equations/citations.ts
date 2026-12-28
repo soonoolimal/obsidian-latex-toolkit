@@ -218,12 +218,13 @@ const FLASH_COLOR = '--latex-toolkit-flash-color';
 /** How much of the chosen colour shows. The formula must stay readable through it. */
 const FLASH_SHARE = '40%';
 
-/**
- * The rule for the colour in which a formula lights up, which is made translucent. Without a
- * colour, styles.css gives the colour that Obsidian has for highlighted text.
- */
+/** The colour in which a formula lights up when the settings name none. */
+export const FLASH_DEFAULT = 'yellow';
+
+/** The rule for the colour in which a formula lights up, which is made translucent. */
 export function flashCss(color: string, palette: ReadonlyMap<string, string>): string {
-	const value = palette.get(color) ?? color;
+	const name = color || FLASH_DEFAULT;
+	const value = palette.get(name) ?? name;
 	if (!/^[^;{}]+$/.test(value)) return '';
 	return `body .${FLASH_CLASS} { ${FLASH_COLOR}: color-mix(in srgb, ${value} ${FLASH_SHARE}, transparent); }`;
 }
