@@ -8,6 +8,7 @@ import {
 	checkPaletteColor,
 	checkRowGapSize,
 	colorsOf,
+	defaultColorOf,
 	DEFAULT_SETTINGS,
 	labelSizesOf,
 	readSettings,
@@ -166,9 +167,23 @@ describe('checks', () => {
 		const palette = [
 			{ name: 'red', color: 'crimson' },
 			{ name: '', color: 'blue' },
-			{ name: 'green', color: '' },
+			{ name: 'teal', color: '' },
 			{ name: 'a b', color: 'blue' },
 		];
 		expect([...colorsOf(palette)]).toEqual([['red', 'crimson']]);
+	});
+
+	it('keeps the default colour of a default name whose colour is empty', () => {
+		const palette = [
+			{ name: 'green', color: '' },
+			{ name: 'red', color: 'tomato' },
+			{ name: 'teal', color: '' },
+		];
+		expect([...colorsOf(palette)]).toEqual([
+			['red', 'tomato'],
+			['green', 'limegreen'],
+		]);
+		expect(defaultColorOf('green')).toBe('limegreen');
+		expect(defaultColorOf('teal')).toBe('');
 	});
 });

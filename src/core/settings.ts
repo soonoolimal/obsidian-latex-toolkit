@@ -182,8 +182,14 @@ export function labelSizesOf(list: LabelSize[]): Map<string, Size> {
 
 /** The colours that can be used: those with a proper name and a proper value. */
 export function colorsOf(palette: PaletteColor[]): Map<string, string> {
-	const valid = palette.filter(({ name, color }) => isColorName(name) && isColor(color));
+	const filled = palette.map(({ name, color }) => ({ name, color: color || defaultColorOf(name) }));
+	const valid = filled.filter(({ name, color }) => isColorName(name) && isColor(color));
 	return firstOfEach(valid.map(({ name, color }) => [name, color]));
+}
+
+/** The colour that a name of the default palette has there, which it keeps while its own is empty. Else nothing. */
+export function defaultColorOf(name: string): string {
+	return DEFAULT_SETTINGS.palette.find((color) => color.name === name)?.color ?? '';
 }
 
 /** Of entries with the same name, the first one counts. */
