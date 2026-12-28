@@ -53,16 +53,26 @@ const NOT_NAMES = ['math.visual', 'math.expand'];
 /** Block environments. Matrices also work in inline formulas. */
 const isBlockOnly = (entry: SnippetEntry): boolean => entry.group.startsWith('env.') && entry.category !== 'MAT';
 
-export function buildTables(data: SnippetData): NameTables {
+export interface TableOptions {
+	/** Whether `where`, `if` and the like get `&&` or `\qquad` in front (docs/features.md 5.2). */
+	annotationPrefix: boolean;
+}
+
+export function buildTables(data: SnippetData, options: TableOptions = { annotationPrefix: true }): NameTables {
 	const entries = data.entries.filter((entry) => !entry.group.startsWith('text.'));
 	return {
-		inline: buildTable(entries.filter((entry) => !isBlockOnly(entry)), data.split, 'inline'),
-		block: buildTable(entries, data.split, 'block'),
+		inline: buildTable(entries.filter((entry) => !isBlockOnly(entry)), data.split, 'inline', options),
+		block: buildTable(entries, data.split, 'block', options),
 		text: buildTextTable(data),
 	};
 }
 
-function buildTable(entries: SnippetEntry[], split: [string, string][], kind: FormulaKind): NameTable {
+function buildTable(
+	entries: SnippetEntry[],
+	split: [string, string][],
+	kind: FormulaKind,
+	{ annotationPrefix }: TableOptions,
+): NameTable {
 	const names = new Map<string, SnippetEntry>();
 	const outputs = new Map<string, Output>();
 	const beginnings = new Set<string>();
@@ -71,7 +81,8 @@ function buildTable(entries: SnippetEntry[], split: [string, string][], kind: Fo
 		if (NOT_NAMES.includes(entry.group) || names.has(name)) continue;
 		names.set(name, entry);
 		const output = makeOutput(entry, kind);
-		if (output) outputs.set(name, output);
+		if (output?.kind === 'annotation' && !annotationPrefix) outputs.set(name, { ...output, kind: 'template' });
+		else if (output) outputs.set(name, output);
 		for (let length = 1; length < name.length; length++) beginnings.add(name.slice(0, length));
 	}
 

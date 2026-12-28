@@ -21,8 +21,10 @@ other environment, and notes such as `where` and `if` go to the right column. Br
 in them. Tab also goes behind the next closing bracket and out of the formula, and Backspace in an empty
 `$$` takes both dollars away. Brackets are coloured by pair, the pair around the cursor is marked, and
 brackets or dollars without a partner are red. Block formulas in callouts are drawn without the `>` that
-Live Preview adds. The status bar shows how the plugin reads the place of the cursor, and a test command
-checks the MathJax hook.
+Live Preview adds. On the screen only, the rows of `align`, `gather` and `cases` get a gap of `0.5em`,
+and the labels of braces and long arrows are drawn larger. The settings change both, switch the comma in
+`cases` and the column for notes on or off, and show in the status bar how the plugin reads the place of
+the cursor.
 
 ## Repository layout
 
@@ -31,7 +33,7 @@ src/                     plugin source (the only thing that is built)
   main.ts                entry point, connects the parts below
   core/                  pure functions on strings, no Obsidian or CodeMirror
   editor/                code for CodeMirror (the editor of Obsidian)
-  obsidian/              code for the Obsidian API: files, status bar, MathJax
+  obsidian/              code for the Obsidian API: files, settings, status bar, MathJax
 tests/                   automatic tests, same layout as src/
 snippets.js              snippet definitions (names, abbreviations, templates)
 manifest.json            Obsidian plugin manifest

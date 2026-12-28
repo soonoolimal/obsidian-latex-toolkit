@@ -53,8 +53,12 @@ export function leaveEnvironment(state: EditorState): TransactionSpec | null {
 	return place && place.cells !== 'matrix' && isBlank(place) ? moveTo(place.end.to) : null;
 }
 
-/** Shift+Enter: ends the row with `\\`, or leaves a matrix from an empty row. */
-export function startNewRow(state: EditorState): TransactionSpec | null {
+/**
+ * Shift+Enter: ends the row with `\\`, or leaves a matrix from an empty row.
+ *
+ * @param casesComma Whether a comma goes after the condition in `cases`.
+ */
+export function startNewRow(state: EditorState, casesComma: boolean): TransactionSpec | null {
 	const cursor = placeAtCursor(state);
 	if (!cursor || cursor.tex.mode === 'name') return null;
 	const isInline = cursor.formula.kind === 'inline';
@@ -70,7 +74,7 @@ export function startNewRow(state: EditorState): TransactionSpec | null {
 	const mark = /^[ \t]*\\\\\*?(?:[ \t]*\[[^\]\n]*\])?/.exec(place.after);
 	if (mark) return insert(place.pos + mark[0].length, lineBreak);
 
-	const comma = needsComma(place) ? ',' : '';
+	const comma = casesComma && needsComma(place) ? ',' : '';
 	const gap = needsSpace(place.line, '\\\\', place.cells) ? ' ' : '';
 	return replaceSpaces(place, `${comma}${gap}\\\\${lineBreak}`);
 }
@@ -131,7 +135,7 @@ function leaveFromEmptyRow(state: EditorState, { pos, formula, rowStart, after, 
 	return { ...moveTo(end.to - (to - from)), changes: { from, to }, userEvent: 'input' };
 }
 
-/** In `cases`, a comma goes after the condition (docs/features.md 5.1). */
+/** Whether the condition in a row of `cases` has no comma yet (docs/features.md 5.1). */
 function needsComma({ environment, tex, row, after }: Place): boolean {
 	if (!isCases(environment) || tex.cellsBefore === 0 || !/^[ \t]*(?:\n|$)/.test(after)) return false;
 	return !/(?:[,;.]\s*\}*|&)\s*$/.test(row);

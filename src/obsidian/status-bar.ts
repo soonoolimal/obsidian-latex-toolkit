@@ -4,8 +4,9 @@ import type { Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { getCursorContext, type CursorContext } from '../editor/context';
 
-export function statusBarExtension(element: HTMLElement): Extension {
+export function statusBarExtension(element: HTMLElement, isShown: () => boolean): Extension {
 	return EditorView.updateListener.of((update) => {
+		if (!isShown()) return;
 		const parsed = syntaxTree(update.startState) !== syntaxTree(update.state);
 		if (!update.docChanged && !update.selectionSet && !update.focusChanged && !parsed) return;
 		if (update.view.hasFocus) element.setText(describeContext(getCursorContext(update.state)));

@@ -1,1 +1,9 @@
-/* LaTeX Toolkit styles. Intentionally empty until features are ported. */
+/*
+ * In a quote, a callout or a list, Live Preview puts a block formula inside a line of text. A block
+ * there leaves an empty line above and below it.
+ */
+.markdown-source-view.mod-cm6 .cm-line .math-block {
+	display: inline-block;
+	width: 100%;
+	vertical-align: top;
+}

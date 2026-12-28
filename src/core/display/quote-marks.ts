@@ -12,8 +12,3 @@ export function removeQuoteMarks(tex: string): string {
 	// In a callout every line has the marks. More of them on a single line belong to the formula.
 	return lines.length === 0 ? tex : dropQuoteMarks(tex, Math.min(...lines.map(quoteDepth)));
 }
-
-/** Whether a note may have a block formula in a callout. */
-export function mayQuoteFormula(note: string): boolean {
-	return />.*\$\$/.test(note);
-}

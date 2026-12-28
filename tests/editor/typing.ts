@@ -3,6 +3,7 @@ import { history, undo } from '@codemirror/commands';
 import { EditorSelection, EditorState, type TransactionSpec } from '@codemirror/state';
 import { vi } from 'vitest';
 import type { FixedSize } from '../../src/core/engine/brackets';
+import type { NameTables } from '../../src/core/snippets/table';
 import { onBackspace, onCharacter, onShiftEnter, onShiftTab, onTab, onUndo, type Response } from '../../src/editor/keys';
 import { bracketMeasure } from '../../src/editor/brackets/resize';
 import { session } from '../../src/editor/session';
@@ -25,11 +26,16 @@ const measureRoughly = (formula: string): FixedSize => {
 	return formula.includes('\\frac') ? '\\Big' : '';
 };
 
+export interface TypingOptions {
+	tables?: NameTables;
+	casesComma?: boolean;
+}
+
 export class Typist {
 	private state: EditorState;
 
 	/** `‸` marks the cursor. Two of them mark a selection. `pause` is the time between two keys in ms. */
-	constructor(text: string, private readonly pause = 100) {
+	constructor(text: string, private readonly pause = 100, private readonly options: TypingOptions = {}) {
 		const [before = '', second = '', third] = text.split('‸');
 		const anchor = before.length;
 		this.state = EditorState.create({
@@ -43,6 +49,10 @@ export class Typist {
 				EditorState.allowMultipleSelections.of(true),
 			],
 		});
+	}
+
+	private get tables(): NameTables {
+		return this.options.tables ?? tables;
 	}
 
 	type(keys: string): this {
@@ -79,10 +89,10 @@ export class Typist {
 	private press(key: string): void {
 		const { from, to, head } = this.state.selection.main;
 		if (key === TAB || key === SHIFT_TAB) {
-			if (this.follow(key === TAB ? onTab(this.state, tables) : onShiftTab(this.state))) return;
+			if (this.follow(key === TAB ? onTab(this.state, this.tables) : onShiftTab(this.state))) return;
 			this.apply({ changes: { from, to, insert: '<tab>' }, selection: { anchor: from + 5 } });
 		} else if (key === SHIFT_ENTER) {
-			if (this.follow(onShiftEnter(this.state))) return;
+			if (this.follow(onShiftEnter(this.state, this.options.casesComma ?? true))) return;
 			this.apply({ ...this.state.replaceSelection('<enter>'), userEvent: 'input' });
 		} else if (key === BACKSPACE) {
 			if (this.follow(onBackspace(this.state))) return;
@@ -99,7 +109,7 @@ export class Typist {
 		} else if (key === LEFT || key === RIGHT) {
 			this.apply({ selection: { anchor: head + (key === LEFT ? -1 : 1) }, userEvent: 'select' });
 		} else {
-			if (this.follow(onCharacter(this.state, from, to, key, tables))) return;
+			if (this.follow(onCharacter(this.state, from, to, key, this.tables))) return;
 			this.apply({ ...this.state.replaceSelection(key), userEvent: 'input.type' });
 		}
 	}

@@ -41,8 +41,8 @@ export function onShiftTab(state: EditorState): Response {
 	return respond(state, moveToHole(state, -1) ?? tabBack(state));
 }
 
-export function onShiftEnter(state: EditorState): Response {
-	return respond(state, startNewRow(state));
+export function onShiftEnter(state: EditorState, casesComma: boolean): Response {
+	return respond(state, startNewRow(state, casesComma));
 }
 
 function respond(state: EditorState, change: TransactionSpec | null): Response {

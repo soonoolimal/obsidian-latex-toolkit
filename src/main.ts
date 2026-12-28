@@ -1,28 +1,52 @@
 import type { EditorView } from '@codemirror/view';
-import { apiVersion, MarkdownView, Notice, Plugin } from 'obsidian';
-import { mayQuoteFormula } from './core/display/quote-marks';
+import { apiVersion, debounce, MarkdownView, Notice, Plugin } from 'obsidian';
+import { changesNote, makeTransform, type Transform } from './core/display/transform';
+import { DEFAULT_SETTINGS, readSettings, type Settings } from './core/settings';
 import { describeNodes, getCursorContext } from './editor/context';
 import { formulaHighlight } from './editor/highlight/highlight';
 import { snippetInput } from './editor/input';
-import { displayTest } from './obsidian/display-test';
 import { measureBrackets } from './obsidian/bracket-size';
+import { describeFormulas } from './obsidian/diagnostics';
 import { MathJaxHook, redrawNotes } from './obsidian/mathjax';
+import { type SettingsOwner, SettingsTab } from './obsidian/settings';
 import { SnippetsFile } from './obsidian/snippets-file';
 import { statusBarExtension } from './obsidian/status-bar';
 
+/** Time for typing a setting before the notes are drawn again. */
+const REDRAW_DELAY_MS = 500;
+
+/** How Obsidian draws a formula without the plugin. */
+const unchanged: Transform = (tex) => tex;
+
 /** Entry point. Only connects the parts; each part lives in its own file. */
-export default class LatexToolkitPlugin extends Plugin {
-	private readonly snippets = new SnippetsFile(this);
-	private readonly mathJax = new MathJaxHook();
+export default class LatexToolkitPlugin extends Plugin implements SettingsOwner {
+	settings = DEFAULT_SETTINGS;
+	private readonly snippets = new SnippetsFile(this, () => this.settings);
+	private readonly mathJax = new MathJaxHook(unchanged);
+	private statusBar: HTMLElement | null = null;
+	/** How the open notes were drawn. */
+	private drawn = unchanged;
+	private readonly redrawLater = debounce(() => this.redraw(this.mathJax.transform), REDRAW_DELAY_MS, true);
 
 	async onload(): Promise<void> {
-		this.registerEditorExtension(snippetInput(() => this.snippets.names, measureBrackets));
+		this.statusBar = this.addStatusBarItem();
+		this.settings = readSettings(await this.loadData());
+		this.applySettings();
+		this.addSettingTab(new SettingsTab(this.app, this));
+
+		this.registerEditorExtension(
+			snippetInput({
+				getTables: () => this.snippets.names,
+				measureBrackets,
+				getCasesComma: () => this.settings.casesComma,
+			}),
+		);
 		this.registerEditorExtension(formulaHighlight);
-		this.registerEditorExtension(statusBarExtension(this.addStatusBarItem()));
+		this.registerEditorExtension(statusBarExtension(this.statusBar, () => this.settings.statusBar));
 		this.register(() => {
-			const isTesting = this.mathJax.rendering !== null;
 			this.mathJax.remove();
-			void redrawNotes(this.app, isTesting ? undefined : mayQuoteFormula);
+			this.redrawLater.cancel();
+			void this.redraw(unchanged);
 		});
 		this.addCommands();
 
@@ -33,11 +57,31 @@ export default class LatexToolkitPlugin extends Plugin {
 
 			if (await this.mathJax.install()) {
 				// Obsidian drew the notes that were open already without the plugin.
-				await redrawNotes(this.app, mayQuoteFormula);
+				await this.redraw(this.mathJax.transform);
 			} else {
 				new Notice('LaTeX Toolkit: could not connect to MathJax. Run "Copy diagnostics" and report it.');
 			}
 		});
+	}
+
+	async changeSettings(change: Partial<Settings>): Promise<void> {
+		this.settings = { ...this.settings, ...change };
+		this.applySettings();
+		this.redrawLater();
+		await this.saveData(this.settings);
+	}
+
+	private applySettings(): void {
+		this.snippets.rebuild();
+		this.mathJax.transform = makeTransform(this.settings);
+		this.statusBar?.toggle(this.settings.statusBar);
+	}
+
+	/** Draws the open notes again whose formulas look different now. */
+	private async redraw(transform: Transform): Promise<void> {
+		const before = this.drawn;
+		this.drawn = transform;
+		await redrawNotes(this.app, (note) => changesNote(note, before, transform));
 	}
 
 	private addCommands(): void {
@@ -47,27 +91,17 @@ export default class LatexToolkitPlugin extends Plugin {
 			callback: () => void this.snippets.reload(),
 		});
 		this.addCommand({
-			id: 'toggle-display-test',
-			name: 'Test: toggle formula display',
-			callback: () => void this.toggleDisplayTest(),
-		});
-		this.addCommand({
 			id: 'copy-diagnostics',
 			name: 'Copy diagnostics',
 			callback: () => void this.copyDiagnostics(),
 		});
 	}
 
-	private async toggleDisplayTest(): Promise<void> {
-		this.mathJax.rendering = this.mathJax.rendering ? null : displayTest;
-		await redrawNotes(this.app);
-		new Notice(this.mathJax.rendering ? 'Formula display test: on' : 'Formula display test: off');
-	}
-
 	/** Copies facts about Obsidian's internals. Contains no text of the note. */
 	private async copyDiagnostics(): Promise<void> {
 		const view = this.app.workspace.getActiveViewOfType(MarkdownView);
-		const state = (view?.editor as { cm?: EditorView } | undefined)?.cm?.state;
+		const editor = (view?.editor as { cm?: EditorView } | undefined)?.cm;
+		const state = editor?.state;
 		const report = {
 			obsidian: apiVersion,
 			plugin: this.manifest.version,
@@ -76,6 +110,7 @@ export default class LatexToolkitPlugin extends Plugin {
 			mode: view?.getMode() ?? null,
 			cursor: state ? getCursorContext(state) : null,
 			nodes: state ? describeNodes(state, state.selection.main.head) : null,
+			formulas: editor ? describeFormulas(editor.dom) : null,
 		};
 		await navigator.clipboard.writeText(JSON.stringify(report, null, '\t'));
 		new Notice('Diagnostics copied. They contain no text of the note.');
