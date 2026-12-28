@@ -89,7 +89,8 @@ src/
    ├─ mathjax.ts            표시 기능 연결, 노트 다시 그리기
    ├─ bracket-size.ts       MathJax로 괄호의 크기 재기
    ├─ status-bar.ts         커서의 상황 표시
-   ├─ numbering.ts          명령 "Number equations": 노트와 다른 노트의 인용 고치기
+   ├─ equations/
+   │  └─ numbering.ts       명령 "Number equations": 노트와 다른 노트의 인용 고치기
    └─ diagnostics.ts        "Copy diagnostics"에 담을 화면의 구조
 tests/                      src와 같은 구조의 자동 시험
 ```
@@ -293,15 +294,17 @@ Tab과 Shift+Enter는 다른 플러그인이나 Obsidian의 동작(표, 목록)�
 
 ## 12. 수식 번호
 
+Equation Citator에서 가져오는 부분은 층마다 `equations`라는 폴더에 둡니다(`core/equations/`, `obsidian/equations/`, 편집기 코드가 생기면 `editor/equations/`). Latex Suite에서 가져온 부분과 폴더로 구분하면서, 층 사이의 규칙은 그대로 지킵니다. 두 부분이 함께 쓰는 것은 수식 문자열을 읽는 `core/tex/`와 설정뿐입니다.
+
 명령 `Number equations`는 노트 전체의 글을 받아 "고칠 곳의 목록"을 내는 함수 하나(`core/equations/number.ts`의 `numberNote`)를 부릅니다. 편집기와 Obsidian을 모르는 함수이므로, 규칙은 모두 자동 시험으로 확인합니다. 동작은 [features.md](features.md) 13장, 규칙은 [editing-rules.md](editing-rules.md) 3.9에 있습니다.
 
 | 단계 | 파일 | 하는 일 |
 |---|---|---|
 | 1 | `note.ts` | 노트를 줄 단위로 읽어 제목과 별행 수식을 차례로 냅니다. frontmatter, 코드 블록, 인라인 코드, `%%`와 `<!-- -->` 주석, 인라인 수식을 건너뜁니다. 수식마다 줄 앞에 이어 갈 글자(`> `, 들여쓰기)와, 글과 같은 줄에 있는지를 함께 냅니다. |
 | 2 | `tags.ts` | 수식 하나를 받아 번호를 넣은 수식을 냅니다. 수식을 "번호를 하나씩 갖는 단위"로 나누고, `\tag`를 단위마다 모은 뒤, 단위의 끝에 줄을 바꿔 다시 적습니다. |
-| 3 | `number.ts` | 제목을 세어 다음 번호를 만들고, 수식마다 2단계를 불러 결과를 모읍니다. 바뀐 번호의 표(옛 번호 → 새 번호)도 만듭니다. |
+| 3 | `number.ts` | 제목을 세어 다음 번호를 만들고, 수식마다 2단계를 불러 결과를 모읍니다. 바뀐 번호의 표(옛 번호 → 새 번호)도 만듭니다. 설정 Number by Headings를 끄면 제목을 세지 않으므로 번호가 1, 2, 3이 됩니다. |
 | 4 | `citations.ts` | 그 표로 `$\ref{eq:…}$`를 고칩니다. 묶음은 쉼표로 나누고, 범위는 풀어서 고친 뒤 다시 묶습니다. |
-| 5 | `obsidian/numbering.ts` | 3과 4의 변경을 편집기에 한 번에 넣고, 이 노트를 링크한 노트의 파일을 고치고, 알림을 띄웁니다. |
+| 5 | `obsidian/equations/numbering.ts` | 3과 4의 변경을 편집기에 한 번에 넣고, 이 노트를 링크한 노트의 파일을 고치고, 알림을 띄웁니다. |
 
 **단위.** 2단계의 핵심입니다. 수식 전체가 `\tag`를 안에 둘 수 있는 환경 하나이면 행마다 단위 하나이고, 그 뒤에 "`\end` 뒤"라는 단위가 하나 더 있습니다. 그 밖의 수식은 전체가 단위 하나입니다. `multline`과 `equation`은 안에 `\tag`를 두지만 번호가 하나이므로, 행으로 나누지 않습니다. 행을 나누는 `\\`는 그 환경 바로 안에 있고 중괄호 밖에 있는 것만 셉니다. 그래서 `align*` 안의 `cases`가 가진 `\\`는 행을 나누지 않습니다.
 
