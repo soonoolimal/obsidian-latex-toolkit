@@ -25,6 +25,8 @@ export interface Settings {
 	noteWords: string;
 	/** Whether the names in the group `custom` and their styles in snippets.css are used. */
 	custom: boolean;
+	/** The names of that group that are turned off one by one. New names are on. */
+	customOff: string[];
 	/** Whether a quote shows the drawn formula below its source. */
 	quoteResult: boolean;
 	statusBar: boolean;
@@ -47,6 +49,7 @@ export const DEFAULT_SETTINGS: Settings = {
 	annotationPrefix: true,
 	noteWords: 'where if s.t. i.e.,',
 	custom: true,
+	customOff: [],
 	quoteResult: true,
 	statusBar: false,
 };
@@ -58,7 +61,7 @@ export function readSettings(data: unknown): Settings {
 		const value = saved[key];
 		return typeof value === 'boolean' ? value : fallback;
 	};
-	const { rowGapSize, rowGapEnvironments, labelSizes, palette, noteWords } = saved;
+	const { rowGapSize, rowGapEnvironments, labelSizes, palette, noteWords, customOff } = saved;
 	return {
 		rowGap: flag('rowGap', DEFAULT_SETTINGS.rowGap),
 		rowGapSize: checkRowGapSize(rowGapSize) === null ? String(rowGapSize) : DEFAULT_SETTINGS.rowGapSize,
@@ -73,6 +76,7 @@ export function readSettings(data: unknown): Settings {
 		annotationPrefix: flag('annotationPrefix', DEFAULT_SETTINGS.annotationPrefix),
 		noteWords: typeof noteWords === 'string' ? noteWords : DEFAULT_SETTINGS.noteWords,
 		custom: flag('custom', DEFAULT_SETTINGS.custom),
+		customOff: Array.isArray(customOff) ? customOff.filter((name) => typeof name === 'string') : [],
 		quoteResult: flag('quoteResult', DEFAULT_SETTINGS.quoteResult),
 		statusBar: flag('statusBar', DEFAULT_SETTINGS.statusBar),
 	};

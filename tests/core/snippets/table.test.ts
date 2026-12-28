@@ -49,4 +49,11 @@ describe('buildTables', () => {
 		expect(text.find('h4', '')).toBeNull();
 		expect(text.find('mk', '')?.name).toBe('mk');
 	});
+
+	it('leaves out single custom names', () => {
+		const { text } = buildTables(data, { customOff: ['#### ', 'mk'] });
+		expect(text.find('#### ', '')).toBeNull();
+		expect(text.find('h4', '')?.name).toBe('h4');
+		expect(text.find('mk', '')?.name).toBe('mk');
+	});
 });

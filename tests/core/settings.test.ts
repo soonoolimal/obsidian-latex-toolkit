@@ -27,6 +27,7 @@ describe('readSettings', () => {
 			annotationPrefix: false,
 			noteWords: 'where since',
 			custom: false,
+			customOff: ['h4'],
 			quoteResult: false,
 			statusBar: true,
 		};
@@ -43,6 +44,11 @@ describe('readSettings', () => {
 
 	it('reads the environments from text only', () => {
 		expect(readSettings({ rowGapEnvironments: ['split'] }).rowGapEnvironments).toBe('align gather cases');
+	});
+
+	it('reads the names that are turned off', () => {
+		expect(readSettings({ customOff: ['h4', 1] }).customOff).toEqual(['h4']);
+		expect(readSettings({ customOff: 'h4' }).customOff).toEqual([]);
 	});
 
 	it('does not hand out the defaults themselves', () => {

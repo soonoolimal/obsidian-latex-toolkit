@@ -19,16 +19,23 @@ export interface SettingsOwner extends Plugin {
 	settings: Settings;
 	/** What snippets.js has for formulas. */
 	readonly formulaNames: SnippetEntry[];
+	/** Its names in the group `custom`. */
+	readonly customNames: SnippetEntry[];
 	changeSettings(change: Partial<Settings>): Promise<void>;
 }
+
+/** Stands before a name in the key of its switch. */
+const CUSTOM = 'custom:';
+
+type ControlKey = keyof Settings | `${typeof CUSTOM}${string}`;
 
 export class SettingsTab extends PluginSettingTab {
 	constructor(app: App, private readonly owner: SettingsOwner) {
 		super(app, owner);
 	}
 
-	getSettingDefinitions(): SettingDefinitionItem<keyof Settings>[] {
-		const { settings, formulaNames } = this.owner;
+	getSettingDefinitions(): SettingDefinitionItem<ControlKey>[] {
+		const { settings, formulaNames, customNames } = this.owner;
 		const notes = formulaNames.filter(({ group }) => group === 'env.annotations').map(({ name }) => name);
 		const hasGap = (): boolean => this.owner.settings.rowGap;
 		// Whether an entry repeats another one depends on the whole list.
@@ -128,13 +135,25 @@ export class SettingsTab extends PluginSettingTab {
 			},
 			{
 				type: 'group',
-				heading: 'Editor',
+				heading: 'Custom Names and Styles',
 				items: [
 					{
-						name: 'Custom Names and Styles',
-						desc: 'Names in the custom group of snippets.js, such as h4 and css-caption, and their styles in snippets.css.',
+						name: 'Use Custom Names and Styles',
+						desc: 'The names in the custom group of snippets.js, and their styles in snippets.css. A name turned off below keeps its style.',
 						control: { type: 'toggle', key: 'custom' },
 					},
+					...customNames.map(({ name, result }) => ({
+						name: name.trim(),
+						desc: `Types ${beginningOf(result.block)}`,
+						control: { type: 'toggle' as const, key: `${CUSTOM}${name}` as const },
+						visible: (): boolean => this.owner.settings.custom,
+					})),
+				],
+			},
+			{
+				type: 'group',
+				heading: 'Editor',
+				items: [
 					{
 						name: 'Show the Result in Quotes While Editing',
 						desc: 'For block formulas. Turned off, only the source is shown while you edit, as Obsidian always does in callouts.',
@@ -163,11 +182,18 @@ export class SettingsTab extends PluginSettingTab {
 	}
 
 	getControlValue(key: string): unknown {
+		if (key.startsWith(CUSTOM)) return !this.owner.settings.customOff.includes(key.slice(CUSTOM.length));
 		return this.owner.settings[key as keyof Settings];
 	}
 
 	async setControlValue(key: string, value: unknown): Promise<void> {
-		await this.owner.changeSettings({ [key]: value });
+		if (key.startsWith(CUSTOM)) {
+			const name = key.slice(CUSTOM.length);
+			const others = this.owner.settings.customOff.filter((other) => other !== name);
+			await this.owner.changeSettings({ customOff: value ? others : [...others, name] });
+		} else {
+			await this.owner.changeSettings({ [key]: value });
+		}
 		this.refreshDomState();
 	}
 
@@ -283,6 +309,11 @@ function replaced<T extends object>(list: T[], index: number, item: T): T[] {
 /** Writes `a, b and c`. */
 function listOf(items: string[]): string {
 	return [items.slice(0, -1).join(', '), ...items.slice(-1)].filter(Boolean).join(' and ');
+}
+
+/** The tag that a template starts with, or its first line up to the first hole. */
+function beginningOf(template: string): string {
+	return /^(?:<[^>]*>|[^$\n]*)/.exec(template)?.[0].trim() ?? '';
 }
 
 /** Shows where the label of a command stands. */
