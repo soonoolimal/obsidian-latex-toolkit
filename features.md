@@ -834,8 +834,8 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 | Row Gap | Show a Gap Between Rows | 켜짐 | 줄 간격을 넓혀 보여 줍니다(8.1). |
 | | Gap | `0.5em` | 간격입니다. 위 설정을 끄면 숨습니다. |
 | | Environments | `align gather cases` | 적용할 환경입니다. 위 설정을 끄면 숨습니다. |
-| Label Size of Braces and Arrows | 명령어와 크기의 목록 | 8.2의 표 | 설명의 크기입니다. `Add a command`로 줄을 더합니다. |
-| Color Palette | 이름과 색의 목록 | 8.3의 표 | 색 팔레트입니다. 제목 옆의 `+`로 줄을 더합니다. |
+| Label Size of Braces and Arrows | 명령어와 크기의 목록 | 8.2의 표 | 설명의 크기입니다. 제목 옆의 `+`로 줄을 더하고, 줄 끝의 단추로 지웁니다. |
+| Color Palette | 이름과 색의 목록 | 8.3의 표 | 색 팔레트입니다. 줄을 더하고 지우는 방법은 위와 같습니다. |
 | Editor | Show the Result in Quotes While Editing | 켜짐 | 인용문에서 편집 중인 수식의 결과를 보여 줍니다(8.4). |
 | | Show the Place of the Cursor in the Status Bar | 꺼짐 | 커서가 있는 곳을 플러그인이 어떻게 읽는지 보여 줍니다(11장). |
 
@@ -973,6 +973,7 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 | `snippets.js has errors. Snippets are off until it is fixed.` | 처음부터 잘못되어 이름이 동작하지 않습니다. |
 | `snippets.js not found.` | 플러그인 폴더에 파일이 없습니다. |
 | `LaTeX Toolkit: could not connect to MathJax. Run "Copy diagnostics" and report it.` | 표시 기능(8장)을 연결하지 못했습니다. |
+| `Diagnostics copied. They contain no text of the note.` | `Copy diagnostics`가 끝났습니다. |
 
 상태 표시줄은 설정에서 켰을 때만 보입니다. 커서가 있는 곳을 플러그인이 어떻게 읽는지 보여 주므로, 이름이 바뀌지 않을 때 이유를 찾는 데 씁니다.
 
