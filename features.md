@@ -969,9 +969,11 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 
 `custom`의 이름이 쓰는 CSS입니다. `snippets.js`와 같은 폴더에 있고, 파일을 고친 뒤 Obsidian 창으로 돌아오면 다시 읽습니다.
 
-| 이름 | class | 모양 |
+| 이름 | selector | 모양 |
 |---|---|---|
 | `h4`, `#### ` | `.h4` | 굵은 글씨. 뒤에 마침표와 공백이 붙어 보입니다. |
+| `callout` | `.callout[data-callout="callout"]` | 배경과 아이콘 없이 직각 테두리만 있는 상자 |
+| `call-center` | `.callout[data-callout="center"]` | 상자와 제목 없이 내용만 가운데 정렬 |
 | `css-caption` | `.caption` | 작은 회색 글씨, 가운데 정렬 |
 | `css-math-caption` | `.math-caption` | 작은 회색 글씨, 왼쪽 들여쓰기 |
 
@@ -980,7 +982,7 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 - `.h4`의 마침표와 공백은 CSS가 붙이므로 노트에는 적지 않습니다. `?`로 끝나는 제목은 `**Why?**`처럼 굵은 글씨로 씁니다.
 - `.caption`은 새 줄에서 시작해야 가운데에 옵니다.
 - 캡션의 회색은 Color Palette의 `gray`입니다. 팔레트에 있는 색은 모두 `var(--latex-toolkit-이름)`으로 쓸 수 있습니다. 팔레트에서 지웠을 때 쓸 색은 `var(--latex-toolkit-gray, gray)`처럼 뒤에 적습니다.
-- `callout`과 `center`에는 정한 모양이 없어서, Obsidian이 기본 callout으로 보여 줍니다.
+- `[!callout]`과 `[!center]`의 규칙은 그 callout에만 적용되고, 안에 넣은 다른 callout에는 적용되지 않습니다.
 - 같은 CSS가 Obsidian의 CSS snippets에도 있으면 한쪽은 지웁니다. 둘 다 있으면 어느 쪽이 적용되는지 헷갈립니다.
 
 ## 11. 명령, 알림, 상태 표시줄
