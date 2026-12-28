@@ -29,6 +29,8 @@ describe('readSettings', () => {
 			custom: false,
 			customOff: ['h4'],
 			numberByHeadings: false,
+			citationColor: 'green',
+			missingColor: '#ff0000',
 			quoteResult: false,
 			statusBar: true,
 		};
@@ -45,6 +47,10 @@ describe('readSettings', () => {
 
 	it('reads the environments from text only', () => {
 		expect(readSettings({ rowGapEnvironments: ['split'] }).rowGapEnvironments).toBe('align gather cases');
+	});
+
+	it('leaves a colour to Obsidian unless one is named', () => {
+		expect(readSettings({ citationColor: ' teal ', missingColor: 3 })).toMatchObject({ citationColor: 'teal', missingColor: '' });
 	});
 
 	it('reads the names that are turned off', () => {

@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { noteFootnotes, renameCitations } from '../../../src/core/equations/citations';
+import {
+	citationCss,
+	citationPieces,
+	mayCite,
+	missingCitations,
+	noteFootnotes,
+	noteLabels,
+	readCitation,
+	renameCitations,
+} from '../../../src/core/equations/citations';
 import { applyChanges } from '../../../src/core/equations/number';
 
 const RENAMED = new Map([
@@ -96,5 +105,157 @@ describe('noteFootnotes', () => {
 			{ name: '1', link: 'Other note' },
 			{ name: 'a', link: 'folder/Note#Heading' },
 		]);
+	});
+});
+
+/** What a citation shows, with the numbers of the note's formulas. */
+function show(tex: string, known: string[] | null = null): string | null {
+	const numbers = readCitation(tex);
+	if (!numbers) return null;
+	return `Eq. ${citationPieces(numbers, known && new Set(known)).map(({ text }) => text).join(', ')}`;
+}
+
+describe('readCitation', () => {
+	it.each([
+		['\\ref{eq:1.1}', ['1.1']],
+		[' \\ref{ eq: 1.1 } ', ['1.1']],
+		['\\ref{eq:1.1, 1.3}', ['1.1', '1.3']],
+		['\\ref{eq:1.1,1.3,}', ['1.1', '1.3']],
+		['\\ref{eq:1.1~3}', ['1.1', '1.2', '1.3']],
+		['\\ref{eq:2, 1.9~11, A}', ['2', '1.9', '1.10', '1.11', 'A']],
+		['\\ref{eq:1.3~1}', ['1.3~1']],
+		['\\ref{eq:}', []],
+	])('reads %j', (tex, numbers) => {
+		expect(readCitation(tex)).toEqual(numbers);
+	});
+
+	it.each([
+		'x',
+		'\\ref{fig:1.1}',
+		'\\ref{1.1}',
+		'\\eqref{eq:1.1}',
+		'\\ref{eq:1.1',
+		'(\\ref{eq:1.1})',
+		'\\ref{eq:1.1} \\ref{eq:1.2}',
+		'\\text{by }\\ref{eq:1.1}',
+		'\\ref{eq:1^{1.1}}',
+		'\\ref{eq:1.1, 2^{1.1}}',
+	])('takes %j for no citation of this note', (tex) => {
+		expect(readCitation(tex)).toBeNull();
+	});
+});
+
+describe('citationPieces', () => {
+	it.each([
+		['\\ref{eq:1.1}', 'Eq. 1.1'],
+		['\\ref{eq:1.1, 1.3}', 'Eq. 1.1, 1.3'],
+		['\\ref{eq:1.1, 1.2}', 'Eq. 1.1, 1.2'],
+		['\\ref{eq:1.1, 1.2, 1.3}', 'Eq. 1.1-1.3'],
+		['\\ref{eq:1.1, 1.2, 1.3, 1.5}', 'Eq. 1.1-1.3, 1.5'],
+		['\\ref{eq:1.1~3}', 'Eq. 1.1-1.3'],
+		['\\ref{eq:1.1~2}', 'Eq. 1.1, 1.2'],
+		['\\ref{eq:1.1, 1.2~4, 2.1}', 'Eq. 1.1-1.4, 2.1'],
+		['\\ref{eq:1.9, 1.10, 1.11}', 'Eq. 1.9-1.11'],
+		['\\ref{eq:1, 2, 3, 4}', 'Eq. 1-4'],
+		['\\ref{eq:1.3, 1.2, 1.1}', 'Eq. 1.3, 1.2, 1.1'],
+		['\\ref{eq:1.2, 1.3, 2.1, 2.2, 2.3}', 'Eq. 1.2, 1.3, 2.1-2.3'],
+		['\\ref{eq:1.1, 1.1.2, 1.1.3}', 'Eq. 1.1, 1.1.2, 1.1.3'],
+		['\\ref{eq:A, B, C}', 'Eq. A, B, C'],
+	])('shows %j as %j', (tex, expected) => {
+		expect(show(tex)).toBe(expected);
+	});
+
+	it.each([
+		['\\ref{eq:9.9}', 'Eq. ???'],
+		['\\ref{eq:1.1, 9.9}', 'Eq. 1.1, ???'],
+		['\\ref{eq:9.9, 1.1}', 'Eq. ???, 1.1'],
+		['\\ref{eq:1.1~3}', 'Eq. 1.1, 1.2, ???'],
+		['\\ref{eq:1.1, 1.2, 9.9, 2.1, 2.2, 2.3}', 'Eq. 1.1, 1.2, ???, 2.1-2.3'],
+		['\\ref{eq:}', 'Eq. ???'],
+	])('shows ??? for a number of %j that no formula has', (tex, expected) => {
+		expect(show(tex, ['1.1', '1.2', '2.1', '2.2', '2.3'])).toBe(expected);
+	});
+
+	it('tells the missing numbers apart', () => {
+		expect(citationPieces(['1.1', '9.9'], new Set(['1.1']))).toEqual([
+			{ text: '1.1', isMissing: false },
+			{ text: '???', isMissing: true },
+		]);
+	});
+});
+
+describe('noteLabels', () => {
+	it('lists the number of every tag', () => {
+		const note = [
+			'# A',
+			'$$',
+			'\\begin{align*}',
+			'a &= b',
+			'\\tag{1.1} \\\\',
+			'&= c',
+			'\\tag*{1.2}',
+			'\\end{align*}',
+			'$$',
+			'> $$',
+			'> x',
+			'> \\tag{1.3}',
+			'> $$',
+			'text $$y \\tag{1.4}$$ 50% of \\tag{no}',
+			'$$z \\tag 7$$',
+		].join('\n');
+		expect([...noteLabels(note)]).toEqual(['1.1', '1.2', '1.3', '1.4', '7']);
+	});
+
+	it('leaves out what is no formula of the note', () => {
+		const note = ['---', 'a: $$x \\tag{1}$$', '---', '```', '$$', 'x \\tag{2}', '$$', '```', '%%', '$$', 'x \\tag{3}', '$$', '%%', '$x \\tag{4}$', '$$', 'x', '\\tag{}', '$$'].join('\n');
+		expect([...noteLabels(note)]).toEqual([]);
+	});
+});
+
+describe('missingCitations', () => {
+	it('gives the lines of the citations without a formula', () => {
+		const note = [
+			'$\\ref{eq:1}$ and $\\ref{eq:2}$',
+			'$\\ref{eq:1, 3}$',
+			'`$\\ref{eq:9}$`',
+			'$$',
+			'x',
+			'\\tag{1}',
+			'$$',
+			'> see $\\ref{eq:1~2}$ and $\\ref{eq:1^{9}}$',
+			'$x$ $\\ref{fig:9}$',
+		].join('\n');
+		expect(missingCitations(note)).toEqual([1, 2, 8]);
+	});
+
+	it('finds nothing in a note whose citations all have their formula', () => {
+		expect(missingCitations('---\na: 1\n---\n$\\ref{eq:1}$\n$$\nx\n\\tag{1}\n$$')).toEqual([]);
+	});
+});
+
+describe('mayCite', () => {
+	it('is true for a note with a citation', () => {
+		expect(mayCite('see $\\ref{eq:1.1}$')).toBe(true);
+		expect(mayCite('see $\\ref{ eq:1.1}$')).toBe(true);
+		expect(mayCite('see $\\ref{fig:1.1}$ and $x$')).toBe(false);
+	});
+});
+
+describe('citationCss', () => {
+	const palette = new Map([['green', 'limegreen']]);
+
+	it('has no rule for a colour that is left to Obsidian', () => {
+		expect(citationCss('', '', palette)).toBe('');
+	});
+
+	it('takes a name of the palette or a CSS colour', () => {
+		expect(citationCss('green', '#ff0000', palette)).toBe(
+			'span.latex-toolkit-citation { color: limegreen; }\nspan.latex-toolkit-missing { color: #ff0000; }',
+		);
+		expect(citationCss('', 'rgb(1 2 3)', palette)).toBe('span.latex-toolkit-missing { color: rgb(1 2 3); }');
+	});
+
+	it('writes nothing that could end the rule', () => {
+		expect(citationCss('red; } body { display: none', '', palette)).toBe('');
 	});
 });

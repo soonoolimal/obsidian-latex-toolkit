@@ -6,8 +6,9 @@
  * Citations of formulas: `$\ref{eq:1.1}$`, several at once as in `1.1, 1.3`, a range as in
  * `1.1~3`, and a formula of another note as in `1^{2.3}` with the footnote `[^1]: [[Other note]]`.
  */
-import { closesFence, codeEnd, fenceAt, propertiesEnd } from './note';
+import { closesFence, codeEnd, fenceAt, propertiesEnd, readNote } from './note';
 import type { Change } from './number';
+import { tagLabels } from './tags';
 
 export interface RenamedCitations {
 	/** One change for each citation that names another number now. */
@@ -52,6 +53,118 @@ export function renameCitations(
 	return { changes, cited };
 }
 
+/** The classes of what a citation is drawn as, and of the `???` in it. */
+export const CITATION_CLASS = 'latex-toolkit-citation';
+export const MISSING_CLASS = 'latex-toolkit-missing';
+
+/** What a citation shows in front of its numbers. */
+export const CITATION_WORD = 'Eq. ';
+
+/** What a citation shows for a number that no formula of the note has. */
+export const MISSING_NUMBER = '???';
+
+/** A part of what a citation shows: a number, a range such as `1.1-1.3`, or `???`. */
+export interface CitationPiece {
+	text: string;
+	isMissing: boolean;
+}
+
+/**
+ * The numbers that an inline formula cites, if it is a citation and nothing else. A range such
+ * as `1.1~3` stands for each of its numbers.
+ *
+ * @param tex What stands between the dollar signs.
+ * @returns `null` for anything else, and for a citation of another note's formulas.
+ */
+export function readCitation(tex: string): string[] | null {
+	const label = labelOf(tex);
+	const prefix = label ? PREFIX.exec(label.text)?.[0] : undefined;
+	if (!label || prefix === undefined || tex.trim() !== `\\ref{${label.text}}`) return null;
+	const items = splitList(label.text.slice(prefix.length)).map((item) => item.trim());
+	if (items.some((item) => item.includes('^'))) return null;
+	return items.filter((item) => item !== '').flatMap((item) => rangeOf(item) ?? [item]);
+}
+
+/**
+ * What a citation shows behind `Eq. `, to be joined with `, `. Three numbers or more that follow
+ * one another become a range, as in `1.1-1.3`.
+ *
+ * @param known The numbers of the note's formulas. Without them every number counts as there.
+ */
+export function citationPieces(numbers: readonly string[], known: ReadonlySet<string> | null): CitationPiece[] {
+	const pieces: CitationPiece[] = [];
+	let run: string[] = [];
+	const close = (): void => {
+		const [first, last] = [run[0] ?? '', run[run.length - 1] ?? ''];
+		const texts = run.length >= 3 ? [`${first}-${last}`] : run;
+		pieces.push(...texts.map((text) => ({ text, isMissing: false })));
+		run = [];
+	};
+	for (const number of numbers) {
+		if (known && !known.has(number)) {
+			close();
+			pieces.push({ text: MISSING_NUMBER, isMissing: true });
+			continue;
+		}
+		if (run.length > 0 && !follows(run[run.length - 1] ?? '', number)) close();
+		run.push(number);
+	}
+	close();
+	return pieces.length > 0 ? pieces : [{ text: MISSING_NUMBER, isMissing: true }];
+}
+
+/** The numbers that the formulas of a note have. */
+export function noteLabels(text: string): Set<string> {
+	const { lines, parts } = readNote(text);
+	const labels = new Set<string>();
+	for (const part of parts) {
+		if (part.kind !== 'formula') continue;
+		const rows = lines.slice(part.firstLine, part.lastLine + 1);
+		rows[rows.length - 1] = (rows[rows.length - 1] ?? '').slice(0, part.to);
+		rows[0] = (rows[0] ?? '').slice(part.from);
+		for (const label of tagLabels(rows.join('\n'))) if (label !== '') labels.add(label);
+	}
+	return labels;
+}
+
+/** The lines, from 1, of the citations that name a number that no formula of the note has. */
+export function missingCitations(text: string): number[] {
+	const known = noteLabels(text);
+	const missing: number[] = [];
+	for (const { text: line, index } of proseLines(text)) {
+		const isMissing = [...hideCode(line).matchAll(INLINE_FORMULA)].some((formula) => {
+			const numbers = readCitation(formula[1] ?? '');
+			return numbers !== null && citationPieces(numbers, known).some((piece) => piece.isMissing);
+		});
+		if (isMissing) missing.push(index + 1);
+	}
+	return missing;
+}
+
+/** Whether a note may hold a citation. Taking other text for one does no harm. */
+export function mayCite(text: string): boolean {
+	return /\\ref\{\s*eq:/.test(text);
+}
+
+/**
+ * The rules for the colours that the settings name. Without one, styles.css gives Obsidian's colour.
+ *
+ * @param palette The colours that have a name in the settings.
+ */
+export function citationCss(citation: string, missing: string, palette: ReadonlyMap<string, string>): string {
+	const rule = (name: string, color: string): string => {
+		const value = palette.get(color) ?? color;
+		return /^[^;{}]+$/.test(value) ? `span.${name} { color: ${value}; }` : '';
+	};
+	return [rule(CITATION_CLASS, citation), rule(MISSING_CLASS, missing)].filter(Boolean).join('\n');
+}
+
+/** Whether a number is the one after another, as 1.3 after 1.2. */
+function follows(before: string, number: string): boolean {
+	const [, stem, digits] = /^([^]*?)(\d+)$/.exec(before) ?? [];
+	return stem !== undefined && number === `${stem}${Number(digits) + 1}`;
+}
+
 /** The names of the footnotes that hold nothing but a link to a note, and what they link to. */
 export function noteFootnotes(text: string): { name: string; link: string }[] {
 	const footnotes: { name: string; link: string }[] = [];
@@ -63,18 +176,19 @@ export function noteFootnotes(text: string): { name: string; link: string }[] {
 }
 
 /** The lines of a note that are not code and not properties, with their place in the note. */
-function proseLines(text: string): { text: string; from: number }[] {
+function proseLines(text: string): { text: string; from: number; index: number }[] {
 	const lines = text.split('\n');
-	const prose: { text: string; from: number }[] = [];
+	const prose: { text: string; from: number; index: number }[] = [];
 	const start = propertiesEnd(lines);
 	let from = lines.slice(0, start).reduce((sum, line) => sum + line.length + 1, 0);
 	let fence: ReturnType<typeof fenceAt> = null;
-	for (const line of lines.slice(start)) {
+	for (const [index, line] of lines.entries()) {
+		if (index < start) continue;
 		if (fence) {
 			if (closesFence(line, fence)) fence = null;
 		} else {
 			fence = fenceAt(line);
-			if (!fence) prose.push({ text: line, from });
+			if (!fence) prose.push({ text: line, from, index });
 		}
 		from += line.length + 1;
 	}

@@ -2,6 +2,7 @@ import type { EditorView } from '@codemirror/view';
 import { apiVersion, debounce, MarkdownView, Notice, Plugin } from 'obsidian';
 import { paletteCss } from './core/display/palette';
 import { changesNote, makeTransform, type Transform } from './core/display/transform';
+import { citationCss, mayCite } from './core/equations/citations';
 import { colorsOf, DEFAULT_SETTINGS, readSettings, readWords, type Settings } from './core/settings';
 import type { SnippetEntry } from './core/snippets/validate';
 import { describeNodes, getCursorContext } from './editor/context';
@@ -11,6 +12,7 @@ import { snippetInput } from './editor/input';
 import { measureBrackets } from './obsidian/bracket-size';
 import { describeFormulas } from './obsidian/diagnostics';
 import { MathJaxHook, redrawNotes } from './obsidian/mathjax';
+import { CitationMarks, drawCitation } from './obsidian/equations/citations';
 import { numberEquations } from './obsidian/equations/numbering';
 import { type SettingsOwner, SettingsTab } from './obsidian/settings';
 import { SnippetsCss } from './obsidian/snippets-css';
@@ -34,7 +36,8 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 		colors: colorsOf(this.settings.palette).keys(),
 	}));
 	private readonly snippetsCss = new SnippetsCss(this);
-	private readonly mathJax = new MathJaxHook(unchanged);
+	private readonly mathJax = new MathJaxHook(unchanged, drawCitation);
+	private readonly citations = new CitationMarks(this.app);
 	private statusBar: HTMLElement | null = null;
 	/** Rules that depend on the settings, so they cannot stand in styles.css. */
 	private readonly style = document.createElement('style');
@@ -60,6 +63,9 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 		);
 		this.registerEditorExtension(formulaHighlight);
 		this.registerEditorExtension(statusBarExtension(this.statusBar, () => this.settings.statusBar));
+		this.registerEditorExtension(this.citations.editorExtension);
+		this.registerMarkdownPostProcessor(this.citations.postProcess);
+		this.registerEvent(this.app.metadataCache.on('changed', (file, text) => this.citations.refresh(file, text)));
 		this.register(() => {
 			this.mathJax.remove();
 			this.redrawLater.cancel();
@@ -102,8 +108,13 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 	private applySettings(): void {
 		this.snippets.rebuild();
 		this.mathJax.transform = makeTransform(this.settings);
-		const { palette, quoteResult } = this.settings;
-		this.style.textContent = [paletteCss(colorsOf(palette)), quoteResult ? '' : HIDE_RESULT_CSS].join('\n');
+		const { palette, quoteResult, citationColor, missingColor } = this.settings;
+		const colors = colorsOf(palette);
+		this.style.textContent = [
+			paletteCss(colors),
+			citationCss(citationColor, missingColor, colors),
+			quoteResult ? '' : HIDE_RESULT_CSS,
+		].join('\n');
 		this.snippetsCss.toggle(this.settings.custom);
 		this.statusBar?.toggle(this.settings.statusBar);
 	}
@@ -112,7 +123,9 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 	private async redraw(transform: Transform): Promise<void> {
 		const before = this.drawn;
 		this.drawn = transform;
-		await redrawNotes(this.app, (note) => changesNote(note, before, transform));
+		// Citations are drawn by the plugin as long as it is connected to MathJax.
+		const connects = (before === unchanged) !== (transform === unchanged);
+		await redrawNotes(this.app, (note) => changesNote(note, before, transform) || (connects && mayCite(note)));
 	}
 
 	private addCommands(): void {

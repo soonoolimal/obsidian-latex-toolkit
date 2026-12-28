@@ -9,6 +9,9 @@ import type { Transform } from '../core/display/transform';
 
 type Tex2Chtml = (this: unknown, tex: string, options?: { display?: boolean }) => HTMLElement;
 
+/** Draws a formula in place of MathJax, or leaves it to MathJax with `null`. */
+export type Draw = (tex: string, isBlock: boolean) => HTMLElement | null;
+
 interface MathJaxGlobal {
 	version?: string;
 	tex2chtml?: Tex2Chtml;
@@ -20,8 +23,14 @@ export class MathJaxHook {
 	private uninstall: (() => void) | null = null;
 	private removed = false;
 
-	/** @param transform What happens to a formula before MathJax draws it. */
-	constructor(public transform: Transform) {}
+	/**
+	 * @param transform What happens to a formula before MathJax draws it.
+	 * @param draw Takes over the formulas that are not for MathJax.
+	 */
+	constructor(
+		public transform: Transform,
+		private readonly draw: Draw = () => null,
+	) {}
 
 	/** Returns whether MathJax could be reached. */
 	async install(): Promise<boolean> {
@@ -35,7 +44,7 @@ export class MathJaxHook {
 			// Another plugin may still call this after the removal.
 			if (this.removed) return original.call(that, source, options);
 			this.calls++;
-			return original.call(that, this.transform(source), options);
+			return this.draw(source, options?.display === true) ?? original.call(that, this.transform(source), options);
 		};
 		const replacement: Tex2Chtml = function (tex, options) {
 			return draw(this, tex, options);

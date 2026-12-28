@@ -1,7 +1,7 @@
 /** The command that numbers the formulas of a note and keeps their citations in step. */
 import type { EditorView } from '@codemirror/view';
 import { type App, getLinkpath, type MarkdownView, Notice, TFile } from 'obsidian';
-import { noteFootnotes, renameCitations } from '../../core/equations/citations';
+import { missingCitations, noteFootnotes, renameCitations } from '../../core/equations/citations';
 import { applyChanges, type Change, type Numbering, numberNote, type Unclosed } from '../../core/equations/number';
 import { numberingNotice, unclosedNotice } from '../../core/equations/report';
 
@@ -47,6 +47,7 @@ export async function numberEquations(app: App, view: MarkdownView, byHeadings: 
 		shared: numbering.shared,
 		repeated: numbering.repeated.filter((label) => cited.has(label) || elsewhere.cited.has(label)),
 		failed: elsewhere.failed,
+		missing: plan.missing,
 	});
 	new Notice(report, NOTICE_TIME);
 }
@@ -60,6 +61,8 @@ interface Plan {
 	citations: number;
 	/** The labels that the note cites. */
 	cited: Set<string>;
+	/** Lines of the citations that name no formula once the note has changed. */
+	missing: number[];
 }
 
 function planOf(text: string, byHeadings: boolean): Plan | Unclosed {
@@ -69,7 +72,8 @@ function planOf(text: string, byHeadings: boolean): Plan | Unclosed {
 	// A citation cannot stand in a block formula. Should one look as if it did, the formula wins.
 	const citations = here.changes.filter(({ from, to }) => !numbering.changes.some((change) => from < change.to && change.from < to));
 	const changes = [...numbering.changes, ...citations].sort((one, other) => one.from - other.from);
-	return { numbering, changes, citations: citations.length, cited: here.cited };
+	const missing = missingCitations(applyChanges(text, changes));
+	return { numbering, changes, citations: citations.length, cited: here.cited, missing };
 }
 
 /** Reading view has no editor to change, so the file is written, if there is anything to change. */

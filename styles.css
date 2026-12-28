@@ -7,3 +7,19 @@
 	width: 100%;
 	vertical-align: top;
 }
+
+/*
+ * A citation such as Eq. 1.1 stands in the text like a word of it, in the font of the text around
+ * it. A line may end behind the comma between two numbers, but not inside one of them.
+ */
+.latex-toolkit-citation {
+	color: var(--color-accent);
+}
+
+.latex-toolkit-citation > span {
+	white-space: nowrap;
+}
+
+.latex-toolkit-missing {
+	color: var(--text-error);
+}
