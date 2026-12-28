@@ -973,7 +973,7 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 |---|---|---|
 | `h4`, `#### ` | `.h4` | 굵은 글씨. 뒤에 마침표와 공백이 붙어 보입니다. |
 | `callout` | `.callout[data-callout="callout"]` | 배경과 아이콘 없이 직각 테두리만 있는 상자 |
-| `call-center` | `.callout[data-callout="center"]` | 상자와 제목 없이 내용만 가운데 정렬 |
+| `call-center` | `.callout[data-callout="center"]` | 상자와 제목 없이 내용만 가운데 정렬. 목록은 왼쪽 정렬 |
 | `css-caption` | `.caption` | 작은 회색 글씨, 가운데 정렬 |
 | `css-math-caption` | `.math-caption` | 작은 회색 글씨, 왼쪽 들여쓰기 |
 
