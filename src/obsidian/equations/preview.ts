@@ -236,13 +236,16 @@ function labelsOf(formula: Element): string[] {
 	}
 }
 
-/** Scrolls the note so that a formula stands in its middle. One that is higher than the note starts at its top. */
+/**
+ * Scrolls the note so that a formula stands in its middle. Of one that is higher than the note,
+ * the point two thirds down comes to the middle, as its end tends to matter more than its start.
+ */
 function center(formula: HTMLElement, content: HTMLElement): void {
 	const scroller = scrollerOf(formula, content);
 	if (!scroller) return;
 	const [box, frame] = [formula.getBoundingClientRect(), scroller.getBoundingClientRect()];
-	const isHigher = box.height > frame.height;
-	scroller.scrollTop += isHigher ? box.top - frame.top : box.top + box.height / 2 - (frame.top + frame.height / 2);
+	const point = box.top + box.height * (box.height > frame.height ? 2 / 3 : 1 / 2);
+	scroller.scrollTop += point - (frame.top + frame.height / 2);
 }
 
 /** What scrolls the note: the editor in Live Preview, the drawn note in reading view. */
