@@ -23,7 +23,6 @@ describe('readNote', () => {
 		['- $$x$$', ['0-0']],
 		['1. $$\n   x\n   $$', ['0-2']],
 		['- a\n\t- $$\n\t  x\n\t  $$', ['1-3']],
-		['[^1]:$$\n    x\n    $$', ['0-2']],
 		['$$\na \\\\$$', ['0-1']],
 	])('finds the formulas of %j', (text, expected) => {
 		expect(formulas(text)).toEqual(expected);
@@ -35,7 +34,6 @@ describe('readNote', () => {
 		['$$\nx\n$$ and more', ['0-2!']],
 		['$$x$$ $$y$$', ['0-0!', '0-0!']],
 		['| a | $$x$$ |', ['0-0!']],
-		['[^1]: $$\n    x\n    $$', ['0-2!']],
 		['- [ ] $$x$$', ['0-0!']],
 	])('marks the formulas of %j that share a line with text', (text, expected) => {
 		expect(formulas(text)).toEqual(expected);
@@ -93,10 +91,31 @@ describe('readNote', () => {
 		expect(headings(text)).toEqual(expected);
 	});
 
+	it.each([
+		['[^1]:$$x$$'],
+		['[^1]: $$x$$'],
+		['[^1]:$$\n    x\n    $$'],
+		['[^1]: $$\nx\n$$'],
+		['[^1]: text\n    $$\n    x\n    $$'],
+		['[^1]: text\n\n    $$x$$'],
+		['[^note]: text\n\t$$x$$'],
+	])('leaves out the formulas of the footnote %j', (text) => {
+		expect(formulas(text)).toEqual([]);
+	});
+
+	it.each([
+		['[^1]: text\n$$x$$', ['1-1']],
+		['[^1]: text\n\n$$x$$', ['2-2']],
+		['[^1]:$$\n    x\n    $$\n\ntext\n\n    $$y$$', ['6-6']],
+		['text[^1] $$x$$', ['0-0!']],
+	])('finds the formulas after the footnote of %j', (text, expected) => {
+		expect(formulas(text)).toEqual(expected);
+	});
+
 	it('gives each formula the start of its lines', () => {
 		const starts = (text: string): string[] =>
 			readNote(text).parts.flatMap((part) => (part.kind === 'formula' ? [part.lineStart] : []));
-		expect(starts('$$x$$\n> $$x$$\n> > $$x$$\n- $$x$$\n10. $$x$$\n\t- $$x$$\n> - $$x$$\n[^a]:$$x$$')).toEqual([
+		expect(starts('$$x$$\n> $$x$$\n> > $$x$$\n- $$x$$\n10. $$x$$\n\t- $$x$$\n> - $$x$$')).toEqual([
 			'',
 			'> ',
 			'> > ',
@@ -104,7 +123,6 @@ describe('readNote', () => {
 			'    ',
 			'\t  ',
 			'>   ',
-			'    ',
 		]);
 	});
 });

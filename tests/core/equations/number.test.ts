@@ -21,6 +21,13 @@ function note(...lines: string[]): string {
 }
 
 describe('numberNote: numbers', () => {
+	it('leaves the formulas of a footnote as they are and does not count them', () => {
+		const text = note('$$x$$', '', '[^1]:$$y$$', '[^2]: $$', '    y \\tag{7}', '    $$', '', '$$x$$');
+		expect(number(text)).toBe(
+			note('$$', 'x', '\\tag{1}', '$$', '', '[^1]:$$y$$', '[^2]: $$', '    y \\tag{7}', '    $$', '', '$$', 'x', '\\tag{2}', '$$'),
+		);
+	});
+
 	it.each([
 		['$$x$$\n$$x$$', ['1', '2']],
 		['$$x$$\n# A\n$$x$$\n$$x$$\n# B\n$$x$$', ['1', '1.1', '1.2', '2.1']],
@@ -88,8 +95,6 @@ describe('numberNote: layout', () => {
 		['1. $$x$$', note('1. $$', '   x', '   \\tag{1}', '   $$')],
 		['- a\n\t- $$\n\t  x\n\t  $$', note('- a', '\t- $$', '\t  x', '\t  \\tag{1}', '\t  $$')],
 		['> - $$x$$', note('> - $$', '>   x', '>   \\tag{1}', '>   $$')],
-		['[^a]:$$x$$', note('[^a]:$$', '    x', '    \\tag{1}', '    $$')],
-		['[^a]:$$\n    x\n    $$', note('[^a]:$$', '    x', '    \\tag{1}', '    $$')],
 		['  $$\n    x\n  $$', note('  $$', '    x', '  \\tag{1}', '  $$')],
 		[
 			note('> $$', '> \\begin{align*}', '>   a &= b \\tag{3} \\\\', '>   c &= d', '> \\end{align*}', '> $$'),
