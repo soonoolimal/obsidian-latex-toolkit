@@ -1,5 +1,5 @@
 /** Finds the block formulas and the headings of a note. */
-import { lineMarks, nextLineStart } from '../tex/lines';
+import { lineMarks, nextLineStart, quoteDepth, quotePrefixLength } from '../tex/lines';
 
 export interface Heading {
 	kind: 'heading';
@@ -98,6 +98,18 @@ export function readNote(text: string): Note {
 		}
 	}
 	return { lines, parts, unclosed: state === 'formula' ? open.line : null };
+}
+
+/** What stands between the `$$` of a formula, without the marks of a callout or the indentation of a list item. */
+export function formulaTex(lines: readonly string[], { firstLine, lastLine, from, to, lineStart }: BlockFormula): string {
+	const first = lines[firstLine] ?? '';
+	if (firstLine === lastLine) return first.slice(from + 2, to - 2).trim();
+	const depth = quoteDepth(first);
+	const bare = (line: string): string =>
+		line.slice(line.startsWith(lineStart) ? lineStart.length : quotePrefixLength(line, depth));
+	const between = lines.slice(firstLine + 1, lastLine).map(bare);
+	const last = bare((lines[lastLine] ?? '').slice(0, to - 2));
+	return [first.slice(from + 2), ...between, last].join('\n').trim();
 }
 
 /** The first line after the properties (frontmatter). */

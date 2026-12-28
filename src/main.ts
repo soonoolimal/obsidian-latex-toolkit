@@ -13,6 +13,7 @@ import { measureBrackets } from './obsidian/bracket-size';
 import { describeFormulas } from './obsidian/diagnostics';
 import { MathJaxHook, redrawNotes } from './obsidian/mathjax';
 import { CitationMarks, drawCitation } from './obsidian/equations/citations';
+import { CitationSuggest } from './obsidian/equations/completion';
 import { numberEquations } from './obsidian/equations/numbering';
 import { type SettingsOwner, SettingsTab } from './obsidian/settings';
 import { SnippetsCss } from './obsidian/snippets-css';
@@ -38,6 +39,7 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 	private readonly snippetsCss = new SnippetsCss(this);
 	private readonly mathJax = new MathJaxHook(unchanged, drawCitation);
 	private readonly citations = new CitationMarks(this.app);
+	private readonly suggest = new CitationSuggest(this.app);
 	private statusBar: HTMLElement | null = null;
 	/** Rules that depend on the settings, so they cannot stand in styles.css. */
 	private readonly style = document.createElement('style');
@@ -64,6 +66,7 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 		this.registerEditorExtension(formulaHighlight);
 		this.registerEditorExtension(statusBarExtension(this.statusBar, () => this.settings.statusBar));
 		this.registerEditorExtension(this.citations.editorExtension);
+		this.registerEditorSuggest(this.suggest);
 		this.registerMarkdownPostProcessor(this.citations.postProcess);
 		this.registerEvent(this.app.metadataCache.on('changed', (file, text) => this.citations.refresh(file, text)));
 		this.register(() => {
@@ -108,6 +111,7 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 	private applySettings(): void {
 		this.snippets.rebuild();
 		this.mathJax.transform = makeTransform(this.settings);
+		this.suggest.forget();
 		const { palette, quoteResult, citationColor, missingColor } = this.settings;
 		const colors = colorsOf(palette);
 		this.style.textContent = [

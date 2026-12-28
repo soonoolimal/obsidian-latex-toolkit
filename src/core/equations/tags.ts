@@ -57,6 +57,43 @@ export function tagLabels(tex: string): string[] {
 	return readTokens(tex).flatMap((at) => (at.kind === 'tag' ? [readTag(tex, at).label] : []));
 }
 
+/** A number of a formula and the row that it names. */
+export interface PlacedTag {
+	label: string;
+	/** The row, from 0. `null` where the number names the formula as a whole. */
+	row: number | null;
+}
+
+export interface PlacedTags {
+	/** The formula without its tags. */
+	tex: string;
+	/** Number of rows that can take a number each. 0 where the formula has one number. */
+	rows: number;
+	tags: PlacedTag[];
+}
+
+/** Takes the tags out of a formula and tells which row each one names. */
+export function placeTags(tex: string): PlacedTags {
+	const tokens = readTokens(tex);
+	const solid = tokens.filter((token) => token.kind !== 'tag' && token.kind !== 'notag');
+	const { units, isRows } = unitsOf(tex, solid);
+	const found = tokens.flatMap((at) => (at.kind === 'tag' ? [readTag(tex, at)] : []));
+	const rows = isRows && !ONE_NUMBER.test(solid[0]?.name ?? '') ? units.slice(0, -1) : [];
+	// MathJax does not draw the empty row behind the last `\\`. A tag in it numbers the row before.
+	const last = rows[rows.length - 1];
+	if (last && rows.length > 1 && !solid.some((token) => token.from >= last.from && token.to <= last.to)) rows.pop();
+	const rowOf = (at: Token | null): number | null => {
+		const index = at ? units.filter((unit) => unit.from <= at.from).length - 1 : -1;
+		// The last unit is what stands behind the environment.
+		return rows.length === 0 || index < 0 || index === units.length - 1 ? null : Math.min(index, rows.length - 1);
+	};
+	return {
+		tex: without(tex, found, 0, tex.length),
+		rows: rows.length,
+		tags: found.map(({ at, label }) => ({ label, row: rowOf(at) })),
+	};
+}
+
 /**
  * @param tex What stands between the `$$`, without the marks of a callout.
  * @param next Gives the next number.

@@ -154,19 +154,13 @@ export class SettingsTab extends PluginSettingTab {
 			},
 			{
 				type: 'group',
-				heading: 'Equation Numbers',
+				heading: 'Equation Citations',
 				items: [
 					{
 						name: 'Number by Headings',
 						desc: 'The command Autonumber equations starts each number with those of the headings above, as in 1.2.3. Turned off, it counts through the note: 1, 2, 3.',
 						control: { type: 'toggle', key: 'numberByHeadings' },
 					},
-				],
-			},
-			{
-				type: 'group',
-				heading: 'Equation Citations',
-				items: [
 					{
 						name: 'Color',
 						desc: 'For a citation such as Eq. 1.1. Write a name from the Color Palette or a CSS color such as #1e90ff. Empty, it is the accent color of Obsidian.',
