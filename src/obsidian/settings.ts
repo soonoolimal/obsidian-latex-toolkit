@@ -77,7 +77,7 @@ export class SettingsTab extends PluginSettingTab {
 					{
 						name: 'Environments',
 						desc:
-							'Separate names with spaces. Supported: align, gather, cases, aligned, gathered, split, multline, alignat, alignedat, flalign, eqnarray, array, and matrices such as bmatrix. Each includes its * version.',
+							'Separate names with spaces. Supported: align, gather, cases, split, multline, alignat, flalign, eqnarray, array, and matrices such as bmatrix. Each includes its * version. Versions with -ed, such as aligned, can be added too.',
 						control: {
 							type: 'text',
 							key: 'rowGapEnvironments',
