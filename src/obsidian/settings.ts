@@ -64,7 +64,7 @@ export class SettingsTab extends PluginSettingTab {
 					},
 					{
 						name: 'Words for Notes',
-						desc: 'Separate words with spaces. Typing where gives \\text{where }.',
+						desc: 'Separate words with spaces. Typing where gives \\text{where }. If empty, no words are used.',
 						control: {
 							type: 'text',
 							key: 'noteWords',
@@ -151,7 +151,7 @@ export class SettingsTab extends PluginSettingTab {
 				items: [
 					{
 						name: 'Size',
-						desc: 'How large block formulas are next to the text. 1 is the size of the text.',
+						desc: 'Size of block formulas relative to the text. 1 is the same size as the text.',
 						control: { type: 'text', key: 'blockSize', validate: (value) => checkBlockSize(value) ?? undefined },
 					},
 					{
@@ -168,7 +168,7 @@ export class SettingsTab extends PluginSettingTab {
 				items: [
 					{
 						name: 'Use Custom Names and Styles',
-						desc: 'The names in the custom group of snippets.js, and their styles in snippets.css. A name turned off below keeps its style.',
+						desc: 'Uses the names in the custom group of snippets.js and their styles in snippets.css. A name turned off below keeps its style.',
 						control: { type: 'toggle', key: 'custom' },
 					},
 					...[...namesByResult(customNames)].map(([result, names]) => ({
@@ -185,27 +185,27 @@ export class SettingsTab extends PluginSettingTab {
 				items: [
 					{
 						name: 'Number by Headings',
-						desc: 'The command Autonumber equations starts each number with those of the headings above, as in 1.2.3. If turned off, it counts through the note: 1, 2, 3.',
+						desc: 'The command Autonumber equations starts each number with the numbers of the headings above it, as in 1.2.3. If turned off, it counts straight through the note: 1, 2, 3.',
 						control: { type: 'toggle', key: 'numberByHeadings' },
 					},
 					{
 						name: 'Color',
-						desc: 'For a citation such as Eq. 1.1. Write a name from the Color Palette or a CSS color such as #1e90ff. If empty, it is the accent color of Obsidian.',
+						desc: 'Color of a citation such as Eq. 1.1. Write a name from the Color Palette or a CSS color such as #1e90ff. If empty, the accent color of Obsidian is used.',
 						render: (setting: Setting) => this.renderOwnColor(setting, 'citationColor', '--color-accent'),
 					},
 					{
 						name: 'Color of Missing Numbers',
-						desc: 'A citation shows ??? for a number that no equation has. If empty, it is the error color of Obsidian.',
+						desc: 'Color of the ??? that a citation shows for a number that no equation has. If empty, the error color of Obsidian is used.',
 						render: (setting: Setting) => this.renderOwnColor(setting, 'missingColor', '--text-error'),
 					},
 					{
 						name: 'List Width',
-						desc: 'Width of the list that completes a number, in pixels. If empty, the list is as wide as its formulas. A formula that does not fit can be scrolled.',
+						desc: 'Width of the list that completes a number, in pixels. A formula that does not fit can be scrolled. If empty, the list is as wide as its formulas.',
 						control: { type: 'text', key: 'listWidth', placeholder: 'Fit', validate: (value) => checkListSize(value) ?? undefined },
 					},
 					{
 						name: 'List Height',
-						desc: 'The list is at most this high, in pixels. A longer list can be scrolled. If empty, Obsidian sets its height.',
+						desc: 'Maximum height of that list, in pixels. A longer list can be scrolled. If empty, Obsidian sets the height.',
 						control: { type: 'text', key: 'listHeight', placeholder: 'Auto', validate: (value) => checkListSize(value) ?? undefined },
 					},
 				],
@@ -216,12 +216,12 @@ export class SettingsTab extends PluginSettingTab {
 				items: [
 					{
 						name: 'Show the Result in Quotes While Editing',
-						desc: 'For block formulas. If turned off, only the source is shown while you edit, as Obsidian always does in callouts.',
+						desc: 'Shows the result of a block formula below its source while you edit it in a quote. If turned off, only the source is shown, as Obsidian always does in callouts.',
 						control: { type: 'toggle', key: 'quoteResult' },
 					},
 					{
 						name: 'Show the Place of the Cursor in the Status Bar',
-						desc: 'Shows how the plugin reads the formula around the cursor. For finding mistakes of the plugin.',
+						desc: 'Shows how the plugin reads the formula around the cursor. Useful for tracking down mistakes of the plugin.',
 						control: { type: 'toggle', key: 'statusBar' },
 					},
 				],
@@ -232,7 +232,7 @@ export class SettingsTab extends PluginSettingTab {
 				items: [
 					{
 						name: 'Reset to Defaults',
-						desc: 'Puts all settings above back to their defaults. Does not change snippets.js.',
+						desc: 'Resets all settings above to their defaults. snippets.js is not changed.',
 						render: (setting: Setting) => {
 							setting.addButton((button) => button.setButtonText('Reset').onClick(() => this.confirmReset()));
 						},
