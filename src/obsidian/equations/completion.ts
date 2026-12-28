@@ -12,16 +12,10 @@ import {
 	type EditorSuggestContext,
 	type EditorSuggestTriggerInfo,
 	finishRenderMath,
-	renderMath,
 } from 'obsidian';
 import { type Candidate, candidates, ENTRY_CLASS, matching } from '../../core/equations/candidates';
-import { CITATION_WORD } from '../../core/equations/citations';
 import { citationAt } from '../../editor/equations/citation';
-
-const LABEL_CLASS = 'latex-toolkit-suggestion-label';
-const FORMULA_CLASS = 'latex-toolkit-suggestion-formula';
-/** For the rows of a formula that the number does not name. */
-const DIM_CLASS = 'latex-toolkit-dim';
+import { drawEntry } from './entry';
 
 export class CitationSuggest extends EditorSuggest<Candidate> {
 	/** The numbers that the citation names already. */
@@ -60,7 +54,7 @@ export class CitationSuggest extends EditorSuggest<Candidate> {
 
 	renderSuggestion(candidate: Candidate, entry: HTMLElement): void {
 		entry.classList.add(ENTRY_CLASS);
-		const parts = this.drawn.get(keyOf(candidate)) ?? draw(candidate);
+		const parts = this.drawn.get(keyOf(candidate)) ?? drawEntry(candidate);
 		if (parts) this.drawn.set(keyOf(candidate), parts);
 		entry.append(...(parts ?? [candidate.tex]));
 		// Once for all entries of the list.
@@ -94,32 +88,4 @@ export class CitationSuggest extends EditorSuggest<Candidate> {
 /** Tells an entry from all others of a note: its number and what it shows. */
 function keyOf({ label, tex }: Candidate): string {
 	return `${label}\n${tex}`;
-}
-
-/**
- * The number in the font of the formulas, and below it the formula.
- *
- * @returns `null` while MathJax cannot draw it, which is the case as long as it loads a part of its font.
- */
-function draw({ label, tex, row, rows }: Candidate): HTMLElement[] | null {
-	const title = document.createElement('div');
-	title.className = LABEL_CLASS;
-	const formula = document.createElement('div');
-	formula.className = FORMULA_CLASS;
-	try {
-		title.append(renderMath(`\\text{${CITATION_WORD}${label}}`, false));
-		formula.append(renderMath(tex, true));
-	} catch {
-		return null;
-	}
-	if (row !== null) setOff(formula, row, rows);
-	return [title, formula];
-}
-
-/** Dims all rows of a drawn formula but one. Does nothing if MathJax drew other rows than expected. */
-function setOff(formula: HTMLElement, row: number, rows: number): void {
-	const table = formula.querySelector('mjx-mtable');
-	const drawn = Array.from(table?.querySelectorAll('mjx-mtr') ?? []).filter((each) => each.closest('mjx-mtable') === table);
-	if (drawn.length !== rows) return;
-	for (const [index, each] of drawn.entries()) each.classList.toggle(DIM_CLASS, index !== row);
 }
