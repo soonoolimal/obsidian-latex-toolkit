@@ -19,7 +19,6 @@ import {
 	checkPaletteColor,
 	checkRowGapSize,
 	colorsOf,
-	DEFAULT_SETTINGS,
 	type LabelSize,
 	readSettings,
 	type Settings,
@@ -44,8 +43,6 @@ type ControlKey = keyof Settings | `${typeof CUSTOM}${string}`;
 export class SettingsTab extends PluginSettingTab {
 	constructor(app: App, private readonly owner: SettingsOwner) {
 		super(app, owner);
-		// For the line break in descriptions (styles.css).
-		this.containerEl.classList.add('latex-toolkit-settings');
 	}
 
 	getSettingDefinitions(): SettingDefinitionItem<ControlKey>[] {
@@ -67,7 +64,7 @@ export class SettingsTab extends PluginSettingTab {
 					},
 					{
 						name: 'Words for Notes',
-						desc: withDefault('Separate words with spaces. Typing where gives \\text{where }.', 'noteWords'),
+						desc: 'Separate words with spaces. Typing where gives \\text{where }.',
 						control: {
 							type: 'text',
 							key: 'noteWords',
@@ -93,16 +90,14 @@ export class SettingsTab extends PluginSettingTab {
 					},
 					{
 						name: 'Gap',
-						desc: withDefault('A length such as 0.5em or 6pt.', 'rowGapSize'),
+						desc: 'A length such as 0.5em or 6pt.',
 						control: { type: 'text', key: 'rowGapSize', validate: (value) => checkRowGapSize(value) ?? undefined },
 						visible: hasGap,
 					},
 					{
 						name: 'Environments',
-						desc: withDefault(
+						desc:
 							'Separate names with spaces. Supported: align, gather, cases, split, multline, alignat, flalign, eqnarray, array, and matrices such as bmatrix. Each includes its * version. Versions with -ed, such as aligned, can be added too.',
-							'rowGapEnvironments',
-						),
 						control: {
 							type: 'text',
 							key: 'rowGapEnvironments',
@@ -156,7 +151,7 @@ export class SettingsTab extends PluginSettingTab {
 				items: [
 					{
 						name: 'Size',
-						desc: withDefault('How large block formulas are next to the text. 1 is the size of the text.', 'blockSize'),
+						desc: 'How large block formulas are next to the text. 1 is the size of the text.',
 						control: { type: 'text', key: 'blockSize', validate: (value) => checkBlockSize(value) ?? undefined },
 					},
 					{
@@ -210,10 +205,7 @@ export class SettingsTab extends PluginSettingTab {
 					},
 					{
 						name: 'List Height',
-						desc: withDefault(
-							'The list is at most this high, in pixels. A longer list can be scrolled. Empty, Obsidian sets its height.',
-							'listHeight',
-						),
+						desc: 'The list is at most this high, in pixels. A longer list can be scrolled. Empty, Obsidian sets its height.',
 						control: { type: 'text', key: 'listHeight', placeholder: 'Auto', validate: (value) => checkListSize(value) ?? undefined },
 					},
 				],
@@ -422,14 +414,6 @@ export class SettingsTab extends PluginSettingTab {
 		void this.owner.changeSettings({ [key]: list });
 		this.update();
 	}
-}
-
-/** A description with the value that Reset to Defaults brings back, on a line of its own. */
-function withDefault(
-	desc: string,
-	key: 'noteWords' | 'rowGapSize' | 'rowGapEnvironments' | 'blockSize' | 'listHeight',
-): string {
-	return `${desc}\n(Default: ${DEFAULT_SETTINGS[key]})`;
 }
 
 function without<T>(list: T[], index: number): T[] {
