@@ -128,7 +128,7 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 		});
 		this.addCommand({
 			id: 'number-equations',
-			name: 'Auto-number equations',
+			name: 'Auto number equations',
 			// In reading view too, so no editor command.
 			checkCallback: (checking) => {
 				const view = this.app.workspace.getActiveViewOfType(MarkdownView);
