@@ -71,6 +71,7 @@ export class SettingsTab extends PluginSettingTab {
 						control: {
 							type: 'text',
 							key: 'noteWords',
+							placeholder: 'None',
 							validate: (value) => checkNoteWords(value, (word) => formulaNames.some(({ name }) => name === word)) ?? undefined,
 						},
 					},
