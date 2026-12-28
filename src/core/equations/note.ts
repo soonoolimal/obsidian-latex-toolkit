@@ -46,13 +46,16 @@ export function readNote(text: string): Note {
 	let fence: Fence | null = null;
 	let open = { line: 0, column: 0, inFootnote: false };
 	let inFootnote = false;
+	/** Whether an empty line has come since the footnote started. */
+	let afterGap = false;
 
 	for (let index = propertiesEnd(lines); index < lines.length; index++) {
 		const line = lines[index] ?? '';
 		if (state === 'text') {
-			// A footnote goes on over the indented lines below it.
-			if (/^\[\^[^\]\s]+\]:/.test(line)) inFootnote = true;
-			else if (line.trim() !== '' && !/^(?: {4}|\t)/.test(line)) inFootnote = false;
+			// A footnote goes on to the next empty line, and beyond it over indented lines.
+			if (/^\[\^[^\]\s]+\]:/.test(line)) [inFootnote, afterGap] = [true, false];
+			else if (line.trim() === '') afterGap = true;
+			else if (afterGap && !/^(?: {4}|\t)/.test(line)) inFootnote = false;
 			if (fence) {
 				if (closesFence(line, fence)) fence = null;
 				continue;

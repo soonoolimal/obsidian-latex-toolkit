@@ -99,12 +99,13 @@ describe('readNote', () => {
 		['[^1]: text\n    $$\n    x\n    $$'],
 		['[^1]: text\n\n    $$x$$'],
 		['[^note]: text\n\t$$x$$'],
+		['[^1]: text\n$$x$$'],
+		['[^1]: text $$\na\n$$ more $$\nb\n$$ end'],
 	])('leaves out the formulas of the footnote %j', (text) => {
 		expect(formulas(text)).toEqual([]);
 	});
 
 	it.each([
-		['[^1]: text\n$$x$$', ['1-1']],
 		['[^1]: text\n\n$$x$$', ['2-2']],
 		['[^1]:$$\n    x\n    $$\n\ntext\n\n    $$y$$', ['6-6']],
 		['text[^1] $$x$$', ['0-0!']],
