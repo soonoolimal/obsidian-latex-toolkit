@@ -1,4 +1,4 @@
-/** The formulas that a citation can name, for the list that completes a number. */
+/** The formulas that a citation can name, for the list that completes a number and for the preview of a citation. */
 import { formulaTex, readNote } from './note';
 import { placeTags } from './tags';
 
@@ -14,6 +14,8 @@ export interface Candidate {
 	row: number | null;
 	/** Number of rows of the formula, where `row` is one of them. */
 	rows: number;
+	/** The line of the note on which the formula starts, from 0. */
+	line: number;
 }
 
 /** The numbers of a note in its order. Of two formulas with the same number, the first one counts. */
@@ -24,7 +26,8 @@ export function candidates(text: string): Candidate[] {
 		if (part.kind !== 'formula') continue;
 		const { tex, rows, tags } = placeTags(formulaTex(lines, part));
 		for (const { label, row } of tags) {
-			if (label !== '' && !found.has(label)) found.set(label, { label, tex, row: tags.length > 1 ? row : null, rows });
+			if (label === '' || found.has(label)) continue;
+			found.set(label, { label, tex, row: tags.length > 1 ? row : null, rows, line: part.firstLine });
 		}
 	}
 	return [...found.values()];
@@ -37,6 +40,11 @@ export function candidates(text: string): Candidate[] {
  */
 export function matching(all: readonly Candidate[], typed: string, others: readonly string[]): Candidate[] {
 	return all.filter(({ label }) => label.startsWith(typed) && !others.includes(label));
+}
+
+/** The formulas that a citation names, in its order. A number that no formula has is left out. */
+export function cited(all: readonly Candidate[], numbers: readonly string[]): Candidate[] {
+	return [...new Set(numbers)].flatMap((number) => all.find(({ label }) => label === number) ?? []);
 }
 
 /**

@@ -20,7 +20,8 @@ import {
 /** Holds the numbers that a citation names, so that it can be drawn again. */
 const NUMBERS = 'data-numbers';
 
-const SELECTOR = `.${CITATION_CLASS}[${NUMBERS}]`;
+/** Finds the citations that the plugin drew. */
+export const SELECTOR = `.${CITATION_CLASS}[${NUMBERS}]`;
 
 /** What each citation shows now. */
 const shown = new WeakMap<Element, string>();
@@ -61,7 +62,8 @@ function fill(citation: Element, known: ReadonlySet<string> | null): void {
 	);
 }
 
-function numbersOf(citation: Element): string[] {
+/** The numbers that a citation names. */
+export function numbersOf(citation: Element): string[] {
 	try {
 		const numbers: unknown = JSON.parse(citation.getAttribute(NUMBERS) ?? '');
 		return Array.isArray(numbers) ? numbers.filter((number) => typeof number === 'string') : [];
@@ -111,6 +113,20 @@ export class CitationMarks {
 				fill(citation, known);
 			}
 		});
+	}
+
+	/** The note in which a citation stands, which may be an embedded one, and what it holds now. */
+	async noteOf(citation: Element): Promise<{ path: string; text: string } | null> {
+		const path = this.paths.get(citation) ?? this.viewOf(citation)?.file?.path;
+		return path === undefined ? null : { path, text: await this.textOf(path) };
+	}
+
+	/** The tab in which an element stands. */
+	viewOf(element: Element): MarkdownView | null {
+		for (const leaf of this.app.workspace.getLeavesOfType('markdown')) {
+			if (leaf.view instanceof MarkdownView && leaf.view.containerEl.contains(element)) return leaf.view;
+		}
+		return null;
 	}
 
 	private markEditor(view: EditorView): void {

@@ -54,6 +54,50 @@
 }
 
 /*
+ * The preview of a citation: a small window with the formulas that it names, each drawn like an
+ * entry of the list above. It is as wide as its formulas, but never wider than the window, and
+ * a long one can be scrolled. A click on an entry jumps to its formula.
+ */
+.latex-toolkit-preview {
+	position: fixed;
+	z-index: var(--layer-popover);
+	box-sizing: border-box;
+	max-width: calc(100vw - 8px);
+	max-height: min(400px, 100vh - 8px);
+	overflow-y: auto;
+	padding: var(--size-2-3);
+	background-color: var(--background-primary);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	box-shadow: var(--shadow-s);
+}
+
+.latex-toolkit-preview > .latex-toolkit-suggestion {
+	padding: var(--size-2-3) var(--size-4-3);
+	border-radius: var(--radius-s);
+}
+
+.latex-toolkit-preview-link {
+	cursor: pointer;
+}
+
+.latex-toolkit-preview-link:hover {
+	background-color: var(--background-modifier-hover);
+}
+
+/* The button that leads back after a jump, in the lower right corner of the note, clear of the scrollbar. */
+.view-content:has(> .latex-toolkit-back) {
+	position: relative;
+}
+
+.latex-toolkit-back {
+	position: absolute;
+	right: var(--size-4-6);
+	bottom: var(--size-4-8);
+	z-index: var(--layer-cover);
+}
+
+/*
  * One gap between the description of a setting and the switch or the field behind it, in every
  * group. In a list the description would run right up to the control. It wraps before the gap.
  */

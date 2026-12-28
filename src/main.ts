@@ -16,6 +16,7 @@ import { describeFormulas } from './obsidian/diagnostics';
 import { MathJaxHook, redrawNotes } from './obsidian/mathjax';
 import { CitationMarks, drawCitation } from './obsidian/equations/citations';
 import { CitationSuggest } from './obsidian/equations/completion';
+import { CitationPreview } from './obsidian/equations/preview';
 import { numberEquations } from './obsidian/equations/numbering';
 import { type SettingsOwner, SettingsTab } from './obsidian/settings';
 import { SnippetsCss } from './obsidian/snippets-css';
@@ -42,6 +43,7 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 	private readonly mathJax = new MathJaxHook(unchanged, drawCitation);
 	private readonly citations = new CitationMarks(this.app);
 	private readonly suggest = new CitationSuggest(this.app);
+	private readonly preview = new CitationPreview(this.app, this.citations);
 	private statusBar: HTMLElement | null = null;
 	/** Rules that depend on the settings, so they cannot stand in styles.css. */
 	private readonly style = document.createElement('style');
@@ -71,6 +73,7 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 		this.registerEditorSuggest(this.suggest);
 		this.registerMarkdownPostProcessor(this.citations.postProcess);
 		this.registerEvent(this.app.metadataCache.on('changed', (file, text) => this.citations.refresh(file, text)));
+		this.preview.register(this);
 		this.register(() => {
 			this.mathJax.remove();
 			this.redrawLater.cancel();

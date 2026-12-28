@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { candidates, listCss, matching } from '../../../src/core/equations/candidates';
+import { candidates, cited, listCss, matching } from '../../../src/core/equations/candidates';
 
 const note = (...lines: string[]): string => lines.join('\n');
 
@@ -12,8 +12,8 @@ describe('candidates', () => {
 	it('gives the numbers in the order of the note, with the formula without its tags', () => {
 		const text = note('$$', 'a = b', '\\tag{1.1}', '$$', 'text', '$$', 'c', '\\tag{1.2}', '$$');
 		expect(candidates(text)).toEqual([
-			{ label: '1.1', tex: 'a = b', row: null, rows: 0 },
-			{ label: '1.2', tex: 'c', row: null, rows: 0 },
+			{ label: '1.1', tex: 'a = b', row: null, rows: 0, line: 0 },
+			{ label: '1.2', tex: 'c', row: null, rows: 0, line: 5 },
 		]);
 	});
 
@@ -52,9 +52,9 @@ describe('candidates', () => {
 
 	it('reads a formula in a callout and in a list item without their marks', () => {
 		expect(candidates(note('> $$', '> a', '> \\tag{1}', '> $$', '- $$', '  b', '  \\tag{2}', '  $$', '$$c \\tag{3}$$'))).toEqual([
-			{ label: '1', tex: 'a', row: null, rows: 0 },
-			{ label: '2', tex: 'b', row: null, rows: 0 },
-			{ label: '3', tex: 'c', row: null, rows: 0 },
+			{ label: '1', tex: 'a', row: null, rows: 0, line: 0 },
+			{ label: '2', tex: 'b', row: null, rows: 0, line: 4 },
+			{ label: '3', tex: 'c', row: null, rows: 0, line: 8 },
 		]);
 	});
 
@@ -94,5 +94,20 @@ describe('listCss', () => {
 	it('writes nothing but a number of pixels', () => {
 		expect(listCss('600px', '0')).toBe(`${RULE} { max-width: none; }`);
 		expect(listCss('1; } body { display: none', '')).toBe(`${RULE} { max-width: none; }`);
+	});
+});
+
+describe('cited', () => {
+	const all = candidates(note('$$', 'a', '\\tag{1.1}', '$$', '$$', 'b', '\\tag{1.2}', '$$', '$$', 'c', '\\tag{1.3}', '$$'));
+	const labels = (numbers: string[]): string[] => cited(all, numbers).map(({ label }) => label);
+
+	it('gives the formulas in the order of the citation', () => {
+		expect(labels(['1.3', '1.1'])).toEqual(['1.3', '1.1']);
+		expect(cited(all, ['1.2']).map(({ tex, line }) => `${tex}@${line}`)).toEqual(['b@4']);
+	});
+
+	it('leaves out a number that no formula has, and a number named again', () => {
+		expect(labels(['1.1', '9', '1.1', '1.2'])).toEqual(['1.1', '1.2']);
+		expect(labels(['9'])).toEqual([]);
 	});
 });
