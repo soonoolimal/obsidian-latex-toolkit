@@ -836,7 +836,7 @@ Environments를 `align bmatrix`로, Gap을 `1ex`로 바꾸면:
 
 | 설정 | 기본값 | 하는 일 |
 |---|---|---|
-| Size | `1.1` | 별행 수식의 크기입니다. 본문 글자 크기의 몇 배인지 숫자로 적습니다. 비워 두면 Obsidian이 정하는 크기입니다. `1.1em`, `110%`, `0`은 받지 않습니다. |
+| Size | `1.1` | 별행 수식의 크기입니다. 본문 글자 크기의 몇 배인지 숫자로 적습니다. `1`은 본문 글자와 같은 크기입니다. 빈칸, `1.1em`, `110%`, `0`은 받지 않습니다. |
 | Scroll Wide Formulas | 켜짐 | 본문보다 넓은 별행 수식을 수식 안에서 가로로 스크롤합니다. 끄면 Obsidian과 테마가 정하는 대로 보입니다. |
 
 테마나 CSS snippet에 같은 요소(`mjx-container[display="true"]`)를 더 구체적으로 가리키는 규칙이 있으면 그 규칙이 이깁니다. 그때는 설정을 바꿔도 달라지지 않습니다.
@@ -855,7 +855,7 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 | | Environments | `align gather cases` | 적용할 환경입니다. 위 설정을 끄면 숨습니다. |
 | Label Size of Braces and Arrows | 명령어와 크기의 목록 | 8.2의 표 | 설명의 크기입니다. 제목 옆의 `+`로 줄을 더하고, 줄 끝의 단추로 지웁니다. |
 | Color Palette | 이름과 색의 목록 | 8.3의 표 | 색 팔레트입니다. 줄을 더하고 지우는 방법은 위와 같습니다. |
-| Block Formulas | Size | `1.1` | 별행 수식의 크기입니다. 비워 두면 Obsidian이 정하는 크기입니다(8.5). |
+| Block Formulas | Size | `1.1` | 별행 수식의 크기입니다. `1`은 본문 글자와 같은 크기입니다(8.5). |
 | | Scroll Wide Formulas | 켜짐 | 본문보다 넓은 별행 수식을 수식 안에서 스크롤합니다(8.5). |
 | Custom Names and Styles | Use Custom Names and Styles | 켜짐 | `snippets.js`의 `custom`에 있는 이름과 `snippets.css`를 씁니다(10.5). |
 | | `custom`에 있는 이름마다 하나씩 | 켜짐 | 그 이름만 끕니다. `####`와 `h4`처럼 결과가 같은 이름은 함께 끕니다. 위 설정을 끄면 숨습니다. |
@@ -867,6 +867,8 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 | Editor | Show the Result in Quotes While Editing | 켜짐 | 인용문에서 편집 중인 수식의 결과를 보여 줍니다(8.4). |
 | | Show the Place of the Cursor in the Status Bar | 꺼짐 | 커서가 있는 곳을 플러그인이 어떻게 읽는지 보여 줍니다(11장). |
 | Reset | Reset to Defaults | | `Reset`을 누르면 확인 창을 띄운 뒤, 위의 모든 설정을 기본값으로 되돌립니다. 직접 적은 색, 명령어, 환경, 단어도 사라지고 되살릴 수 없습니다. `snippets.js`는 바꾸지 않습니다. |
+
+기본값이 화면에 드러나지 않는 설정(Size, List Height)은 설명 아래에 `Default: 400`처럼 기본값을 한 줄로 적습니다. Reset to Defaults가 되돌리는 값입니다. List Height를 비우면 칸에 `Auto`가 보이고, Obsidian이 높이를 정합니다.
 
 노트에 들어가는 글자를 바꾸는 LaTeX Conventions가 맨 위에 있고, 수식의 모양만 바꾸는 묶음, `custom`의 이름과 모양에 관한 묶음, 수식 번호에 관한 묶음, 인용에 관한 묶음, 편집 화면에 관한 묶음이 차례로 이어집니다.
 
