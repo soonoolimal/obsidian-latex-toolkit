@@ -7,9 +7,11 @@ import {
 	PluginSettingTab,
 	type Setting,
 	type SettingDefinitionItem,
+	type TextComponent,
 } from 'obsidian';
 import { hasLabel, SIZES, type Size } from '../core/display/label-size';
 import type { PaletteColor } from '../core/display/palette';
+import { FLASH_DEFAULT } from '../core/equations/citations';
 import {
 	checkBlockSize,
 	checkEnvironments,
@@ -195,17 +197,17 @@ export class SettingsTab extends PluginSettingTab {
 					{
 						name: 'Color',
 						desc: 'Color of a citation such as Eq. 1.1. Write a name from the Color Palette or a CSS color such as #1e90ff. If empty, the accent color of Obsidian is used.',
-						render: (setting: Setting) => this.renderOwnColor(setting, 'citationColor', '--color-accent', 'Accent'),
+						render: (setting: Setting) => this.renderOwnColor(setting, 'citationColor', 'Accent', '--color-accent'),
 					},
 					{
 						name: 'Color of Missing Numbers',
 						desc: 'Color of the ??? that a citation shows for a number that no equation has. If empty, the error color of Obsidian is used.',
-						render: (setting: Setting) => this.renderOwnColor(setting, 'missingColor', '--text-error', 'Error'),
+						render: (setting: Setting) => this.renderOwnColor(setting, 'missingColor', 'Error', '--text-error'),
 					},
 					{
 						name: 'Highlight Color',
-						desc: 'Color in which a formula lights up when you jump to it from a citation. It is drawn translucent. If empty, the highlight color of Obsidian is used.',
-						render: (setting: Setting) => this.renderOwnColor(setting, 'flashColor', '--text-highlight-bg', 'Highlight'),
+						desc: 'Color in which a formula lights up when you jump to it from a citation. It is drawn translucent.',
+						render: (setting: Setting) => this.renderOwnColor(setting, 'flashColor', FLASH_DEFAULT),
 					},
 					{
 						name: 'List Width',
@@ -348,15 +350,14 @@ export class SettingsTab extends PluginSettingTab {
 						change({ color: value.trim() });
 						follow();
 					});
-				// Tab in the empty field writes the dimmed default into it. The next Tab leaves the field as always.
-				text.inputEl.addEventListener('keydown', (event) => {
-					const fill = defaultColorOf(current.name);
-					if (event.key !== 'Tab' || event.shiftKey || text.getValue() !== '' || fill === '') return;
-					event.preventDefault();
-					text.setValue(fill);
-					change({ color: fill });
-					follow();
-				});
+				fillOnTab(
+					text,
+					() => defaultColorOf(current.name),
+					(fill) => {
+						change({ color: fill });
+						follow();
+					},
+				);
 			});
 		});
 		setting.addExtraButton((button) =>
@@ -368,21 +369,24 @@ export class SettingsTab extends PluginSettingTab {
 	}
 
 	/**
-	 * One row: a colour that may be left to Obsidian.
+	 * One row: a colour of the plugin's own, which may be left empty.
 	 *
-	 * @param fallback The variable of Obsidian that holds the colour then.
-	 * @param empty What the empty field shows dimmed: the colour of Obsidian that is used then.
+	 * @param empty What the empty field shows dimmed: the default colour, which Tab writes into the
+	 *   field, or with `variable` a word for the colour of Obsidian that is used then.
+	 * @param variable The variable of Obsidian that holds the colour of the empty field.
 	 */
 	private renderOwnColor(
 		setting: Setting,
 		key: 'citationColor' | 'missingColor' | 'flashColor',
-		fallback: string,
 		empty: string,
+		variable?: string,
 	): void {
 		const colors = colorsOf(this.owner.settings.palette);
 		/** What the colour picker shows for it. */
-		const hexOf = (color: string): string =>
-			toHex(color === '' ? getComputedStyle(document.body).getPropertyValue(fallback).trim() : (colors.get(color) ?? color));
+		const hexOf = (color: string): string => {
+			const used = color || (variable ? getComputedStyle(document.body).getPropertyValue(variable).trim() : empty);
+			return toHex(colors.get(used) ?? used);
+		};
 		const check = (color: string): void => {
 			setting.setErrorMessage(colors.has(color) ? null : checkCssColor(color));
 		};
@@ -409,6 +413,7 @@ export class SettingsTab extends PluginSettingTab {
 						picker.setValue(hexOf(value.trim()));
 						isTyping = false;
 					});
+				if (!variable) fillOnTab(text, () => empty, change);
 			});
 		});
 	}
@@ -483,6 +488,17 @@ function exampleOf(command: string): string {
 	if (!hasLabel(command)) return 'Command';
 	if (command === 'overbrace') return '\\overbrace{ }^{label}';
 	return command === 'underbrace' ? '\\underbrace{ }_{label}' : `\\${command}[label]{label}`;
+}
+
+/** Tab in the empty field writes the dimmed default into it. The next Tab leaves the field as always. */
+function fillOnTab(text: TextComponent, fillOf: () => string, filled: (fill: string) => void): void {
+	text.inputEl.addEventListener('keydown', (event) => {
+		const fill = fillOf();
+		if (event.key !== 'Tab' || event.shiftKey || text.getValue() !== '' || fill === '') return;
+		event.preventDefault();
+		text.setValue(fill);
+		filled(fill);
+	});
 }
 
 /** Finds names that no browser knows, such as `limgreen`. */

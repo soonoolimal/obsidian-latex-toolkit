@@ -265,8 +265,11 @@ describe('citationCss', () => {
 describe('flashCss', () => {
 	const palette = new Map([['green', 'limegreen']]);
 
-	it('has no rule for the colour that is left to Obsidian', () => {
-		expect(flashCss('', palette)).toBe('');
+	it('lights up in yellow when no colour is named', () => {
+		expect(flashCss('', palette)).toBe(
+			'body .latex-toolkit-flash { --latex-toolkit-flash-color: color-mix(in srgb, yellow 40%, transparent); }',
+		);
+		expect(flashCss('', new Map([['yellow', 'gold']]))).toContain('color-mix(in srgb, gold 40%, transparent)');
 	});
 
 	it('makes a name of the palette or a CSS colour translucent', () => {

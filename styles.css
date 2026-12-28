@@ -99,10 +99,9 @@
 
 /*
  * The formula that a jump led to lights up for a moment, a little beyond its own edges, and fades
- * back. Its color is that of highlighted text, unless the settings name another one.
+ * back. Its color, the variable --latex-toolkit-flash-color, comes from the settings.
  */
 .latex-toolkit-flash {
-	--latex-toolkit-flash-color: var(--text-highlight-bg);
 	border-radius: var(--radius-s);
 	animation: latex-toolkit-flash 1.6s ease-out;
 }
