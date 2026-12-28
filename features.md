@@ -863,14 +863,14 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 | Equation Citations | Number by Headings | 켜짐 | 수식의 번호를 위에 있는 제목의 번호로 시작합니다. 끄면 노트의 처음부터 끝까지 1, 2, 3으로 셉니다(13.1). |
 | | Color | 비어 있음 | 인용 `Eq. 1.1`의 색입니다. 비워 두면 Obsidian의 강조 색입니다(14.3). |
 | | Color of Missing Numbers | 비어 있음 | 수식이 없는 번호를 나타내는 `???`의 색입니다. 비워 두면 Obsidian의 오류 색입니다(14.3). |
-| | Highlight Color | 비어 있음 | 인용에서 이동한 수식이 잠깐 켜지는 색입니다. 반투명으로 그립니다. 비워 두면 `yellow`입니다(16.2). |
+| | Highlight Color | 비어 있음 | 인용에서 이동한 수식이 잠깐 켜지는 색입니다. 반투명으로 그립니다. 비워 두면 `khaki`입니다(16.2). |
 | | List Width | 비어 있음 | 번호를 고르는 목록의 너비(px)입니다. 비워 두면 수식에 맞는 너비가 됩니다(15.4). |
 | | List Height | 400 | 목록의 가장 큰 높이(px)입니다. 비워 두면 Obsidian이 정하는 높이입니다(15.4). |
 | Editor | Show the Result in Quotes While Editing | 켜짐 | 인용문에서 편집 중인 수식의 결과를 보여 줍니다(8.4). |
 | | Show the Place of the Cursor in the Status Bar | 꺼짐 | 커서가 있는 곳을 플러그인이 어떻게 읽는지 보여 줍니다(11장). |
 | Reset | Reset to Defaults | | `Reset`을 누르면 확인 창을 띄운 뒤, 위의 모든 설정을 기본값으로 되돌립니다. 직접 적은 색, 명령어, 환경, 단어도 사라지고 되살릴 수 없습니다. `snippets.js`는 바꾸지 않습니다. |
 
-비워 둔 칸의 흐린 글자는 비웠을 때의 뜻입니다. Words for Notes는 `None`(단어 없음), Color는 `Accent`(Obsidian의 강조 색), Color of Missing Numbers는 `Error`(오류 색), List Width는 `Fit`(수식에 맞는 너비), List Height는 `Auto`(Obsidian이 정하는 높이)입니다. Color Palette에서는 기본 여섯 이름(`red`, `orange`, `green`, `blue`, `purple`, `gray`)의 색 칸을 비우면 그 이름의 기본 색이 흐리게 보이고, 그 색이 쓰입니다. 다른 이름의 줄과 새로 더한 줄에는 흐린 글자가 없고, 색 칸이 빈 줄은 쓰이지 않습니다. Highlight Color의 흐린 글자 `yellow`도 뜻이 아니라 기본 색이고, 비워 두면 그 색이 쓰입니다. 흐린 기본 색이 보이는 빈 색 칸(Color Palette의 색 칸, Highlight Color)에서 Tab을 누르면 그 색이 칸에 채워지고 커서는 그 칸에 남습니다. 한 번 더 누르면 평소처럼 다음 칸으로 넘어갑니다. 설명에는 기본값을 적지 않습니다. 기본값은 아래의 묶음 버튼으로 되돌립니다.
+비워 둔 칸의 흐린 글자는 비웠을 때의 뜻입니다. Words for Notes는 `None`(단어 없음), Color는 `Accent`(Obsidian의 강조 색), Color of Missing Numbers는 `Error`(오류 색), List Width는 `Fit`(수식에 맞는 너비), List Height는 `Auto`(Obsidian이 정하는 높이)입니다. Color Palette에서는 기본 여섯 이름(`red`, `orange`, `green`, `blue`, `purple`, `gray`)의 색 칸을 비우면 그 이름의 기본 색이 흐리게 보이고, 그 색이 쓰입니다. 다른 이름의 줄과 새로 더한 줄에는 흐린 글자가 없고, 색 칸이 빈 줄은 쓰이지 않습니다. Highlight Color의 흐린 글자 `khaki`도 뜻이 아니라 기본 색이고, 비워 두면 그 색이 쓰입니다. 흐린 기본 색이 보이는 빈 색 칸(Color Palette의 색 칸, Highlight Color)에서 Tab을 누르면 그 색이 칸에 채워지고 커서는 그 칸에 남습니다. 한 번 더 누르면 평소처럼 다음 칸으로 넘어갑니다. 설명에는 기본값을 적지 않습니다. 기본값은 아래의 묶음 버튼으로 되돌립니다.
 
 설명과 그 뒤의 스위치나 입력칸 사이에는 모든 묶음에서 같은 간격이 있고, 긴 설명은 그 간격 앞에서 줄이 바뀝니다.
 
@@ -1109,7 +1109,6 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 | `$$`<br>`\begin{align*}`<br>`a &= b \\`<br>`c &= d \\`<br>`\end{align*}`<br>`$$` | `$$`<br>`\begin{align*}`<br>`a &= b \\`<br>`c &= d`<br>`\tag{1} \\`<br>`\end{align*}`<br>`$$` | 마지막 `\\` 뒤의 빈 행에 있는 번호는 MathJax가 그리지 않으므로, `\\` 앞의 행에 붙입니다. |
 | `$$`<br>`\begin{aligned}`<br>`a &= b \tag{1} \\`<br>`c &= d`<br>`\end{aligned}`<br>`$$` | `$$`<br>`\begin{aligned}`<br>`a &= b \\`<br>`c &= d`<br>`\end{aligned}`<br>`\tag{1}`<br>`$$` | `aligned` 안의 `\tag`는 MathJax에서 오류이므로 밖으로 옮깁니다. |
 | `> $$x$$`<br>*(빈 줄)*<br>`- $$y$$` | `> $$`<br>`> x`<br>`> \tag{1}`<br>`> $$`<br>*(빈 줄)*<br>`- $$`<br>`  y`<br>`  \tag{2}`<br>`  $$` | 인용문, callout, 목록 안에서는 줄의 앞부분을 그대로 이어 갑니다. |
-| `[^1]:$$x$$` | `[^1]:$$`<br>`    x`<br>`    \tag{1}`<br>`    $$` | 각주는 콜론 바로 뒤에서 시작하는 수식만 번호를 받습니다. |
 
 - 안에 `\tag`를 둘 수 있는 환경: `align`, `alignat`, `gather`, `eqnarray`, `multline`, `equation`과 각각의 `*`, 그리고 `flalign`, `xalignat`
 - `multline`과 `equation`은 행이 여러 개여도 번호가 하나입니다. 어느 행에든 `\tag`가 있으면 그것을 `\end` 앞으로 옮기고, 새로 붙이지 않습니다.
@@ -1138,6 +1137,7 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 | `$$`<br>`x`<br>`$$`<br>*(빈 줄)*<br>`$$`<br>`y`<br>*(빈 줄)*<br>`text` | *(그대로)* | `The $$ on line 5 is never closed. No equation was numbered.` |
 
 - `%%` 주석, `<!-- -->`, 코드 블록, frontmatter 안의 수식은 번호를 받지 않고, 세지도 않습니다.
+- 각주 안의 수식도 번호를 받지 않고, 세지도 않습니다. 각주는 `[^이름]:`으로 시작하는 줄부터 다음 빈 줄까지이고, 빈 줄 뒤에도 네 칸이나 탭으로 들여 쓴 줄은 각주에 속합니다. 각주의 글 사이에 `글$$…$$글`처럼 적은 수식도, `[^1]:$$x$$`처럼 붙여 쓴 수식도 같습니다. 이런 수식은 번호 목록과 미리보기에도 나오지 않습니다.
 - 글과 같은 줄에 있는 수식과 표 안의 수식은 건너뛰고, 알림이 그 줄을 알려 줍니다.
 - 빈 수식은 건너뜁니다.
 - 닫히지 않은 `$$`가 있으면 노트를 바꾸지 않습니다.
@@ -1345,7 +1345,7 @@ Obsidian이 인라인 수식을 그리는 곳이면 어디서나 보입니다.
 | 창 안의 수식을 한 번 클릭 | 창이 닫히고, 그 수식이 화면의 세로 가운데에 오도록 노트가 스크롤됩니다. 수식은 잠깐 강조되었다가 원래대로 돌아옵니다. |
 
 - 커서는 옮기지 않습니다. 커서가 수식에 들어가면 Live Preview에서 수식이 소스로 바뀌기 때문입니다. 편집기의 포커스도 그대로입니다.
-- 강조는 수식이 있는 줄 전체에 색이 켜졌다가 약 1.6초에 걸쳐 사라지는 것입니다. 색은 설정의 Highlight Color입니다. 팔레트의 이름이나 CSS 색을 적으면 그 색의 40%만 보이게 반투명으로 그립니다. 비워 두면 `yellow`입니다. Obsidian의 형광펜 색(`--text-highlight-bg`)을 따르지 않는 것은, 테마에 따라 그 변수가 화면 전체에는 정의되지 않아 설정 화면이 읽을 수 없기 때문입니다.
+- 강조는 수식이 있는 줄 전체에 색이 켜졌다가 약 1.6초에 걸쳐 사라지는 것입니다. 색은 설정의 Highlight Color입니다. 팔레트의 이름이나 CSS 색을 적으면 그 색의 40%만 보이게 반투명으로 그립니다. 비워 두면 `khaki`(흐린 노랑)입니다. Obsidian의 형광펜 색(`--text-highlight-bg`)을 따르지 않는 것은, 테마에 따라 그 변수가 화면 전체에는 정의되지 않아 설정 화면이 읽을 수 없기 때문입니다.
 - 번호가 여러 개인 수식은 어느 번호를 클릭해도 그 수식 전체가 가운데에 오고 전체가 강조됩니다.
 - 화면보다 높은 수식은 수식의 위에서 2/3 지점이 화면의 가운데에 옵니다. 수식의 뒤쪽이 보입니다. 노트의 처음이나 끝에 가까워 가운데까지 올 수 없는 수식은 갈 수 있는 데까지 갑니다.
 - 다른 노트를 포함(embed)한 곳에 있는 인용은 그 노트의 수식을 보여 주지만, 클릭해도 이동하지 않습니다.
