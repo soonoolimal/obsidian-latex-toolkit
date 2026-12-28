@@ -16,7 +16,7 @@ import { describeFormulas } from './obsidian/diagnostics';
 import { MathJaxHook, redrawNotes } from './obsidian/mathjax';
 import { CitationMarks, drawCitation } from './obsidian/equations/citations';
 import { CitationSuggest } from './obsidian/equations/completion';
-import { CitationPreview } from './obsidian/equations/preview';
+import { CitationPreview, markFormula } from './obsidian/equations/preview';
 import { numberEquations } from './obsidian/equations/numbering';
 import { type SettingsOwner, SettingsTab } from './obsidian/settings';
 import { SnippetsCss } from './obsidian/snippets-css';
@@ -40,7 +40,7 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 		colors: colorsOf(this.settings.palette).keys(),
 	}));
 	private readonly snippetsCss = new SnippetsCss(this);
-	private readonly mathJax = new MathJaxHook(unchanged, drawCitation);
+	private readonly mathJax = new MathJaxHook(unchanged, drawCitation, markFormula);
 	private readonly citations = new CitationMarks(this.app);
 	private readonly suggest = new CitationSuggest(this.app);
 	private readonly preview = new CitationPreview(this.app, this.citations);

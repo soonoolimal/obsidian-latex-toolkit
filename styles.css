@@ -98,6 +98,28 @@
 }
 
 /*
+ * The formula that a jump led to lights up for a moment in the color of highlighted text, a
+ * little beyond its own edges, and fades back.
+ */
+.latex-toolkit-flash {
+	border-radius: var(--radius-s);
+	animation: latex-toolkit-flash 1.6s ease-out;
+}
+
+@keyframes latex-toolkit-flash {
+	0%,
+	35% {
+		background-color: var(--text-highlight-bg);
+		box-shadow: 0 0 0 0.5em var(--text-highlight-bg);
+	}
+
+	100% {
+		background-color: transparent;
+		box-shadow: 0 0 0 0.5em transparent;
+	}
+}
+
+/*
  * One gap between the description of a setting and the switch or the field behind it, in every
  * group. In a list the description would run right up to the control. It wraps before the gap.
  */

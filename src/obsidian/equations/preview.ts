@@ -1,10 +1,11 @@
 /**
  * The preview of a citation (docs/features.md 16): while the mouse rests on `Eq. 1.1, 1.3`, a
- * small window shows the formulas that it names. A click on one of them there scrolls to it, and
- * a button then leads back to where the note stood.
+ * small window shows the formulas that it names. A click on one of them there scrolls to it, where
+ * it lights up for a moment, and a button then leads back to where the note stood.
  */
 import { type App, finishRenderMath, MarkdownView, type Plugin } from 'obsidian';
 import { type Candidate, candidates, cited, ENTRY_CLASS } from '../../core/equations/candidates';
+import { tagLabels } from '../../core/equations/tags';
 import { type CitationMarks, numbersOf, SELECTOR } from './citations';
 import { drawEntry } from './entry';
 
@@ -12,6 +13,10 @@ const PREVIEW_CLASS = 'latex-toolkit-preview';
 /** For an entry that a click jumps to. */
 const LINK_CLASS = 'latex-toolkit-preview-link';
 const BACK_CLASS = 'latex-toolkit-back';
+/** For the formula that a jump led to, for a moment. */
+const FLASH_CLASS = 'latex-toolkit-flash';
+/** Holds the numbers of a block formula that MathJax drew, so that a jump finds it. */
+const TAGS = 'data-tags';
 
 /** How long the mouse rests on a citation before its preview opens, in milliseconds. */
 const OPEN_DELAY = 300;
@@ -19,6 +24,15 @@ const OPEN_DELAY = 300;
 const CLOSE_DELAY = 150;
 /** Between the citation and its preview, and between the preview and the edge of the window, in pixels. */
 const GAP = 4;
+/** How often a jump looks for its formula, which Obsidian may draw only after scrolling, and how long it waits in between. */
+const LOOKS = 20;
+const LOOK_DELAY = 50;
+
+/** Notes the numbers of a block formula on what MathJax drew of it. */
+export function markFormula(drawn: HTMLElement, tex: string, isBlock: boolean): void {
+	const labels = isBlock ? tagLabels(tex).filter((label) => label !== '') : [];
+	if (labels.length > 0) drawn.setAttribute(TAGS, JSON.stringify(labels));
+}
 
 export class CitationPreview {
 	/** The citation on which the mouse rests, until its preview is open. */
@@ -129,7 +143,7 @@ export class CitationPreview {
 			item.append(...(drawn[index] ?? [entry.tex]));
 			if (target) {
 				item.classList.add(LINK_CLASS);
-				item.addEventListener('click', () => this.jump(target, entry.line));
+				item.addEventListener('click', () => this.jump(target, entry));
 			}
 			element.append(item);
 		}
@@ -143,11 +157,15 @@ export class CitationPreview {
 		element.style.visibility = '';
 	}
 
-	/** Scrolls to a line of the note. The cursor stays where it is, so that the formula stays drawn. */
-	private jump(view: MarkdownView, line: number): void {
+	/** Scrolls to a formula of the note. The cursor stays where it is, so that the formula stays drawn. */
+	private jump(view: MarkdownView, { label, line }: Candidate): void {
 		this.close();
 		const origin = view.currentMode.getScroll();
-		view.currentMode.applyScroll(line);
+		// By its line first, so that Obsidian draws the formula. The editor can bring a line to the middle.
+		const isEditing = view.getMode() === 'source';
+		if (isEditing) view.editor.scrollIntoView({ from: { line, ch: 0 }, to: { line, ch: 0 } }, true);
+		else view.currentMode.applyScroll(line);
+		void settle(view.contentEl, label, isEditing);
 		this.removeBack();
 		const button = document.createElement('button');
 		button.className = BACK_CLASS;
@@ -165,6 +183,80 @@ export class CitationPreview {
 		this.back?.button.remove();
 		this.back = null;
 	}
+}
+
+/**
+ * Brings the drawn formula to the middle of the note and lets it light up for a moment.
+ *
+ * @param isInMiddle Whether the line of the formula was brought to the middle, and not to the top.
+ */
+async function settle(content: HTMLElement, label: string, isInMiddle: boolean): Promise<void> {
+	// Obsidian scrolls and draws with the next frames.
+	await frames(2);
+	for (let look = 0; look < LOOKS; look++) {
+		const formula = drawnFormula(content, label, isInMiddle);
+		if (formula) {
+			center(formula, content);
+			flash(formula);
+			// What is drawn around it meanwhile may move it once more.
+			await new Promise((resolve) => window.setTimeout(resolve, 2 * LOOK_DELAY));
+			if (formula.isConnected) center(formula, content);
+			return;
+		}
+		await new Promise((resolve) => window.setTimeout(resolve, LOOK_DELAY));
+	}
+}
+
+function frames(count: number): Promise<void> {
+	return new Promise((resolve) => {
+		const next = (left: number): void => void (left === 0 ? resolve() : window.requestAnimationFrame(() => next(left - 1)));
+		next(count);
+	});
+}
+
+/** Of the drawn formulas with this number, the one nearest to where the jump led. */
+function drawnFormula(content: HTMLElement, label: string, isInMiddle: boolean): HTMLElement | null {
+	const frame = content.getBoundingClientRect();
+	const aim = isInMiddle ? frame.top + frame.height / 2 : frame.top;
+	let nearest: { formula: HTMLElement; distance: number } | null = null;
+	for (const formula of Array.from(content.querySelectorAll<HTMLElement>(`[${TAGS}]`))) {
+		if (!labelsOf(formula).includes(label)) continue;
+		const distance = Math.abs(formula.getBoundingClientRect().top - aim);
+		if (!nearest || distance < nearest.distance) nearest = { formula, distance };
+	}
+	return nearest?.formula ?? null;
+}
+
+function labelsOf(formula: Element): string[] {
+	try {
+		const labels: unknown = JSON.parse(formula.getAttribute(TAGS) ?? '');
+		return Array.isArray(labels) ? labels.filter((label) => typeof label === 'string') : [];
+	} catch {
+		return [];
+	}
+}
+
+/** Scrolls the note so that a formula stands in its middle. One that is higher than the note starts at its top. */
+function center(formula: HTMLElement, content: HTMLElement): void {
+	const scroller = scrollerOf(formula, content);
+	if (!scroller) return;
+	const [box, frame] = [formula.getBoundingClientRect(), scroller.getBoundingClientRect()];
+	const isHigher = box.height > frame.height;
+	scroller.scrollTop += isHigher ? box.top - frame.top : box.top + box.height / 2 - (frame.top + frame.height / 2);
+}
+
+/** What scrolls the note: the editor in Live Preview, the drawn note in reading view. */
+function scrollerOf(formula: HTMLElement, content: HTMLElement): HTMLElement | null {
+	for (let each = formula.parentElement; each && content.contains(each); each = each.parentElement) {
+		const { overflowY } = getComputedStyle(each);
+		if ((overflowY === 'auto' || overflowY === 'scroll') && each.scrollHeight > each.clientHeight) return each;
+	}
+	return null;
+}
+
+function flash(formula: HTMLElement): void {
+	formula.classList.add(FLASH_CLASS);
+	formula.addEventListener('animationend', () => formula.classList.remove(FLASH_CLASS), { once: true });
 }
 
 /** A click on the preview or on the button leaves the cursor in the editor. */
