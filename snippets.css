@@ -13,6 +13,45 @@
 	}
 }
 
+.callout[data-callout="callout"] {
+	padding-inline: 1.5em !important;
+	background: none;
+	border: 1.5px solid;
+	border-radius: 0;
+
+	& > .callout-title {
+		padding-block: 0.5em 1em;
+		font-size: 1.1em;
+		color: var(--text-normal);
+
+		& > .callout-icon {
+			display: none;
+		}
+	}
+}
+
+.callout[data-callout="center"] {
+	max-width: 95%;
+	margin: 0 auto;
+	padding: 0;
+	background: none;
+	border: none;
+	box-shadow: none;
+
+	& > .callout-title {
+		display: none;
+	}
+
+	& > .callout-content {
+		padding: 0;
+		text-align: center;
+
+		& :is(ul, ol) {
+			text-align: start;
+		}
+	}
+}
+
 .caption,
 .math-caption {
 	display: inline-block;
