@@ -1,4 +1,4 @@
-/** The size of block formulas, and how a wide one is shown (docs/features.md 8.6). */
+/** The size of block formulas, and how a wide one is shown (docs/features.md 8.5). */
 
 /**
  * The style rule for block formulas.
