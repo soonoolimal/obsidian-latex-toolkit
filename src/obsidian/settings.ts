@@ -1,20 +1,17 @@
 /** The settings screen. */
 import { type App, type Plugin, PluginSettingTab, type Setting, type SettingDefinitionItem } from 'obsidian';
-import { SIZES, type Size } from '../core/display/label-size';
+import { hasLabel, SIZES, type Size } from '../core/display/label-size';
 import type { PaletteColor } from '../core/display/palette';
-import {
-	checkColor,
-	checkColorName,
-	checkEnvironments,
-	checkLabelCommand,
-	checkRowGapSize,
-	type LabelSize,
-	type Settings,
-} from '../core/settings';
+import { environmentLabel, ENVIRONMENTS, environmentSample } from '../core/display/row-gap';
+import { annotationExamples } from '../core/engine/annotation';
+import { checkLabelSize, checkPaletteColor, checkRowGapSize, type LabelSize, type Settings } from '../core/settings';
+import { canDraw } from './mathjax';
 
 /** The plugin, which keeps the settings and puts them to use. */
 export interface SettingsOwner extends Plugin {
 	settings: Settings;
+	/** The names in snippets.js that write a note, such as `where`. */
+	readonly annotations: string[];
 	changeSettings(change: Partial<Settings>): Promise<void>;
 }
 
@@ -24,48 +21,59 @@ export class SettingsTab extends PluginSettingTab {
 	}
 
 	getSettingDefinitions(): SettingDefinitionItem<keyof Settings>[] {
-		const hasNoGap = (): boolean => !this.owner.settings.rowGap;
+		const { settings } = this.owner;
+		const hasGap = (): boolean => this.owner.settings.rowGap;
+		// Whether an entry repeats another one depends on the whole list.
+		const checkLabelSizes: (() => void)[] = [];
+		const checkColors: (() => void)[] = [];
 		return [
 			{
 				type: 'group',
-				heading: 'Row gap',
+				heading: 'Row Gap',
 				items: [
 					{
-						name: 'Show a gap between rows',
+						name: 'Show a Gap Between Rows',
 						desc: 'Draws \\\\ as \\\\[0.5em]. The note stays as it is, and so does a gap written in it.',
 						control: { type: 'toggle', key: 'rowGap' },
 					},
 					{
 						name: 'Gap',
 						desc: 'A length such as 0.5em or 6pt.',
-						control: {
-							type: 'text',
-							key: 'rowGapSize',
-							validate: (value) => checkRowGapSize(value) ?? undefined,
-							disabled: hasNoGap,
-						},
-					},
-					{
-						name: 'Environments',
-						desc: 'Names with commas between them. align stands for align* too.',
-						control: {
-							type: 'text',
-							key: 'rowGapEnvironments',
-							validate: (value) => checkEnvironments(value) ?? undefined,
-							disabled: hasNoGap,
-						},
+						control: { type: 'text', key: 'rowGapSize', validate: (value) => checkRowGapSize(value) ?? undefined },
+						visible: hasGap,
 					},
 				],
 			},
 			{
 				type: 'list',
-				heading: 'Label size of braces and arrows',
+				heading: 'Environments with a Row Gap',
+				visible: hasGap,
+				emptyState: 'Rows have no gap in any environment.',
+				items: settings.rowGapEnvironments.map((name, index) => ({
+					id: `environment-${index}`,
+					name: `\\begin{${name}}`,
+					searchable: false,
+					render: (setting: Setting) => this.renderEnvironment(setting, name, index),
+				})),
+				addItem: {
+					name: 'Add an environment',
+					action: () =>
+						this.setList('rowGapEnvironments', [
+							...this.owner.settings.rowGapEnvironments,
+							...this.otherEnvironments().slice(0, 1),
+						]),
+				},
+				onDelete: (index) => this.setList('rowGapEnvironments', without(this.owner.settings.rowGapEnvironments, index)),
+			},
+			{
+				type: 'list',
+				heading: 'Label Size of Braces and Arrows',
 				emptyState: 'Labels have the size that LaTeX gives them.',
-				items: this.owner.settings.labelSizes.map((labelSize, index) => ({
+				items: settings.labelSizes.map((labelSize, index) => ({
 					id: `label-size-${index}`,
 					name: exampleOf(labelSize.command),
 					searchable: false,
-					render: (setting: Setting) => this.renderLabelSize(setting, labelSize, index),
+					render: (setting: Setting) => this.renderLabelSize(setting, labelSize, index, checkLabelSizes),
 				})),
 				addItem: {
 					name: 'Add a command',
@@ -75,13 +83,13 @@ export class SettingsTab extends PluginSettingTab {
 			},
 			{
 				type: 'list',
-				heading: 'Color palette',
+				heading: 'Color Palette',
 				emptyState: 'Colors look the way they are named.',
-				items: this.owner.settings.palette.map((color, index) => ({
+				items: settings.palette.map((color, index) => ({
 					id: `color-${index}`,
 					name: color.name || 'Color',
 					searchable: false,
-					render: (setting: Setting) => this.renderColor(setting, color, index),
+					render: (setting: Setting) => this.renderColor(setting, color, index, checkColors),
 				})),
 				addItem: {
 					name: 'Add a color',
@@ -91,26 +99,26 @@ export class SettingsTab extends PluginSettingTab {
 			},
 			{
 				type: 'group',
-				heading: 'LaTeX conventions',
+				heading: 'LaTeX Conventions',
 				items: [
 					{
-						name: 'Comma in cases',
-						desc: 'Shift+Enter puts a comma after the condition.',
+						name: 'Comma in Cases',
+						desc: 'Shift+Enter puts a comma after the condition, also in a row with only a condition, such as \\text{otherwise}.',
 						control: { type: 'toggle', key: 'casesComma' },
 					},
 					{
-						name: 'Column for notes',
-						desc: 'Puts &&, & or \\qquad in front of words such as where and if.',
+						name: 'Column for Notes',
+						desc: describeAnnotations(this.owner.annotations),
 						control: { type: 'toggle', key: 'annotationPrefix' },
 					},
 				],
 			},
 			{
 				type: 'group',
-				heading: 'Status bar',
+				heading: 'Status Bar',
 				items: [
 					{
-						name: 'Show the place of the cursor',
+						name: 'Show the Place of the Cursor',
 						desc: 'Tells how the plugin reads the formula around the cursor.',
 						control: { type: 'toggle', key: 'statusBar' },
 					},
@@ -128,23 +136,49 @@ export class SettingsTab extends PluginSettingTab {
 		this.refreshDomState();
 	}
 
-	/** One row: the command and its size. */
-	private renderLabelSize(setting: Setting, { command, size }: LabelSize, index: number): void {
+	/** One row: an environment, to be replaced by one that is not in the list. */
+	private renderEnvironment(setting: Setting, name: string, index: number): void {
+		setting.setErrorMessage(canDraw(environmentSample(name)) ? null : `Obsidian does not support ${name}.`);
+		setting.addDropdown((dropdown) =>
+			dropdown
+				.addOptions(Object.fromEntries([name, ...this.otherEnvironments()].map((other) => [other, environmentLabel(other)])))
+				.setValue(name)
+				.onChange((value) => {
+					const list = this.owner.settings.rowGapEnvironments;
+					this.setList('rowGapEnvironments', list.map((old, other) => (other === index ? value : old)));
+				}),
+		);
+	}
+
+	/** The environments that can be added to the list. */
+	private otherEnvironments(): string[] {
+		const { rowGapEnvironments } = this.owner.settings;
+		return ENVIRONMENTS.filter((name) => !rowGapEnvironments.includes(name) && canDraw(environmentSample(name)));
+	}
+
+	/**
+	 * One row: the command and its size.
+	 *
+	 * @param checks What to call after a change, one for each row.
+	 */
+	private renderLabelSize(setting: Setting, { command, size }: LabelSize, index: number, checks: (() => void)[]): void {
 		const current = { command, size };
+		const check = (): void => {
+			const error = checkLabelSize(this.owner.settings.labelSizes, index);
+			setting.setName(exampleOf(current.command)).setErrorMessage(error);
+		};
 		const change = (part: Partial<LabelSize>): void => {
 			Object.assign(current, part);
 			void this.owner.changeSettings({ labelSizes: replaced(this.owner.settings.labelSizes, index, current) });
+			for (const checkRow of checks) checkRow();
 		};
-		setting.setErrorMessage(checkLabelCommand(command));
+		check();
+		checks.push(check);
 		setting.addText((text) =>
 			text
 				.setPlaceholder('underbrace')
 				.setValue(command)
-				.onChange((value) => {
-					const typed = value.trim().replace(/^\\/, '');
-					setting.setName(exampleOf(typed)).setErrorMessage(checkLabelCommand(typed));
-					change({ command: typed });
-				}),
+				.onChange((value) => change({ command: value.trim().replace(/^\\/, '') })),
 		);
 		setting.addDropdown((dropdown) =>
 			dropdown
@@ -155,18 +189,20 @@ export class SettingsTab extends PluginSettingTab {
 	}
 
 	/** One row: the name in notes and the colour that is shown for it. */
-	private renderColor(setting: Setting, { name, color }: PaletteColor, index: number): void {
+	private renderColor(setting: Setting, { name, color }: PaletteColor, index: number, checks: (() => void)[]): void {
 		const current = { name, color };
-		const show = (): void => {
-			setting.setName(current.name || 'Color').setErrorMessage(checkColorName(current.name) ?? checkCssColor(current.color));
+		const check = (): void => {
+			const error = checkPaletteColor(this.owner.settings.palette, index) ?? checkCssColor(current.color);
+			setting.setName(current.name || 'Color').setErrorMessage(error);
 			setting.nameEl.style.color = current.color;
 		};
 		const change = (part: Partial<PaletteColor>): void => {
 			Object.assign(current, part);
-			show();
 			void this.owner.changeSettings({ palette: replaced(this.owner.settings.palette, index, current) });
+			for (const checkRow of checks) checkRow();
 		};
-		show();
+		check();
+		checks.push(check);
 		setting.addText((text) =>
 			text
 				.setPlaceholder('green')
@@ -194,7 +230,7 @@ export class SettingsTab extends PluginSettingTab {
 		});
 	}
 
-	private setList<K extends 'labelSizes' | 'palette'>(key: K, list: Settings[K]): void {
+	private setList<K extends 'rowGapEnvironments' | 'labelSizes' | 'palette'>(key: K, list: Settings[K]): void {
 		void this.owner.changeSettings({ [key]: list });
 		this.update();
 	}
@@ -208,17 +244,33 @@ function replaced<T extends object>(list: T[], index: number, item: T): T[] {
 	return list.map((old, other) => (other === index ? { ...item } : old));
 }
 
+/** Tells for which names and in which places something is put in front of a note (docs/features.md 5.2). */
+function describeAnnotations(names: string[]): DocumentFragment {
+	return createFragment((desc) => {
+		desc.appendText('In a block formula, puts a column or a gap in front of these names from snippets.js:');
+		for (const name of names) {
+			desc.appendText(' ');
+			desc.createEl('code', { text: name });
+		}
+		for (const { result, place } of annotationExamples()) {
+			const line = desc.createDiv();
+			line.createEl('code', { text: result });
+			line.appendText(` ${place}`);
+		}
+		desc.createDiv({ text: 'Adds nothing without a formula before the name, or with a column or a gap there already.' });
+	});
+}
+
 /** Shows where the label of a command stands. */
 function exampleOf(command: string): string {
-	if (command === '' || checkLabelCommand(command) !== null) return 'Command';
+	if (!hasLabel(command)) return 'Command';
 	if (command === 'overbrace') return '\\overbrace{ }^{label}';
 	return command === 'underbrace' ? '\\underbrace{ }_{label}' : `\\${command}[label]{label}`;
 }
 
-/** Also finds names that no browser knows, such as `limgreen`. */
+/** Finds names that no browser knows, such as `limgreen`. */
 function checkCssColor(color: string): string | null {
-	const error = checkColor(color);
-	return error !== null || color === '' || CSS.supports('color', color) ? error : `${color} is not a CSS color.`;
+	return color === '' || CSS.supports('color', color) ? null : `${color} is not a CSS color.`;
 }
 
 /** What the colour picker can show. */

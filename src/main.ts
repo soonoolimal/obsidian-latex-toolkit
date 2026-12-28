@@ -72,6 +72,11 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 		});
 	}
 
+	get annotations(): string[] {
+		const entries = this.snippets.data?.entries ?? [];
+		return entries.filter(({ group }) => group === 'env.annotations').map(({ name }) => name);
+	}
+
 	async changeSettings(change: Partial<Settings>): Promise<void> {
 		this.settings = { ...this.settings, ...change };
 		this.applySettings();

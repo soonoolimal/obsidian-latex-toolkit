@@ -137,7 +137,9 @@ function leaveFromEmptyRow(state: EditorState, { pos, formula, rowStart, after, 
 
 /** Whether the condition in a row of `cases` has no comma yet (docs/features.md 5.1). */
 function needsComma({ environment, tex, row, after }: Place): boolean {
-	if (!isCases(environment) || tex.cellsBefore === 0 || !/^[ \t]*(?:\n|$)/.test(after)) return false;
+	// It stands behind `&`, or alone in the row, as in `\text{otherwise}`.
+	const hasCondition = tex.cellsBefore > 0 || /^\s*\\text\s*\{/.test(row);
+	if (!isCases(environment) || !hasCondition || !/^[ \t]*(?:\n|$)/.test(after)) return false;
 	return !/(?:[,;.]\s*\}*|&)\s*$/.test(row);
 }
 
