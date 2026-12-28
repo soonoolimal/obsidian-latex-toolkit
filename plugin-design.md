@@ -63,7 +63,8 @@ src/
 │  │  ├─ note.ts            노트에서 별행 수식과 제목 찾기
 │  │  ├─ tags.ts            수식 하나의 `\tag` 찾기, 자리 맞추기, 번호 넣기
 │  │  ├─ number.ts          제목에 따른 번호, 노트를 고칠 변경 만들기
-│  │  ├─ citations.ts       인용 읽기, 번호가 바뀐 수식의 인용 고치기, 인용이 보여 줄 글
+│  │  ├─ citations.ts       인용 읽기, 번호가 바뀐 수식의 인용 고치기, 인용이 보여 줄 글, 커서가 있는 번호
+│  │  ├─ candidates.ts      인용할 수 있는 번호와 그 수식, 가리키는 행
 │  │  └─ report.ts          알림의 글
 │  └─ settings.ts           설정의 기본값, 읽기, 검사
 ├─ editor/                  CodeMirror(편집기)를 다루는 코드
@@ -78,6 +79,7 @@ src/
 │  ├─ rows.ts               Shift+Enter, 환경 안의 Tab
 │  ├─ tabout.ts             괄호와 수식 밖으로 나가기
 │  ├─ dollars.ts            빈 `$$` 지우기
+│  ├─ equations/            인용 안의 쉼표와 공백(citation)
 │  ├─ tabstops/             칸의 위치(stops), 이동(move), 표시(marks)
 │  ├─ brackets/             닫는 괄호 넘어가기(skip), 자동 확대와 brace 크기(resize)
 │  └─ highlight/            괄호 색상(brackets), `$` 강조(dollars), 인용문의 `>` 숨기기(quote-marks)
@@ -91,7 +93,8 @@ src/
    ├─ status-bar.ts         커서의 상황 표시
    ├─ equations/
    │  ├─ numbering.ts       명령 "Autonumber equations": 노트와 다른 노트의 인용 고치기
-   │  └─ citations.ts       인용을 `Eq. 1.1`로 그리기, 수식이 없는 번호 표시하기
+   │  ├─ citations.ts       인용을 `Eq. 1.1`로 그리기, 수식이 없는 번호 표시하기
+   │  └─ completion.ts      인용의 번호를 고르는 목록
    └─ diagnostics.ts        "Copy diagnostics"에 담을 화면의 구조
 tests/                      src와 같은 구조의 자동 시험
 ```
@@ -340,3 +343,25 @@ Equation Citator에서 가져오는 부분은 층마다 `equations`라는 폴더
 끼워 넣은 노트(`![[노트]]`)의 인용은 그 노트의 번호로 판단해야 하므로, post processor가 인용마다 노트의 경로를 기억해 두고 편집기 extension은 다른 노트의 인용을 건드리지 않습니다. 노트의 번호는 `noteLabels`가 12장의 `note.ts`와 `tags.ts`로 읽습니다.
 
 **알림.** `Autonumber equations`는 변경을 적용한 뒤의 글에서 `missingCitations`로 수식이 없는 인용의 줄을 찾아 알림에 더합니다.
+
+## 14. 번호 자동 완성
+
+인용 안에서 번호를 고르는 목록입니다. 동작은 [features.md](features.md) 15장에 있습니다.
+
+| 층 | 파일 | 하는 일 |
+|---|---|---|
+| core | `equations/candidates.ts` | 노트의 글에서 번호마다 "번호, `\tag`를 뺀 수식, 가리키는 행"을 냅니다(`candidates`). 친 글자와 이미 적은 번호로 거릅니다(`matching`). |
+| core | `equations/citations.ts`의 `openCitation` | 한 줄과 커서의 자리를 받아, 커서가 있는 번호의 범위와 커서 앞에 친 글자, 인용의 다른 번호를 냅니다. |
+| core | `equations/tags.ts`의 `placeTags` | 수식에서 `\tag`를 빼고, 각 `\tag`가 몇 번째 행의 것인지 냅니다. 행을 나누는 방법은 번호 매기기(12장)와 같은 함수를 씁니다. |
+| editor | `equations/citation.ts` | 커서가 인라인 수식의 인용 안에 있는지 보고(`citationAt`), 그 안의 `,`와 Space를 처리합니다(`typeInCitation`). `keys.ts`가 글자마다 가장 먼저 묻습니다. |
+| obsidian | `equations/completion.ts` | Obsidian의 `EditorSuggest`입니다. 목록을 열지 정하고, 항목을 그리고, 고른 번호를 넣습니다. |
+
+**목록을 여는 때.** Obsidian은 글이 바뀔 때마다 `onTrigger`를 부릅니다. 여기서 `citationAt`이 번호를 찾으면 목록이 열립니다. 번호를 고르면 글이 바뀌므로 목록이 곧바로 다시 열리게 되는데, 고른 자리(줄, 칸, 그 줄의 글)를 기억해 두고 그 상태 그대로인 동안에는 열지 않습니다. 무엇이든 다시 치면 기억은 지워집니다.
+
+**키.** `EditorSuggest`는 ↑, ↓, Enter, Esc만 가져갑니다. Tab은 등록하지 않았으므로 편집기로 가서, 평소의 Tab(칸 이동, 인용 밖으로 나가기)이 됩니다. 커서가 인용을 벗어나면 목록은 닫힙니다.
+
+**그리기.** 항목의 번호와 수식은 Obsidian의 `renderMath`로 그립니다. 이 함수는 `MathJax.tex2chtml`을 거치므로 표시 기능(8장)이 목록의 수식에도 적용됩니다. Obsidian은 키를 누를 때마다 목록을 새로 만드는데, 수식을 그리는 데 시간이 걸리므로(긴 수식 30개에 0.5초까지 재었습니다) 그린 것을 번호와 수식으로 기억해 두고 다시 씁니다. 노트의 글이 바뀌어 없어진 항목은 버리고, 설정이 바뀌면 모두 버립니다. MathJax가 글꼴의 일부를 아직 불러오는 중이라 그리지 못하면 그 항목은 수식의 원문을 보이고, 기억하지 않습니다.
+
+**행 흐리게 하기.** MathJax가 그린 결과에서 바깥 표의 행(`mjx-mtr`)을 찾아, 번호가 가리키는 행이 아닌 것에 class(`latex-toolkit-dim`)를 답니다. 찾은 행의 수가 `placeTags`가 센 수와 다르면 아무것도 흐리게 하지 않습니다.
+
+**확인하지 못한 것.** Obsidian의 목록 창은 플러그인 밖에서 돌릴 수 없어, 시험 도구는 "글이 바뀔 때마다 묻고, 열려 있으면 커서가 움직일 때도 묻고, ↑ ↓ Enter Esc만 가져간다"고 가정한 흉내로 확인했습니다.
