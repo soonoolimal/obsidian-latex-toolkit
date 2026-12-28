@@ -490,11 +490,14 @@ function checkCssColor(color: string): string | null {
 	return color === '' || CSS.supports('color', color) ? null : `${color} is not a CSS color.`;
 }
 
-/** What the colour picker can show. */
+/** What the colour picker can show. A translucent colour is shown without its transparency. */
 function toHex(color: string): string {
 	const context = document.createElement('canvas').getContext('2d');
 	if (!context) return '#000000';
 	context.fillStyle = color;
-	// Without a colour of its own, as in `transparent`, it gives another notation.
-	return context.fillStyle.startsWith('#') ? context.fillStyle : '#000000';
+	const read = context.fillStyle;
+	if (read.startsWith('#')) return read;
+	// A translucent colour comes back as `rgba(255, 208, 0, 0.4)`.
+	const parts = /^rgba\((\d+), (\d+), (\d+), /.exec(read)?.slice(1) ?? ['0', '0', '0'];
+	return `#${parts.map((part) => Number(part).toString(16).padStart(2, '0')).join('')}`;
 }
