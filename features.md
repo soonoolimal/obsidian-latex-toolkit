@@ -870,6 +870,8 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 
 기본값이 있는 글자 입력 설정(Words for Notes, Gap, Environments, Size, List Height)은 설명의 맨 끝 줄에 `(Default: 400)`처럼 기본값을 괄호 안에 적습니다. Reset to Defaults가 되돌리는 값입니다. List Height를 비우면 칸에 `Auto`가 보이고, Obsidian이 높이를 정합니다.
 
+묶음마다 제목 옆에 그 묶음의 설정만 기본값으로 되돌리는 버튼이 있습니다. 목록인 묶음에서는 `+` 옆에 있습니다. 누르면 `Reset Row Gap?`처럼 한 번 묻습니다. 맨 아래의 Reset to Defaults는 모든 묶음을 한 번에 되돌립니다.
+
 노트에 들어가는 글자를 바꾸는 LaTeX Conventions가 맨 위에 있고, 수식의 모양만 바꾸는 묶음, `custom`의 이름과 모양에 관한 묶음, 수식 번호에 관한 묶음, 인용에 관한 묶음, 편집 화면에 관한 묶음이 차례로 이어집니다.
 
 잘못 적으면 그 칸 아래에 알립니다.
