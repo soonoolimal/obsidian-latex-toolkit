@@ -58,6 +58,7 @@ src/
 │  │  ├─ row-gap.ts         줄 간격
 │  │  ├─ label-size.ts      설명의 크기
 │  │  ├─ palette.ts         색 이름을 팔레트의 색으로
+│  │  ├─ block.ts           별행 수식의 크기와 스크롤
 │  │  └─ bracket-colors.ts  괄호의 색 정하기
 │  ├─ equations/
 │  │  ├─ note.ts            노트에서 별행 수식과 제목 찾기
@@ -248,6 +249,7 @@ Obsidian 1.16.2에서 확인한 구조는 다음과 같습니다. 문서로 공�
 - 인용문 안 수식의 빈 줄도 CSS로 없앱니다(`styles.css`). Live Preview는 그 수식을 글줄 안에 block 요소로 넣는데, 브라우저는 block의 앞과 뒤에 빈 글줄을 하나씩 만듭니다. 수식을 너비가 100%인 `inline-block`으로 바꾸면 한 줄에 들어갑니다.
 - 인용문 안 수식의 `>`는 편집기의 표시(`editor/highlight/quote-marks.ts`)로 숨깁니다. 자리는 그대로 두고 보이지만 않게 합니다.
 - 인용문에서 편집 중인 수식의 결과를 숨기는 설정도 CSS입니다. 끄면 숨기는 규칙을 위의 색 규칙과 함께 넣습니다.
+- 별행 수식의 크기와 스크롤도 CSS입니다(`core/display/block.ts`). 규칙 하나를 설정에서 만들어 위의 규칙들과 함께 넣습니다. MathJax는 수식을 그린 높이보다 몇 픽셀 높게 배치하므로, 가로로 스크롤하게 할 때 세로는 숨깁니다. 그러지 않으면 수식마다 세로 스크롤바가 생깁니다.
 - 커서가 `$`의 바깥쪽에 닿은 인라인 수식은 편집기의 표시(`editor/inline-result.ts`)로 그립니다. Live Preview는 이 상태에서 원문을 보여 주므로, 그 수식의 `$`부터 `$`까지를 그린 결과로 바꾸는 표시를 그 상태에서만 넣습니다. 커서가 더 멀어지면 Live Preview가 직접 그리고, 안으로 들어가면 아무도 그리지 않습니다. 수식은 Obsidian의 `renderMath`로 그리므로 위의 변환과 인용 표시(13장)가 그대로 적용됩니다. Live Preview인지는 `editorLivePreviewField`로 압니다.
 
 감싸는 지점은 `MathJax.tex2chtml`입니다. Obsidian 1.16.2(MathJax 4.1.3)에서 Live Preview와 읽기 모드 모두 이 함수로 수식을 그리는 것을 확인했습니다. 공개된 API는 아닙니다.
