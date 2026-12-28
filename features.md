@@ -862,6 +862,7 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 | | `custom`에 있는 이름마다 하나씩 | 켜짐 | 그 이름만 끕니다. `####`와 `h4`처럼 결과가 같은 이름은 함께 끕니다. 위 설정을 끄면 숨습니다. |
 | Equation Citations | Number by Headings | 켜짐 | 수식의 번호를 위에 있는 제목의 번호로 시작합니다. 끄면 노트의 처음부터 끝까지 1, 2, 3으로 셉니다(13.1). |
 | | Color | 비어 있음 | 인용 `Eq. 1.1`의 색입니다. 비워 두면 Obsidian의 강조 색입니다(14.3). |
+| | Color of Other Notes | 비어 있음 | 인용 안에서 다른 노트의 수식을 가리키는 번호의 색입니다. 비워 두면 `green`입니다(17.2). |
 | | Color of Missing Numbers | 비어 있음 | 수식이 없는 번호를 나타내는 `???`의 색입니다. 비워 두면 Obsidian의 오류 색입니다(14.3). |
 | | Highlight Color | 비어 있음 | 인용에서 이동한 수식이 잠깐 켜지는 색입니다. 반투명으로 그립니다. 비워 두면 `khaki`입니다(16.2). |
 | | List Width | 비어 있음 | 번호를 고르는 목록의 너비(px)입니다. 비워 두면 수식에 맞는 너비가 됩니다(15.4). |
@@ -870,7 +871,7 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 | | Show the Place of the Cursor in the Status Bar | 꺼짐 | 커서가 있는 곳을 플러그인이 어떻게 읽는지 보여 줍니다(11장). |
 | Reset | Reset to Defaults | | `Reset`을 누르면 확인 창을 띄운 뒤, 위의 모든 설정을 기본값으로 되돌립니다. 직접 적은 색, 명령어, 환경, 단어도 사라지고 되살릴 수 없습니다. `snippets.js`는 바꾸지 않습니다. |
 
-비워 둔 칸의 흐린 글자는 비웠을 때의 뜻입니다. Words for Notes는 `None`(단어 없음), Color는 `Accent`(Obsidian의 강조 색), Color of Missing Numbers는 `Error`(오류 색), List Width는 `Fit`(수식에 맞는 너비), List Height는 `Auto`(Obsidian이 정하는 높이)입니다. Color Palette에서는 기본 여섯 이름(`red`, `orange`, `green`, `blue`, `purple`, `gray`)의 색 칸을 비우면 그 이름의 기본 색이 흐리게 보이고, 그 색이 쓰입니다. 다른 이름의 줄과 새로 더한 줄에는 흐린 글자가 없고, 색 칸이 빈 줄은 쓰이지 않습니다. Highlight Color의 흐린 글자 `khaki`도 뜻이 아니라 기본 색이고, 비워 두면 그 색이 쓰입니다. 흐린 기본 색이 보이는 빈 색 칸(Color Palette의 색 칸, Highlight Color)에서 Tab을 누르면 그 색이 칸에 채워지고 커서는 그 칸에 남습니다. 한 번 더 누르면 평소처럼 다음 칸으로 넘어갑니다. 설명에는 기본값을 적지 않습니다. 기본값은 아래의 묶음 버튼으로 되돌립니다.
+비워 둔 칸의 흐린 글자는 비웠을 때의 뜻입니다. Words for Notes는 `None`(단어 없음), Color는 `Accent`(Obsidian의 강조 색), Color of Missing Numbers는 `Error`(오류 색), List Width는 `Fit`(수식에 맞는 너비), List Height는 `Auto`(Obsidian이 정하는 높이)입니다. Color Palette에서는 기본 여섯 이름(`red`, `orange`, `green`, `blue`, `purple`, `gray`)의 색 칸을 비우면 그 이름의 기본 색이 흐리게 보이고, 그 색이 쓰입니다. 다른 이름의 줄과 새로 더한 줄에는 흐린 글자가 없고, 색 칸이 빈 줄은 쓰이지 않습니다. Highlight Color의 흐린 글자 `khaki`와 Color of Other Notes의 흐린 글자 `green`도 뜻이 아니라 기본 색이고, 비워 두면 그 색이 쓰입니다. `green`은 Color Palette에 그 이름이 있으면 팔레트의 색입니다. 흐린 기본 색이 보이는 빈 색 칸(Color Palette의 색 칸, Highlight Color, Color of Other Notes)에서 Tab을 누르면 그 색이 칸에 채워지고 커서는 그 칸에 남습니다. 한 번 더 누르면 평소처럼 다음 칸으로 넘어갑니다. 설명에는 기본값을 적지 않습니다. 기본값은 아래의 묶음 버튼으로 되돌립니다.
 
 설명과 그 뒤의 스위치나 입력칸 사이에는 모든 묶음에서 같은 간격이 있고, 긴 설명은 그 간격 앞에서 줄이 바뀝니다.
 
@@ -892,7 +893,7 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 | Color Palette | `A name has only letters, digits and hyphens, and starts with a letter.` | 이름에 쓸 수 없는 글자가 있습니다. |
 | | `Write the name of a CSS color, or a hex value such as #1e90ff.` | 색을 다른 표기로 적었습니다. |
 | | `… is not a CSS color.` | 브라우저가 모르는 색 이름입니다. |
-| Color, Color of Missing Numbers, Highlight Color | `… is not a CSS color.` | 팔레트의 이름도 아니고 브라우저가 아는 색도 아닙니다. |
+| Color, Color of Other Notes, Color of Missing Numbers, Highlight Color | `… is not a CSS color.` | 팔레트의 이름도 아니고 브라우저가 아는 색도 아닙니다. |
 | Label Size, Color Palette | `… is in the list already. Only the first one counts.` | 같은 명령어나 이름을 두 번 적었습니다. |
 
 - Words for Notes, Gap, Environments는 잘못된 값을 저장하지 않습니다.
@@ -1200,7 +1201,7 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 
 - 인라인 수식 전체가 `\ref{eq:…}` 하나일 때만 인용으로 봅니다. `$x \ref{eq:1.1}$`처럼 다른 것이 섞이면 MathJax가 그립니다.
 - 별행 수식 안의 `\ref`는 바꾸지 않습니다.
-- 다른 노트의 수식을 인용한 `$\ref{eq:1^{1.1}}$`은 아직 바꾸지 않습니다.
+- 다른 노트의 수식을 인용한 `$\ref{eq:b^{2.1.3}}$`의 표시는 17장에 있습니다.
 
 ### 14.2 수식이 없는 번호
 
@@ -1357,10 +1358,61 @@ Obsidian이 인라인 수식을 그리는 곳이면 어디서나 보입니다.
 | 동작 | 결과 |
 |---|---|
 | `Back`을 클릭 | 이동하기 전에 보던 자리로 돌아가고, 버튼이 사라집니다. |
+| Esc를 누름 | 버튼이 사라집니다. 보던 자리는 그대로입니다. |
 | 그 노트에 글을 침 | 버튼이 사라집니다. |
 | 다른 노트의 탭으로 가거나, 그 탭에서 다른 노트를 엶 | 버튼이 사라집니다. |
 | 다시 이동함 | 버튼은 새 이동을 시작한 자리로 돌아가는 것으로 바뀝니다. |
 
 - 시간이 지나도 사라지지 않습니다.
 - 옆 패널(파일 목록 등)을 눌러도 사라지지 않습니다.
+
+## 17. 다른 노트의 수식
+
+### 17.1 적는 법
+
+다른 노트의 수식은 각주로 그 노트를 가리키고, 인용에는 각주의 이름을 적습니다.
+
+```
+이 결과는 ($\ref{eq:b^{2.1.3}}$)에서 나온다.
+
+[^b]: [[노트 B]]
+```
+
+- `b^{2.1.3}`은 각주 `b`가 가리키는 노트의 2.1.3입니다. 중괄호 없이 `b^2.1.3`으로 적어도 같습니다.
+- 각주의 이름은 직접 짓습니다. 숫자여도 됩니다. 각주는 직접 만들고, 플러그인은 만들지 않습니다.
+- 내용이 노트 링크 하나뿐인 각주만 노트를 가리키는 각주로 읽습니다. `[[노트#제목|보이는 글]]`처럼 제목이나 별칭이 붙어도 됩니다. 글이 함께 있는 각주는 평범한 각주입니다.
+- 노트의 이름을 바꾸면 Obsidian이 각주의 링크를 고치므로, 인용은 그대로 둡니다.
+- 그 노트에서 번호가 바뀌면 `Autonumber equations`가 이런 인용도 고칩니다(13.5).
+- 한 인용 안에 이 노트의 번호와 다른 노트의 번호를 섞어 적을 수 있습니다. 범위는 중괄호 안에 적습니다: `b^{2.1.3~5}`.
+
+### 17.2 표시
+
+다른 노트의 번호에는 표시를 붙이지 않고, 색으로만 구분합니다. 각주의 이름은 보이지 않습니다.
+
+| 원문 | 화면 | 색 |
+|---|---|---|
+| `$\ref{eq:1.1}$` | Eq. 1.1 | 전체가 Color |
+| `$\ref{eq:b^{2.1.3}}$` | Eq. 2.1.3 | 전체가 Color of Other Notes |
+| `$\ref{eq:1.1, b^{2.1.3}}$` | Eq. 1.1, 2.1.3 | `Eq. 1.1,`은 Color, `2.1.3`은 Color of Other Notes |
+| `$\ref{eq:b^{2.1.3}, b^{2.1.4}, b^{2.1.5}}$` | Eq. 2.1.3-2.1.5 | 전체가 Color of Other Notes |
+| `$\ref{eq:b^{9}}$` (그 노트에 9가 없음) | Eq. ??? | `Eq.`는 Color of Other Notes, `???`는 Color of Missing Numbers |
+
+- 번호마다 제 색입니다. `Eq.`는 첫 번호의 색이고, 쉼표는 앞 번호의 색입니다.
+- 범위로 묶는 것은 같은 노트의 번호가 셋 이상 이어질 때입니다. 이 노트의 번호와 다른 노트의 번호는 이어져도 묶지 않습니다.
+- Color of Other Notes에는 팔레트의 이름이나 CSS 색을 적습니다. 비워 두면 `green`입니다.
+- 색은 다른 노트의 번호라는 것만 알려 줍니다. 어느 노트인지는 원문이나 미리보기에서 봅니다.
+
+### 17.3 `???`가 되는 경우
+
+| 경우 | 예 |
+|---|---|
+| 그 이름의 각주가 없음 | `zz^{2.1.3}`인데 `[^zz]`가 없음 |
+| 각주의 내용이 노트 링크 하나가 아님 | `[^txt]: 참고 [[노트]]` |
+| 링크가 가리키는 노트가 없음 | `[^dead]: [[없는 노트]]` |
+| 그 노트에 그 번호가 없음 | `b^{9}` |
+
+- 가리키는 노트가 바뀌면(수식의 번호가 바뀜, 노트가 생김, 이름이 바뀜, 지워짐) 열려 있는 노트의 인용이 다시 그려집니다.
+- 다른 노트를 처음 읽는 동안에는 그 번호를 있는 것으로 보이고, 읽은 뒤에 `???`로 바꿉니다.
+- `Autonumber equations`의 알림(없는 번호를 인용한 줄)은 이 노트의 번호만 봅니다.
+- 다른 노트 번호의 자동 완성, 미리보기와 이동은 아직 없습니다.
 

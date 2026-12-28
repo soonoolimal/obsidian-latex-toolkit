@@ -349,6 +349,8 @@ Equation Citator에서 가져오는 부분은 층마다 `equations`라는 폴더
 
 **알림.** `Autonumber equations`는 변경을 적용한 뒤의 글에서 `missingCitations`로 수식이 없는 인용의 줄을 찾아 알림에 더합니다.
 
+**다른 노트의 번호.** `readCitation`은 `b^{2.1.3}`을 `b^2.1.3`이라는 번호 하나로 냅니다(`NOTE_MARK`, `splitNumber`). 각주의 이름이 번호의 일부이므로 범위 묶기와 없는 번호 찾기는 그대로 동작하고, 한 범위가 두 노트에 걸치지 않습니다. `citationPieces`는 조각마다 `isOther`를 내고, 그 조각의 span에 class `latex-toolkit-other`가 붙습니다. 색은 `citationCss`가 만드는 규칙이며 설정이 비어 있으면 `OTHER_DEFAULT`(`green`, 팔레트에 그 이름이 있으면 팔레트의 색)입니다. 번호가 있는지는 `CitationMarks.known`이 답합니다. 노트의 글에서 노트를 가리키는 각주(`noteFootnotes`)를 읽고, `metadataCache.getFirstLinkpathDest`로 파일을 찾고, 그 파일의 번호(`noteLabels`)를 `others`에 기억합니다. 아직 읽지 않은 노트의 번호는 있는 것으로 보고, 읽은 뒤 `fillAll`이 그려진 인용을 모두 다시 채웁니다. `metadataCache`의 `changed`(노트의 내용)와 `resolved`(링크가 가리키는 곳)에서도 `fillAll`을 부릅니다.
+
 ## 14. 번호 자동 완성
 
 인용 안에서 번호를 고르는 목록입니다. 동작은 [features.md](features.md) 15장에 있습니다.
@@ -388,7 +390,7 @@ Equation Citator에서 가져오는 부분은 층마다 `equations`라는 폴더
 
 **이동.** 두 단계입니다. 먼저 수식의 줄로 스크롤해 Obsidian이 그 수식을 그리게 합니다. 편집 모드에서는 `editor.scrollIntoView(range, true)`로 줄을 가운데에, 읽기 모드에서는 `view.currentMode.applyScroll(line)`으로 줄을 맨 위에 둡니다. 그다음 그려진 수식을 찾아, 노트를 스크롤하는 요소(편집기의 `.cm-scroller`, 읽기 화면)의 `scrollTop`을 고쳐 수식의 가운데가 화면의 가운데에 오게 합니다. 화면보다 높은 수식은 위에서 2/3 지점을 가운데에 둡니다. 요소의 `scrollIntoView`는 Obsidian의 바깥 틀까지 움직일 수 있어 쓰지 않습니다. 그려진 수식은 번호로 찾습니다. MathJax 연결(`obsidian/mathjax.ts`)이 별행 수식을 그릴 때마다 그 `\tag`의 번호들을 그려진 요소의 `data-tags`에 적어 둡니다(`markFormula`). Obsidian이 스크롤한 뒤에 수식을 그리는 경우가 있어 두 frame을 기다린 뒤 최대 1초 동안 찾고, 찾으면 0.1초 뒤에 한 번 더 가운데로 맞춥니다. 같은 번호의 요소가 여럿이면 첫 스크롤이 놓은 자리에 가장 가까운 것을 고릅니다. 강조는 그 요소에 class `latex-toolkit-flash`를 잠깐 붙이는 CSS animation입니다. 색은 그 요소의 변수 `--latex-toolkit-flash-color`이고, `main.ts`가 넣는 style의 규칙(`core/equations/citations.ts`의 `flashCss`)이 설정 Highlight Color를 `color-mix`로 40%만 남긴 색으로 정합니다. 설정이 비어 있으면 `FLASH_DEFAULT`(`khaki`)입니다. Obsidian의 `--text-highlight-bg`는 쓰지 않습니다. 테마에 따라 `body`에서 비어 있어 설정 화면의 색 상자가 읽을 수 없었기 때문입니다. 변수를 요소에 두는 것은 팔레트의 색 이름이 만드는 `--latex-toolkit-이름` 변수와 겹치지 않게 하기 위해서입니다. 되돌아갈 자리는 `getScroll()`로 기억하고 `applyScroll`로 되돌립니다. 커서는 옮기지 않습니다. 이동할 수 있는 것은 인용이 있는 탭의 노트가 인용이 속한 노트와 같을 때뿐입니다.
 
-**버튼.** 탭의 `contentEl`에 넣은 `button` 하나입니다. 이동하기 직전의 `getScroll()` 값을 기억했다가 클릭하면 `applyScroll`로 되돌립니다. `editor-change`(그 탭), `active-leaf-change`(다른 노트의 탭), `file-open`(그 탭의 노트가 바뀜)에서 없앱니다. 창과 버튼은 `mousedown`의 기본 동작을 막아 편집기가 포커스를 잃지 않게 합니다.
+**버튼.** 탭의 `contentEl`에 넣은 `button` 하나입니다. 이동하기 직전의 `getScroll()` 값을 기억했다가 클릭하면 `applyScroll`로 되돌립니다. Esc 키(`document`의 `keydown`), `editor-change`(그 탭), `active-leaf-change`(다른 노트의 탭), `file-open`(그 탭의 노트가 바뀜)에서 없앱니다. 창과 버튼은 `mousedown`의 기본 동작을 막아 편집기가 포커스를 잃지 않게 합니다.
 
 **확인하지 못한 것.** 가운데로 맞추기와 강조가 Obsidian에서 그대로 되는지(이동과 버튼은 Obsidian에서 확인했습니다). 시험 도구(`test-tools/toolkit/preview/pre.cjs`)는 편집기 탭과 읽기 화면 탭의 흉내에 진짜 마우스를 움직여 확인합니다.
 
