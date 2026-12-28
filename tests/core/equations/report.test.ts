@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import { numberingNotice, type NumberingReport, unclosedNotice } from '../../../src/core/equations/report';
+
+const NOTHING: NumberingReport = {
+	count: 0,
+	changed: false,
+	citations: 0,
+	citationsElsewhere: 0,
+	notes: 0,
+	shared: [],
+	repeated: [],
+	failed: [],
+};
+
+describe('numberingNotice', () => {
+	it.each<[Partial<NumberingReport>, string]>([
+		[{}, 'This note has no equations to number.'],
+		[{ count: 12, changed: true }, 'Numbered 12 equations.'],
+		[{ count: 1, changed: true }, 'Numbered 1 equation.'],
+		[{ count: 12 }, 'All 12 equations have their numbers already.'],
+		[{ count: 1 }, 'The equation has its number already.'],
+		[{ count: 3, changed: true, citations: 1 }, 'Numbered 3 equations.\nUpdated 1 citation in this note.'],
+		[
+			{ count: 3, changed: true, citations: 2, citationsElsewhere: 5, notes: 2 },
+			'Numbered 3 equations.\nUpdated 2 citations in this note and 5 in 2 other notes.',
+		],
+		[{ count: 3, changed: true, citationsElsewhere: 1, notes: 1 }, 'Numbered 3 equations.\nUpdated 1 citation in 1 other note.'],
+		[
+			{ count: 3, changed: true, repeated: ['1.2'] },
+			'Numbered 3 equations.\nMore than one equation had the number 1.2. Its citations now point to the first one.',
+		],
+		[{ count: 3, shared: [12] }, 'All 3 equations have their numbers already.\nSkipped the equation on line 12: it shares a line with text.'],
+		[
+			{ count: 3, shared: [12, 30] },
+			'All 3 equations have their numbers already.\nSkipped 2 equations that share a line with text: lines 12, 30.',
+		],
+		[{ count: 3, changed: true, failed: ['a/b.md'] }, 'Numbered 3 equations.\nCould not update the citations in a/b.md.'],
+	])('says what happened for %j', (report, expected) => {
+		expect(numberingNotice({ ...NOTHING, ...report })).toBe(expected);
+	});
+
+	it('names the line of a `$$` that is never closed', () => {
+		expect(unclosedNotice(7)).toBe('The $$ on line 7 is never closed. No equation was numbered.');
+	});
+});

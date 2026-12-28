@@ -122,7 +122,7 @@ export default {
 		aliases: {
 			tab: '&',
 			teq: '&=',
-			notag: '\\notag',
+			notag: '\n\\notag',
 		},
 
 		templates: {
@@ -134,7 +134,7 @@ export default {
 			tali: '\\begin{align*}\n&$0, \\\\\n&\\qquad$1\n\\end{align*}',
 			dab: '$0\\;&$1',
 			phan: '&${0:\\qquad}\\phantom{$1}$2',
-			tag: '\\tag{$0}',
+			tag: '\n\\tag{$0}',
 		},
 
 		annotations: {
