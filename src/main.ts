@@ -28,6 +28,7 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 	private readonly snippets = new SnippetsFile(this, () => ({
 		annotationPrefix: this.settings.annotationPrefix,
 		noteWords: readWords(this.settings.noteWords),
+		custom: this.settings.custom,
 		colors: colorsOf(this.settings.palette).keys(),
 	}));
 	private readonly snippetsCss = new SnippetsCss(this);
@@ -97,6 +98,7 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 		this.mathJax.transform = makeTransform(this.settings);
 		const { palette, quoteResult } = this.settings;
 		this.style.textContent = [paletteCss(colorsOf(palette)), quoteResult ? '' : HIDE_RESULT_CSS].join('\n');
+		this.snippetsCss.toggle(this.settings.custom);
 		this.statusBar?.toggle(this.settings.statusBar);
 	}
 

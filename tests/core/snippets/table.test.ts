@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { tables } from '../../snippets';
+import { buildTables } from '../../../src/core/snippets/table';
+import { data, tables } from '../../snippets';
 
 function text(name: string): string | null {
 	const output = tables.inline.outputOf(name);
@@ -40,5 +41,12 @@ describe('buildTables', () => {
 
 	it('lists the names that hold a space', () => {
 		expect(tables.block.withSpace).toEqual([',  ']);
+	});
+
+	it('leaves out the custom names when they are turned off', () => {
+		const { text } = buildTables(data, { custom: false });
+		expect(tables.text.find('h4', '')?.name).toBe('h4');
+		expect(text.find('h4', '')).toBeNull();
+		expect(text.find('mk', '')?.name).toBe('mk');
 	});
 });
