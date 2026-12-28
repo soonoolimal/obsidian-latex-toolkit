@@ -6,6 +6,7 @@ import {
 	missingCitations,
 	noteFootnotes,
 	noteLabels,
+	openCitation,
 	readCitation,
 	renameCitations,
 } from '../../../src/core/equations/citations';
@@ -258,4 +259,41 @@ describe('citationCss', () => {
 	it('writes nothing that could end the rule', () => {
 		expect(citationCss('red; } body { display: none', '', palette)).toBe('');
 	});
+});
+
+describe('openCitation', () => {
+	/** The number at `‸` as `[number|typed|others]`. */
+	function open(marked: string): string | null {
+		const line = marked.replace('‸', '');
+		const citation = openCitation(line, marked.indexOf('‸'));
+		return citation && `[${line.slice(citation.from, citation.to)}|${citation.typed}|${citation.others.join(' ')}]`;
+	}
+
+	it.each([
+		['$\\ref{eq:‸}$', '[||]'],
+		['$\\ref{eq:1.‸}$', '[1.|1.|]'],
+		['$\\ref{eq:1.1‸}$', '[1.1|1.1|]'],
+		['$\\ref{ eq:‸1.1}$', '[1.1||]'],
+		// Inside a number: all of it is the number, what stands before the cursor was typed.
+		['$\\ref{eq:1.‸2}$', '[1.2|1.|]'],
+		// The other numbers, also those of a range.
+		['$\\ref{eq:1.1, ‸}$', '[||1.1]'],
+		['$\\ref{eq:1.1, 1.‸3, 2.1~3}$', '[1.3|1.|1.1 2.1 2.2 2.3]'],
+		['$\\ref{eq:1^{1.1}, ‸}$', '[||1^{1.1}]'],
+		// In the space before a number, a new one starts.
+		['$\\ref{eq:1.1,‸ 1.3}$', '[||1.1 1.3]'],
+		// Not closed yet.
+		['$\\ref{eq:1.1‸', '[1.1|1.1|]'],
+		// The citation that the cursor is in.
+		['$\\ref{eq:1}$ and $\\ref{eq:‸2}$', '[2||]'],
+	])('reads %j as %j', (line, expected) => {
+		expect(open(line)).toBe(expected);
+	});
+
+	it.each(['$\\ref{eq:1.1}‸$', '$\\ref{e‸q:1.1}$', '$\\re‸f{eq:1.1}$', '$\\ref{fig:‸}$', '$\\ref{‸}$', '$x‸$', '‸'])(
+		'finds no citation at the cursor in %j',
+		(line) => {
+			expect(open(line)).toBeNull();
+		},
+	);
 });

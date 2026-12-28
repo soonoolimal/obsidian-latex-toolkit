@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readNote } from '../../../src/core/equations/note';
+import { formulaTex, readNote } from '../../../src/core/equations/note';
 
 /** The formulas of a note as `first line-last line`, with `!` for those that share a line with text. */
 function formulas(text: string): string[] {
@@ -106,5 +106,23 @@ describe('readNote', () => {
 			'>   ',
 			'    ',
 		]);
+	});
+});
+
+describe('formulaTex', () => {
+	/** The source of each formula of a note. */
+	function sources(text: string): string[] {
+		const { lines, parts } = readNote(text);
+		return parts.flatMap((part) => (part.kind === 'formula' ? [formulaTex(lines, part)] : []));
+	}
+
+	it('gives what stands between the dollar signs', () => {
+		expect(sources('$$\na\nb\n$$\n$$c$$\n$$ d\ne $$')).toEqual(['a\nb', 'c', 'd\ne']);
+	});
+
+	it('leaves out the marks of a callout and the indentation of a list item', () => {
+		expect(sources('> $$\n> a\n>   b\n> $$')).toEqual(['a\n  b']);
+		expect(sources('> > $$\n> > a\n> > $$')).toEqual(['a']);
+		expect(sources('- $$\n  a\n  b\n  $$')).toEqual(['a\nb']);
 	});
 });

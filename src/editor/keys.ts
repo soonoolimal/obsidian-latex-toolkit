@@ -3,6 +3,7 @@ import type { EditorState, Transaction, TransactionSpec } from '@codemirror/stat
 import type { NameTables } from '../core/snippets/table';
 import { skipBracket } from './brackets/skip';
 import { eraseDollars } from './dollars';
+import { typeInCitation } from './equations/citation';
 import { eraseCharacter, revertConversion, typeCharacter } from './run';
 import { goToNextCell, leaveEnvironment, matrixAround, startNewRow } from './rows';
 import { tabBack, tabOut } from './tabout';
@@ -15,7 +16,10 @@ export type Response = readonly Transaction[] | null;
 /** @param from The range that the character replaces. */
 export function onCharacter(state: EditorState, from: number, to: number, char: string, tables: NameTables): Response {
 	const change =
-		skipBracket(state, char) ?? wrapSelection(state, char, tables) ?? typeCharacter(state, from, to, char, tables);
+		typeInCitation(state, from, to, char) ??
+		skipBracket(state, char) ??
+		wrapSelection(state, char, tables) ??
+		typeCharacter(state, from, to, char, tables);
 	return change ? [state.update(change)] : typeInText(state, from, to, char, tables.text);
 }
 

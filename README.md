@@ -14,8 +14,8 @@ smaller codebase.
 
 The part taken from Latex Suite is finished: names, templates and holes, brackets, environments and
 their keys, LaTeX conventions, display features and settings. Of the part taken from Equation
-Citator, the command that numbers the equations of a note is in place, and a citation is shown as
-`Eq. 1.1`. Previews and completion are still to come.
+Citator, the command that numbers the equations of a note is in place, a citation is shown as
+`Eq. 1.1`, and a list completes its number. Previews are still to come.
 
 ## Documentation
 

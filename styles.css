@@ -23,3 +23,24 @@
 .latex-toolkit-missing {
 	color: var(--text-error);
 }
+
+/*
+ * The list that completes a number in a citation: the number above, its formula below. In a
+ * formula with several numbers, the rows that the number does not name are dimmed.
+ */
+.latex-toolkit-suggestion-label {
+	color: var(--text-muted);
+}
+
+.latex-toolkit-suggestion-formula {
+	overflow-x: auto;
+}
+
+.latex-toolkit-suggestion-formula mjx-container[display='true'] {
+	margin: 0.25em 0 0;
+	text-align: left;
+}
+
+.latex-toolkit-dim {
+	opacity: 0.35;
+}

@@ -141,6 +141,59 @@ export function missingCitations(text: string): number[] {
 	return missing;
 }
 
+/** The number of a citation that the cursor is in. Places are those in the line. */
+export interface OpenCitation {
+	/** Where the number starts and ends. */
+	from: number;
+	to: number;
+	/** What stands of it before the cursor. */
+	typed: string;
+	/** The other numbers of the citation. */
+	others: string[];
+}
+
+/**
+ * @param column The place of the cursor in the line.
+ * @returns `null` where the cursor is not in the braces of `\ref{eq:…}`.
+ */
+export function openCitation(line: string, column: number): OpenCitation | null {
+	const start = line.lastIndexOf('\\ref{', column - '\\ref{'.length);
+	const prefix = start < 0 ? undefined : PREFIX.exec(line.slice(start + '\\ref{'.length, column))?.[0];
+	if (prefix === undefined) return null;
+	const listFrom = start + '\\ref{'.length + prefix.length;
+
+	// The list ends at the brace that closes it, or with the line.
+	let listTo = line.length;
+	let depth = 0;
+	for (let index = listFrom; index < line.length; index++) {
+		const char = line.charAt(index);
+		if (char === '{') depth++;
+		if (char === '}' && --depth < 0) {
+			listTo = index;
+			break;
+		}
+	}
+	if (listTo < column) return null;
+
+	let from = listFrom;
+	const others: string[] = [];
+	let open: OpenCitation | null = null;
+	for (const item of splitList(line.slice(listFrom, listTo))) {
+		const to = from + item.length;
+		const number = item.trim();
+		const numberFrom = from + item.length - item.trimStart().length;
+		if (open === null && column >= numberFrom && column <= to) {
+			open = { from: numberFrom, to: Math.max(numberFrom + number.length, column), typed: line.slice(numberFrom, column), others };
+		} else {
+			// In the space before a number, a new one starts.
+			if (open === null && column <= to) open = { from: column, to: column, typed: '', others };
+			if (number !== '') others.push(...(rangeOf(number) ?? [number]));
+		}
+		from = to + 1;
+	}
+	return open;
+}
+
 /** Whether a note may hold a citation. Taking other text for one does no harm. */
 export function mayCite(text: string): boolean {
 	return /\\ref\{\s*eq:/.test(text);
