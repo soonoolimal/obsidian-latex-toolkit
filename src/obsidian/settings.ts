@@ -24,7 +24,7 @@ export interface SettingsOwner extends Plugin {
 	changeSettings(change: Partial<Settings>): Promise<void>;
 }
 
-/** Stands before a name in the key of its switch. */
+/** Stands before the names in the key of their switch, which are on lines of their own. */
 const CUSTOM = 'custom:';
 
 type ControlKey = keyof Settings | `${typeof CUSTOM}${string}`;
@@ -142,10 +142,10 @@ export class SettingsTab extends PluginSettingTab {
 						desc: 'The names in the custom group of snippets.js, and their styles in snippets.css. A name turned off below keeps its style.',
 						control: { type: 'toggle', key: 'custom' },
 					},
-					...customNames.map(({ name, result }) => ({
-						name: name.trim(),
-						desc: `Types ${beginningOf(result.block)}`,
-						control: { type: 'toggle' as const, key: `${CUSTOM}${name}` as const },
+					...[...namesByResult(customNames)].map(([result, names]) => ({
+						name: names.map((name) => name.trim()).join(', '),
+						desc: beginningOf(result),
+						control: { type: 'toggle' as const, key: `${CUSTOM}${names.join('\n')}` as const },
 						visible: (): boolean => this.owner.settings.custom,
 					})),
 				],
@@ -168,6 +168,7 @@ export class SettingsTab extends PluginSettingTab {
 			},
 			{
 				type: 'group',
+				heading: 'Reset',
 				items: [
 					{
 						name: 'Reset to Defaults',
@@ -182,15 +183,17 @@ export class SettingsTab extends PluginSettingTab {
 	}
 
 	getControlValue(key: string): unknown {
-		if (key.startsWith(CUSTOM)) return !this.owner.settings.customOff.includes(key.slice(CUSTOM.length));
+		if (key.startsWith(CUSTOM)) {
+			return !namesIn(key).some((name) => this.owner.settings.customOff.includes(name));
+		}
 		return this.owner.settings[key as keyof Settings];
 	}
 
 	async setControlValue(key: string, value: unknown): Promise<void> {
 		if (key.startsWith(CUSTOM)) {
-			const name = key.slice(CUSTOM.length);
-			const others = this.owner.settings.customOff.filter((other) => other !== name);
-			await this.owner.changeSettings({ customOff: value ? others : [...others, name] });
+			const names = namesIn(key);
+			const others = this.owner.settings.customOff.filter((other) => !names.includes(other));
+			await this.owner.changeSettings({ customOff: value ? others : [...others, ...names] });
 		} else {
 			await this.owner.changeSettings({ [key]: value });
 		}
@@ -309,6 +312,17 @@ function replaced<T extends object>(list: T[], index: number, item: T): T[] {
 /** Writes `a, b and c`. */
 function listOf(items: string[]): string {
 	return [items.slice(0, -1).join(', '), ...items.slice(-1)].filter(Boolean).join(' and ');
+}
+
+/** Names that do the same, such as `h4` and `#### `, stand together. */
+function namesByResult(entries: SnippetEntry[]): Map<string, string[]> {
+	const names = new Map<string, string[]>();
+	for (const { name, result } of entries) names.set(result.block, [...(names.get(result.block) ?? []), name]);
+	return names;
+}
+
+function namesIn(key: string): string[] {
+	return key.slice(CUSTOM.length).split('\n');
 }
 
 /** The tag that a template starts with, or its first line up to the first hole. */
