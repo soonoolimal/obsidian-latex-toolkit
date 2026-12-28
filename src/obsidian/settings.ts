@@ -134,7 +134,8 @@ export class SettingsTab extends PluginSettingTab {
 				// No `onDelete`, which would put a button on the description too. Each colour has its own.
 			},
 			{
-				type: 'group',
+				// A list for the same reason.
+				type: 'list',
 				heading: 'Custom Names and Styles',
 				items: [
 					{
