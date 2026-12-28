@@ -25,19 +25,27 @@
 }
 
 /*
- * The list that completes a number in a citation: the number above, its formula below. In a
- * formula with several numbers, the rows that the number does not name are dimmed.
+ * The list that completes a number in a citation: the number at the right, its formula below. In
+ * a formula with several numbers, the rows that the number does not name are dimmed.
  */
 .latex-toolkit-suggestion-label {
 	color: var(--text-muted);
+	font-size: 0.85em;
+	text-align: right;
 }
 
+/*
+ * A formula that is wider than the list can be scrolled sideways. MathJax lays its letters out a
+ * little higher than they are drawn, which must not bring a second scrollbar.
+ */
 .latex-toolkit-suggestion-formula {
 	overflow-x: auto;
+	overflow-y: hidden;
+	padding-bottom: 0.4em;
 }
 
 .latex-toolkit-suggestion-formula mjx-container[display='true'] {
-	margin: 0.25em 0 0;
+	margin: 0;
 	text-align: left;
 }
 
