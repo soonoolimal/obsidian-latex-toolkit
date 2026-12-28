@@ -1,14 +1,5 @@
 import type { EditorView } from '@codemirror/view';
-import {
-	apiVersion,
-	debounce,
-	editorLivePreviewField,
-	finishRenderMath,
-	MarkdownView,
-	Notice,
-	Plugin,
-	renderMath,
-} from 'obsidian';
+import { apiVersion, debounce, MarkdownView, Notice, Plugin } from 'obsidian';
 import { blockCss } from './core/display/block';
 import { paletteCss } from './core/display/palette';
 import { changesNote, makeTransform, type Transform } from './core/display/transform';
@@ -19,7 +10,6 @@ import type { SnippetEntry } from './core/snippets/validate';
 import { describeNodes, getCursorContext } from './editor/context';
 import { formulaHighlight } from './editor/highlight/highlight';
 import { HIDE_RESULT_CSS } from './editor/highlight/quote-marks';
-import { inlineResult } from './editor/inline-result';
 import { snippetInput } from './editor/input';
 import { measureBrackets } from './obsidian/bracket-size';
 import { describeFormulas } from './obsidian/diagnostics';
@@ -76,16 +66,6 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 			}),
 		);
 		this.registerEditorExtension(formulaHighlight);
-		this.registerEditorExtension(
-			inlineResult({
-				isDrawing: (state) => state.field(editorLivePreviewField, false) === true,
-				draw: (tex) => {
-					const drawn = renderMath(tex, false);
-					void finishRenderMath();
-					return drawn;
-				},
-			}),
-		);
 		this.registerEditorExtension(statusBarExtension(this.statusBar, () => this.settings.statusBar));
 		this.registerEditorExtension(this.citations.editorExtension);
 		this.registerEditorSuggest(this.suggest);
