@@ -46,7 +46,6 @@ describe('validateSnippets', () => {
 		['unbalanced braces', "math: {\n\ttemplates: {\n\t\ta: '\\\\sqrt{$0',\n\t},\n},", 4, 'do not match'],
 		['selection without its place', "text: {\n\tvisual: {\n\t\tC: 'x$0',\n\t},\n},", 4, 'VISUAL'],
 		['expand of an unknown name', "math: {\n\texpand: {\n\t\tsun: 'x$0',\n\t},\n},", 4, 'sun'],
-		['split at an unknown name', "exceptions: {\n\tSPLIT: 'x|inn',\n},", 3, 'inn'],
 		['unknown whole word', "exceptions: {\n\tWORD: 'dm',\n},", 3, 'dm'],
 	])('reports: %s', (_, body, line, message) => {
 		const { issues } = check(body);

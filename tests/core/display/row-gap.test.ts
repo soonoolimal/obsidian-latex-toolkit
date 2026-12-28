@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isLength, readEnvironments, widenRows } from '../../../src/core/display/row-gap';
 
-const GAP = { size: '0.5em', environments: readEnvironments('align, gather, cases') };
+const GAP = { size: '0.5em', environments: readEnvironments('align gather cases') };
 const widen = (tex: string): string => widenRows(tex, GAP);
 
 describe('widenRows', () => {

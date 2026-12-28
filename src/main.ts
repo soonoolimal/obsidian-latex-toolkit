@@ -2,7 +2,8 @@ import type { EditorView } from '@codemirror/view';
 import { apiVersion, debounce, MarkdownView, Notice, Plugin } from 'obsidian';
 import { paletteCss } from './core/display/palette';
 import { changesNote, makeTransform, type Transform } from './core/display/transform';
-import { colorsOf, DEFAULT_SETTINGS, readSettings, type Settings } from './core/settings';
+import { colorsOf, DEFAULT_SETTINGS, readSettings, readWords, type Settings } from './core/settings';
+import type { SnippetEntry } from './core/snippets/validate';
 import { describeNodes, getCursorContext } from './editor/context';
 import { formulaHighlight } from './editor/highlight/highlight';
 import { HIDE_RESULT_CSS } from './editor/highlight/quote-marks';
@@ -25,6 +26,7 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 	settings = DEFAULT_SETTINGS;
 	private readonly snippets = new SnippetsFile(this, () => ({
 		annotationPrefix: this.settings.annotationPrefix,
+		noteWords: readWords(this.settings.noteWords),
 		colors: colorsOf(this.settings.palette).keys(),
 	}));
 	private readonly mathJax = new MathJaxHook(unchanged);
@@ -73,9 +75,8 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 		});
 	}
 
-	get annotations(): string[] {
-		const entries = this.snippets.data?.entries ?? [];
-		return entries.filter(({ group }) => group === 'env.annotations').map(({ name }) => name);
+	get formulaNames(): SnippetEntry[] {
+		return this.snippets.data?.entries.filter(({ group }) => !group.startsWith('text.')) ?? [];
 	}
 
 	async changeSettings(change: Partial<Settings>): Promise<void> {

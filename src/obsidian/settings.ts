@@ -5,17 +5,19 @@ import type { PaletteColor } from '../core/display/palette';
 import {
 	checkEnvironments,
 	checkLabelSize,
+	checkNoteWords,
 	checkPaletteColor,
 	checkRowGapSize,
 	type LabelSize,
 	type Settings,
 } from '../core/settings';
+import type { SnippetEntry } from '../core/snippets/validate';
 
 /** The plugin, which keeps the settings and puts them to use. */
 export interface SettingsOwner extends Plugin {
 	settings: Settings;
-	/** The names in snippets.js that write a note, such as `where`. */
-	readonly annotations: string[];
+	/** What snippets.js has for formulas. */
+	readonly formulaNames: SnippetEntry[];
 	changeSettings(change: Partial<Settings>): Promise<void>;
 }
 
@@ -25,12 +27,38 @@ export class SettingsTab extends PluginSettingTab {
 	}
 
 	getSettingDefinitions(): SettingDefinitionItem<keyof Settings>[] {
-		const { settings } = this.owner;
+		const { settings, formulaNames } = this.owner;
+		const notes = formulaNames.filter(({ group }) => group === 'env.annotations').map(({ name }) => name);
 		const hasGap = (): boolean => this.owner.settings.rowGap;
 		// Whether an entry repeats another one depends on the whole list.
 		const checkLabelSizes: (() => void)[] = [];
 		const checkColors: (() => void)[] = [];
 		return [
+			{
+				type: 'group',
+				heading: 'LaTeX Conventions',
+				items: [
+					{
+						name: 'Comma in Cases',
+						desc: 'Shift+Enter ends each row of cases with a comma.',
+						control: { type: 'toggle', key: 'casesComma' },
+					},
+					{
+						name: 'Column for Notes',
+						desc: `Puts && (align), & (cases) or \\qquad (elsewhere) before ${listOf([...notes, 'the words below'])}.`,
+						control: { type: 'toggle', key: 'annotationPrefix' },
+					},
+					{
+						name: 'Words for Notes',
+						desc: 'Separate words with spaces. Typing where gives \\text{where }.',
+						control: {
+							type: 'text',
+							key: 'noteWords',
+							validate: (value) => checkNoteWords(value, (word) => formulaNames.some(({ name }) => name === word)) ?? undefined,
+						},
+					},
+				],
+			},
 			{
 				type: 'group',
 				heading: 'Row Gap',
@@ -49,7 +77,7 @@ export class SettingsTab extends PluginSettingTab {
 					{
 						name: 'Environments',
 						desc:
-							'Separate names with commas. Supported: align, gather, cases, aligned, gathered, split, multline, alignat, alignedat, flalign, eqnarray, array, and matrices such as bmatrix. Each includes its * version.',
+							'Separate names with spaces. Supported: align, gather, cases, split, multline, alignat, flalign, eqnarray, array, and matrices such as bmatrix. Each includes its * version. Versions with -ed, such as aligned, can be added too.',
 						control: {
 							type: 'text',
 							key: 'rowGapEnvironments',
@@ -78,62 +106,38 @@ export class SettingsTab extends PluginSettingTab {
 			{
 				type: 'group',
 				heading: 'Color Palette',
+				// Not a list, where the description would get a button to delete it.
+				extraButtons: [
+					(button) =>
+						button
+							.setIcon('plus')
+							.setTooltip('Add a color')
+							.onClick(() => this.setList('palette', [...this.owner.settings.palette, { name: '', color: '' }])),
+				],
 				items: [
 					{
 						name: 'Colors in Formulas and Text',
-						desc: 'Works in formulas and in text. Write \\textcolor{green}{x} in a formula, or type color-green in text.',
+						desc: 'Write \\textcolor{green}{x} in a formula, or type color-green in text.',
 					},
-				],
-			},
-			{
-				type: 'list',
-				heading: 'Colors',
-				emptyState: 'Colors look the way they are named.',
-				items: settings.palette.map((color, index) => ({
-					id: `color-${index}`,
-					name: color.name || 'Color',
-					searchable: false,
-					render: (setting: Setting) => this.renderColor(setting, color, index, checkColors),
-				})),
-				addItem: {
-					name: 'Add a color',
-					action: () => this.setList('palette', [...this.owner.settings.palette, { name: '', color: '' }]),
-				},
-				onDelete: (index) => this.setList('palette', without(this.owner.settings.palette, index)),
-			},
-			{
-				type: 'group',
-				heading: 'LaTeX Conventions',
-				items: [
-					{
-						name: 'Comma in Cases',
-						desc: 'Shift+Enter ends each row of cases with a comma.',
-						control: { type: 'toggle', key: 'casesComma' },
-					},
-					{
-						name: 'Column for Notes',
-						desc: `Puts && (align), & (cases) or \\qquad (elsewhere) before ${listOf(this.owner.annotations)}.`,
-						control: { type: 'toggle', key: 'annotationPrefix' },
-					},
+					...settings.palette.map((color, index) => ({
+						id: `color-${index}`,
+						name: color.name || 'Color',
+						searchable: false,
+						render: (setting: Setting) => this.renderColor(setting, color, index, checkColors),
+					})),
 				],
 			},
 			{
 				type: 'group',
-				heading: 'Quotes and Callouts',
+				heading: 'Editor',
 				items: [
 					{
-						name: 'Show the Result While Editing',
-						desc: 'For block formulas in quotes. Turned off, only the source is shown while you edit, as Obsidian always does in callouts.',
+						name: 'Show the Result in Quotes While Editing',
+						desc: 'For block formulas. Turned off, only the source is shown while you edit, as Obsidian always does in callouts.',
 						control: { type: 'toggle', key: 'quoteResult' },
 					},
-				],
-			},
-			{
-				type: 'group',
-				heading: 'Status Bar',
-				items: [
 					{
-						name: 'Show the Place of the Cursor',
+						name: 'Show the Place of the Cursor in the Status Bar',
 						desc: 'Shows how the plugin reads the formula around the cursor. For finding mistakes of the plugin.',
 						control: { type: 'toggle', key: 'statusBar' },
 					},
@@ -223,6 +227,12 @@ export class SettingsTab extends PluginSettingTab {
 					});
 			});
 		});
+		setting.addExtraButton((button) =>
+			button
+				.setIcon('trash-2')
+				.setTooltip('Delete')
+				.onClick(() => this.setList('palette', without(this.owner.settings.palette, index))),
+		);
 	}
 
 	private setList<K extends 'labelSizes' | 'palette'>(key: K, list: Settings[K]): void {
@@ -239,10 +249,9 @@ function replaced<T extends object>(list: T[], index: number, item: T): T[] {
 	return list.map((old, other) => (other === index ? { ...item } : old));
 }
 
-/** Writes `where, if and desc`. A comma that belongs to a name, as in `i.e.,`, is left out. */
-function listOf(names: string[]): string {
-	const words = names.map((name) => name.replace(/,$/, ''));
-	return [words.slice(0, -1).join(', '), ...words.slice(-1)].filter(Boolean).join(' and ');
+/** Writes `a, b and c`. */
+function listOf(items: string[]): string {
+	return [items.slice(0, -1).join(', '), ...items.slice(-1)].filter(Boolean).join(' and ');
 }
 
 /** Shows where the label of a command stands. */

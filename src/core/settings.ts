@@ -13,7 +13,7 @@ export interface Settings {
 	rowGap: boolean;
 	/** A length such as `0.5em`. */
 	rowGapSize: string;
-	/** Names with commas between them. */
+	/** Names with spaces between them. Commas were the rule before and still work. */
 	rowGapEnvironments: string;
 	labelSizes: LabelSize[];
 	palette: PaletteColor[];
@@ -21,6 +21,8 @@ export interface Settings {
 	casesComma: boolean;
 	/** Whether `where`, `if` and the like get `&&` or `\qquad` in front. */
 	annotationPrefix: boolean;
+	/** Words with spaces between them, because some of them contain a comma. */
+	noteWords: string;
 	/** Whether a quote shows the drawn formula below its source. */
 	quoteResult: boolean;
 	statusBar: boolean;
@@ -29,7 +31,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
 	rowGap: true,
 	rowGapSize: '0.5em',
-	rowGapEnvironments: 'align, gather, cases',
+	rowGapEnvironments: 'align gather cases',
 	labelSizes: ['underbrace', 'overbrace', 'xrightarrow', 'xleftarrow'].map((command) => ({ command, size: 'large' })),
 	palette: [
 		{ name: 'red', color: 'crimson' },
@@ -41,6 +43,7 @@ export const DEFAULT_SETTINGS: Settings = {
 	],
 	casesComma: true,
 	annotationPrefix: true,
+	noteWords: 'where if s.t. i.e.,',
 	quoteResult: true,
 	statusBar: false,
 };
@@ -52,7 +55,7 @@ export function readSettings(data: unknown): Settings {
 		const value = saved[key];
 		return typeof value === 'boolean' ? value : fallback;
 	};
-	const { rowGapSize, rowGapEnvironments, labelSizes, palette } = saved;
+	const { rowGapSize, rowGapEnvironments, labelSizes, palette, noteWords } = saved;
 	return {
 		rowGap: flag('rowGap', DEFAULT_SETTINGS.rowGap),
 		rowGapSize: checkRowGapSize(rowGapSize) === null ? String(rowGapSize) : DEFAULT_SETTINGS.rowGapSize,
@@ -65,6 +68,7 @@ export function readSettings(data: unknown): Settings {
 		),
 		casesComma: flag('casesComma', DEFAULT_SETTINGS.casesComma),
 		annotationPrefix: flag('annotationPrefix', DEFAULT_SETTINGS.annotationPrefix),
+		noteWords: typeof noteWords === 'string' ? noteWords : DEFAULT_SETTINGS.noteWords,
 		quoteResult: flag('quoteResult', DEFAULT_SETTINGS.quoteResult),
 		statusBar: flag('statusBar', DEFAULT_SETTINGS.statusBar),
 	};
@@ -78,9 +82,28 @@ export function checkRowGapSize(size: unknown): string | null {
 /** What is wrong with a list of environments, or `null`. */
 export function checkEnvironments(list: string): string | null {
 	const names = [...readEnvironments(list)];
-	if (names.length === 0 || !/^[A-Za-z*,\s\\]*$/.test(list)) return 'Write names with commas between them, such as align, gather.';
+	if (names.length === 0 || !/^[A-Za-z*,\s\\]*$/.test(list)) return 'Write names with spaces between them, such as align gather.';
 	const unknown = names.filter((name) => !ENVIRONMENTS.includes(name));
 	return unknown.length === 0 ? null : `Not supported: ${unknown.join(', ')}.`;
+}
+
+export function readWords(list: string): string[] {
+	return list.split(/\s+/).filter((word) => word !== '');
+}
+
+/**
+ * What is wrong with the words for notes, or `null`.
+ *
+ * @param isTaken Whether snippets.js has a name for formulas like this.
+ */
+export function checkNoteWords(list: string, isTaken: (word: string) => boolean): string | null {
+	const words = readWords(list);
+	// `i.e.,` is one of the words.
+	if (words.some((word) => /[^.],/.test(word))) return 'Write spaces between the words, not commas.';
+	const wrong = words.find((word) => word.length < 2 || /[\\{}$&]/.test(word));
+	if (wrong !== undefined) return `${wrong} cannot be used. A word has two letters or more, and no LaTeX.`;
+	const taken = words.find(isTaken);
+	return taken === undefined ? null : `${taken} is a name in snippets.js already.`;
 }
 
 /** What is wrong with an entry of the label sizes, or `null`. Its command may still be empty. */
