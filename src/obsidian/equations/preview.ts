@@ -2,7 +2,8 @@
  * The preview of a citation (docs/features.md 16): while the mouse rests on `Eq. 1.1, 1.3`, a
  * small window shows the formulas that it names. A click on one of them there scrolls to it, where
  * it lights up for a moment, and a button then leads back to where the note stood. For a formula
- * of another note, the click opens that note in the same tab (docs/features.md 17).
+ * of another note, the click opens that note in reading view, in the same tab or with Ctrl in a new
+ * one (docs/features.md 17).
  */
 import { type App, finishRenderMath, getLinkpath, MarkdownView, type Plugin, type TFile } from 'obsidian';
 import {
@@ -71,7 +72,7 @@ export class CitationPreview {
 		plugin.registerDomEvent(document, 'scroll', leave, true);
 
 		// The button stays until it is used, Escape is pressed, the note is typed in, or another note is looked at.
-		plugin.registerDomEvent(document, 'keydown', (event) => event.key === 'Escape' && this.removeBack(), true);
+		plugin.registerDomEvent(window, 'keydown', (event) => event.key === 'Escape' && this.removeBack(), true);
 		plugin.registerEvent(
 			workspace.on('editor-change', (_editor, info) => {
 				if (info === this.back?.view) this.removeBack();
@@ -198,26 +199,31 @@ export class CitationPreview {
 	}
 
 	/**
-	 * Opens another note at a formula. In the same tab, the button then leads back to the note and
-	 * the place that the jump started from. A new tab leaves that note as it stands, so it gets no button.
+	 * Opens another note at a formula, in reading view. The button then leads back to where the jump
+	 * started: in the same tab to the note, its mode and its place, from a new tab to the tab that
+	 * was left, which stands as it stood.
 	 */
 	private async jumpToNote(view: MarkdownView, file: TFile, entry: Candidate, isNewTab: boolean): Promise<void> {
 		if (!isNewTab && file.path === view.file?.path) return this.jump(view, entry);
 		this.close();
-		const origin = { file: view.file, scroll: view.currentMode.getScroll() };
-		const leaf = isNewTab ? this.app.workspace.getLeaf('tab') : view.leaf;
-		await leaf.openFile(file, { eState: { scroll: entry.line } });
+		const { workspace } = this.app;
+		const origin = { leaf: view.leaf, file: view.file, mode: view.getMode(), scroll: view.currentMode.getScroll() };
+		const leaf = isNewTab ? workspace.getLeaf('tab') : view.leaf;
+		await leaf.openFile(file, { state: { mode: 'preview' }, eState: { scroll: entry.line } });
 		if (!(leaf.view instanceof MarkdownView)) return;
 		// A note that was just opened takes longer to draw its formulas.
 		scrollTo(leaf.view, entry, 2 * LOOKS);
 		const from = origin.file;
-		if (isNewTab || !from) return;
 		this.offerBack(leaf.view, () => {
-			void leaf.openFile(from, { eState: { scroll: origin.scroll } }).then(async () => {
-				// Obsidian draws the note with the next frames.
-				await frames(2);
-				if (leaf.view instanceof MarkdownView && leaf.view.file?.path === from.path) leaf.view.currentMode.applyScroll(origin.scroll);
-			});
+			if (isNewTab) {
+				if (workspace.getLeavesOfType('markdown').includes(origin.leaf)) workspace.setActiveLeaf(origin.leaf, { focus: true });
+			} else if (from) {
+				void leaf.openFile(from, { state: { mode: origin.mode }, eState: { scroll: origin.scroll } }).then(async () => {
+					// Obsidian draws the note with the next frames.
+					await frames(2);
+					if (leaf.view instanceof MarkdownView && leaf.view.file?.path === from.path) leaf.view.currentMode.applyScroll(origin.scroll);
+				});
+			}
 		});
 	}
 
@@ -266,11 +272,17 @@ async function settle(content: HTMLElement, label: string, isInMiddle: boolean, 
 			flash(formula);
 			// What is drawn around it meanwhile may move it once more.
 			await new Promise((resolve) => window.setTimeout(resolve, 2 * LOOK_DELAY));
-			if (formula.isConnected) center(formula, content);
-			return;
+			if (isShown(formula)) return center(formula, content);
+			// It was drawn anew meanwhile, as in a note that was just opened.
+			continue;
 		}
 		await new Promise((resolve) => window.setTimeout(resolve, LOOK_DELAY));
 	}
+}
+
+/** Whether an element is on the screen. A tab keeps what its other mode drew, out of sight. */
+function isShown(element: Element): boolean {
+	return element.isConnected && element.getClientRects().length > 0;
 }
 
 function frames(count: number): Promise<void> {
@@ -280,13 +292,13 @@ function frames(count: number): Promise<void> {
 	});
 }
 
-/** Of the drawn formulas with this number, the one nearest to where the jump led. */
+/** Of the formulas with this number that are on the screen, the one nearest to where the jump led. */
 function drawnFormula(content: HTMLElement, label: string, isInMiddle: boolean): HTMLElement | null {
 	const frame = content.getBoundingClientRect();
 	const aim = isInMiddle ? frame.top + frame.height / 2 : frame.top;
 	let nearest: { formula: HTMLElement; distance: number } | null = null;
 	for (const formula of Array.from(content.querySelectorAll<HTMLElement>(`[${TAGS}]`))) {
-		if (!labelsOf(formula).includes(label)) continue;
+		if (!labelsOf(formula).includes(label) || !isShown(formula)) continue;
 		const distance = Math.abs(formula.getBoundingClientRect().top - aim);
 		if (!nearest || distance < nearest.distance) nearest = { formula, distance };
 	}
