@@ -25,6 +25,7 @@ LaTeX Toolkit이 무엇을 하는지를, 누르는 키와 그 결과로 적은 �
 | 설정 | | 9장 |
 | `snippets.js` | 이름과 결과의 목록입니다. 고치면 바로 반영됩니다. | 10장 |
 | `snippets.css` | `custom`에 있는 이름의 모양입니다. 고치면 바로 반영됩니다. | 10.5 |
+| 수식 번호 | 명령 하나로 노트의 수식에 번호를 매기고, `\tag`의 자리와 인용을 맞춥니다. | 13장 |
 
 Latex Suite의 기능 중 가져오지 않은 것: `/` 자동 분수(분수는 `frac`, `div`로 입력), 수식 박스와 선택 명령, conceal, 수식 미리보기 popup, Vim, IME 전용 모드, debug, 중국어 UI. Excalidraw 지원은 이후에 구현합니다.
 
@@ -301,8 +302,7 @@ Latex Suite의 기능 중 가져오지 않은 것: `/` 자동 분수(분수는 `
 | `alix&=y` | `\begin{align*}`<br>`x &= y‸`<br>`\end{align*}` | 그 밖의 환경에서는 `&`와 연산자 뒤, 그리고 `&` 앞 |
 | `alixteqy` | `\begin{align*}`<br>`x &= y‸`<br>`\end{align*}` | `teq`는 `&=`입니다. |
 | `alix\\` | `\begin{align*}`<br>`x \\‸`<br>`\end{align*}` | 식 뒤의 `\\` 앞 |
-| `xtag` | `x \tag{‸}` | 식 뒤의 `\tag` 앞 |
-| `tag` | `\tag{‸}` | 앞에 식이 없으면 넣지 않습니다. |
+| `\\` | `\\‸` | 앞에 식이 없으면 넣지 않습니다. |
 | `alix=y` | `\begin{align*}`<br>`x=y‸`<br>`\end{align*}` | `&`가 없는 `=`에는 넣지 않습니다. |
 
 필요 없는 공백은 명령어가 들어갈 때 한 칸 지우고, 직접 더 띄운 공백과 필요한 공백은 지킵니다.
@@ -423,7 +423,8 @@ Latex Suite의 기능 중 가져오지 않은 것: `/` 자동 분수(분수는 `
 | `tali` | `\begin{align*}`<br>`&‸, \\`<br>`&\qquad`<br>`\end{align*}` | 다음 줄을 들여 쓰는 전개 |
 | `teq` | `&=‸` |  |
 | `tab` | `&‸` |  |
-| `notag` | `\notag‸` |  |
+| `xtag` | `x`<br>`\tag{‸}` | `\tag`는 새 줄에서 시작합니다(13.7). |
+| `xnotag` | `x`<br>`\notag‸` | `\notag`도 같습니다. |
 
 행렬은 인라인 수식에서도 동작하고, 그때는 한 줄로 넣습니다.
 
@@ -993,6 +994,7 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 |---|---|
 | `Reload snippets.js` | `snippets.js`를 다시 읽습니다. |
 | `Copy diagnostics` | Obsidian과 MathJax의 버전, 커서 주변의 구조를 복사합니다. 노트의 글은 들어가지 않습니다. Obsidian을 올린 뒤 동작이 이상할 때 씁니다. |
+| `Number equations` | 노트의 수식에 번호를 매깁니다(13장). 편집 화면에서만 나옵니다. |
 
 | 알림 | 뜻 |
 |---|---|
@@ -1004,6 +1006,14 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 | `snippets.css not found.` | 플러그인 폴더에 파일이 없습니다. |
 | `LaTeX Toolkit: could not connect to MathJax. Run "Copy diagnostics" and report it.` | 표시 기능(8장)을 연결하지 못했습니다. |
 | `Diagnostics copied. They contain no text of the note.` | `Copy diagnostics`가 끝났습니다. |
+| `Numbered … equations.` | 번호를 매겼습니다. 번호가 있는 수식의 수를 알려 줍니다. |
+| `All … equations have their numbers already.` | 바꿀 것이 없었습니다. |
+| `This note has no equations to number.` | 번호를 받을 수식이 없습니다. |
+| `Updated … citations in this note and … in … other notes.` | 번호가 바뀐 수식의 인용을 고쳤습니다. |
+| `More than one equation had the number …. Its citations now point to the first one.` | 같은 번호가 두 수식에 있었습니다(13.5). |
+| `Skipped the equation on line …: it shares a line with text.` | 글과 같은 줄에 있는 수식은 건너뜁니다(13.4). |
+| `The $$ on line … is never closed. No equation was numbered.` | 닫히지 않은 `$$`가 있어서 아무것도 바꾸지 않았습니다. |
+| `Could not update the citations in ….` | 그 노트의 파일을 고치지 못했습니다. |
 
 상태 표시줄은 설정에서 켰을 때만 보입니다. 커서가 있는 곳을 플러그인이 어떻게 읽는지 보여 주므로, 이름이 바뀌지 않을 때 이유를 찾는 데 씁니다.
 
@@ -1028,3 +1038,104 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 | `\begin{cases}`<br>`x‸, \\`<br>`\end{cases}` | Shift+Enter | `\begin{cases}`<br>`x, \\`<br>`‸, \\`<br>`\end{cases}` | 이미 있는 쉼표 앞에서 Shift+Enter를 누르면 쉼표가 다음 줄로 넘어갑니다. |
 
 - 구간 `[0,1)`의 괄호는 짝이 없는 것으로 보고 빨간색으로 칠합니다.
+
+## 13. 수식 번호
+
+명령 `Number equations`를 실행하면 노트의 별행 수식에 번호를 매기고, `\tag`의 자리와 인용을 맞춥니다. Ctrl+P에서 실행합니다. 이 장의 표에서 "실행 전"과 "실행 후"는 노트 전체입니다.
+
+### 13.1 번호
+
+번호는 수식 위에 있는 제목으로 정합니다. 제목의 번호 뒤에, 그 제목 아래에서 몇 번째 수식인지를 붙입니다. 사이에는 `.`을 둡니다.
+
+| 실행 전 | 실행 후 | 설명 |
+|---|---|---|
+| `$$`<br>`x`<br>`$$`<br>`# A`<br>`$$`<br>`y`<br>`$$`<br>`## B`<br>`$$`<br>`z`<br>`$$`<br>`# C`<br>`$$`<br>`w`<br>`$$` | `$$`<br>`x`<br>`\tag{1}`<br>`$$`<br>`# A`<br>`$$`<br>`y`<br>`\tag{1.1}`<br>`$$`<br>`## B`<br>`$$`<br>`z`<br>`\tag{1.1.1}`<br>`$$`<br>`# C`<br>`$$`<br>`w`<br>`\tag{2.1}`<br>`$$` | 첫 제목 위의 수식은 따로 1, 2, …로 셉니다. |
+| `### A`<br>`$$`<br>`x`<br>`$$`<br>`# B`<br>`### C`<br>`$$`<br>`y`<br>`$$` | `### A`<br>`$$`<br>`x`<br>`\tag{1.1}`<br>`$$`<br>`# B`<br>`### C`<br>`$$`<br>`y`<br>`\tag{2.1.1}`<br>`$$` | 제목의 단계는 `#`의 개수가 아니라, 그 위에 열려 있는 제목의 수로 정합니다. `#` 바로 아래의 `###`는 2단계입니다. |
+| `# A`<br>`## B`<br>`### C`<br>`$$`<br>`x`<br>`$$`<br>`#### D`<br>`$$`<br>`y`<br>`$$` | `# A`<br>`## B`<br>`### C`<br>`$$`<br>`x`<br>`\tag{1.1.1.1}`<br>`$$`<br>`#### D`<br>`$$`<br>`y`<br>`\tag{1.1.1.2}`<br>`$$` | 번호는 네 부분까지입니다: 제목 셋과 수식의 순서. 4단계부터의 제목은 순서를 새로 시작하지 않습니다. |
+
+- 수식 하나에 `\tag`가 여러 개 있으면 위에서부터 차례로 번호를 받습니다.
+- 인용문과 callout 안의 제목, 주석 안의 제목은 세지 않습니다. frontmatter의 `# `도 제목이 아닙니다.
+
+### 13.2 `\tag`의 자리
+
+- `\tag`는 항상 새 줄의 맨 앞에 둡니다. 그 행의 `\\`는 `\tag` 뒤에 한 칸 띄우고 둡니다.
+- 맨 밑에 번호가 없는 수식에는 번호를 하나 붙입니다. 안에 `\tag`를 둘 수 있는 환경에서는 `\end` 앞에, 그 밖의 수식에서는 수식의 끝에 붙입니다.
+- 이미 있는 `\tag`는 그 행에 그대로 두고 줄만 맞춥니다. 빈 `\tag{}`도, 번호가 아닌 이름도 번호로 바뀝니다.
+
+| 실행 전 | 실행 후 | 설명 |
+|---|---|---|
+| `$$x$$` | `$$`<br>`x`<br>`\tag{1}`<br>`$$` | 한 줄에 적은 수식은 네 줄로 나눕니다. |
+| `$$`<br>`\begin{align*}`<br>`a &= b \\`<br>`c &= d`<br>`\end{align*}`<br>`$$` | `$$`<br>`\begin{align*}`<br>`a &= b \\`<br>`c &= d`<br>`\tag{1}`<br>`\end{align*}`<br>`$$` | 행마다 번호를 둘 수 있는 환경에서는 마지막 행에 붙입니다. |
+| `$$`<br>`f = \begin{cases}`<br>`a \\`<br>`b`<br>`\end{cases}`<br>`$$` | `$$`<br>`f = \begin{cases}`<br>`a \\`<br>`b`<br>`\end{cases}`<br>`\tag{1}`<br>`$$` | 번호가 하나뿐인 수식에서는 끝에 붙입니다. |
+| `$$`<br>`\begin{align*}`<br>`a &= b \tag{} \\[0.5em]`<br>`c &= d`<br>`\end{align*}`<br>`$$` | `$$`<br>`\begin{align*}`<br>`a &= b`<br>`\tag{1} \\[0.5em]`<br>`c &= d`<br>`\tag{2}`<br>`\end{align*}`<br>`$$` | 중간 행에 적어 둔 `\tag`는 그 행의 번호가 되고, 맨 밑에는 다음 번호가 붙습니다. |
+| `$$`<br>`\begin{align*}`<br>`a &= b \\`<br>`c &= d`<br>`\end{align*}`<br>`\tag{eq}`<br>`$$` | `$$`<br>`\begin{align*}`<br>`a &= b \\`<br>`c &= d`<br>`\end{align*}`<br>`\tag{1}`<br>`$$` | `\end` 뒤에 적어 둔 `\tag`는 그 자리에 둡니다. 이 번호는 수식 전체의 가운데 높이에 그려집니다. |
+| `$$`<br>`\begin{align*}`<br>`a &= b \\`<br>`c &= d \\`<br>`\end{align*}`<br>`$$` | `$$`<br>`\begin{align*}`<br>`a &= b \\`<br>`c &= d`<br>`\tag{1} \\`<br>`\end{align*}`<br>`$$` | 마지막 `\\` 뒤의 빈 행에 있는 번호는 MathJax가 그리지 않으므로, `\\` 앞의 행에 붙입니다. |
+| `$$`<br>`\begin{aligned}`<br>`a &= b \tag{1} \\`<br>`c &= d`<br>`\end{aligned}`<br>`$$` | `$$`<br>`\begin{aligned}`<br>`a &= b \\`<br>`c &= d`<br>`\end{aligned}`<br>`\tag{1}`<br>`$$` | `aligned` 안의 `\tag`는 MathJax에서 오류이므로 밖으로 옮깁니다. |
+| `> $$x$$`<br>*(빈 줄)*<br>`- $$y$$` | `> $$`<br>`> x`<br>`> \tag{1}`<br>`> $$`<br>*(빈 줄)*<br>`- $$`<br>`  y`<br>`  \tag{2}`<br>`  $$` | 인용문, callout, 목록 안에서는 줄의 앞부분을 그대로 이어 갑니다. |
+| `[^1]:$$x$$` | `[^1]:$$`<br>`    x`<br>`    \tag{1}`<br>`    $$` | 각주는 콜론 바로 뒤에서 시작하는 수식만 번호를 받습니다. |
+
+- 안에 `\tag`를 둘 수 있는 환경: `align`, `alignat`, `gather`, `eqnarray`, `multline`, `equation`과 각각의 `*`, 그리고 `flalign`, `xalignat`
+- `multline`과 `equation`은 행이 여러 개여도 번호가 하나입니다. 어느 행에든 `\tag`가 있으면 그것을 `\end` 앞으로 옮기고, 새로 붙이지 않습니다.
+- `\tag*{…}`의 별표와 `\tag 1`처럼 중괄호 없이 적은 것도 `\tag`로 읽습니다. 별표는 남깁니다.
+
+### 13.3 `\notag`
+
+`\notag`가 있는 행에는 번호를 붙이지 않습니다. 맨 밑에 두면 수식의 끝에 번호가 붙지 않습니다.
+
+| 실행 전 | 실행 후 | 설명 |
+|---|---|---|
+| `$$`<br>`x`<br>`\notag`<br>`$$` | *(그대로)* | 번호가 없는 수식. 세지도 않습니다. |
+| `$$`<br>`\begin{align*}`<br>`a &= b`<br>`\tag{} \\`<br>`c &= d`<br>`\notag`<br>`\end{align*}`<br>`$$` | `$$`<br>`\begin{align*}`<br>`a &= b`<br>`\tag{1} \\`<br>`c &= d`<br>`\notag`<br>`\end{align*}`<br>`$$` | 중간 행에만 번호를 두는 수식 |
+| `$$`<br>`\begin{align*}`<br>`a &= b \notag \\`<br>`c &= d`<br>`\end{align*}`<br>`$$` | `$$`<br>`\begin{align*}`<br>`a &= b \notag \\`<br>`c &= d`<br>`\tag{1}`<br>`\end{align*}`<br>`$$` | 중간 행의 `\notag`는 그 행에만 해당하므로, 맨 밑에는 번호가 붙습니다. |
+
+- 중간 행은 `\tag`를 적어 둔 행만 번호를 받습니다. 그래서 `\notag`는 수식의 맨 밑에 한 번만 적으면 됩니다.
+- `cases`처럼 번호가 하나뿐인 수식에서는 `\notag`가 어디에 있든 번호를 붙이지 않습니다.
+
+### 13.4 번호를 매기지 않는 수식
+
+| 실행 전 | 실행 후 | 알림 |
+|---|---|---|
+| `%%`<br>`$$`<br>`x`<br>`$$`<br>`%%`<br>`$$`<br>`y`<br>`$$` | `%%`<br>`$$`<br>`x`<br>`$$`<br>`%%`<br>`$$`<br>`y`<br>`\tag{1}`<br>`$$` | `Numbered 1 equation.` |
+| ```` ``` ````<br>`$$`<br>`x`<br>`$$`<br>```` ``` ````<br>`$$`<br>`y`<br>`$$` | ```` ``` ````<br>`$$`<br>`x`<br>`$$`<br>```` ``` ````<br>`$$`<br>`y`<br>`\tag{1}`<br>`$$` | `Numbered 1 equation.` |
+| `where $$x$$ holds`<br>`$$`<br>`y`<br>`$$` | `where $$x$$ holds`<br>`$$`<br>`y`<br>`\tag{1}`<br>`$$` | `Numbered 1 equation.`<br>`Skipped the equation on line 1: it shares a line with text.` |
+| `$$`<br>`x`<br>`$$`<br>*(빈 줄)*<br>`$$`<br>`y`<br>*(빈 줄)*<br>`text` | *(그대로)* | `The $$ on line 5 is never closed. No equation was numbered.` |
+
+- `%%` 주석, `<!-- -->`, 코드 블록, frontmatter 안의 수식은 번호를 받지 않고, 세지도 않습니다.
+- 글과 같은 줄에 있는 수식과 표 안의 수식은 건너뛰고, 알림이 그 줄을 알려 줍니다.
+- 빈 수식은 건너뜁니다.
+- 닫히지 않은 `$$`가 있으면 노트를 바꾸지 않습니다.
+
+### 13.5 인용
+
+수식의 번호가 바뀌면 그 수식을 가리키는 `$\ref{eq:…}$`도 함께 바뀝니다.
+
+| 실행 전 | 실행 후 | 알림 |
+|---|---|---|
+| `See $\ref{eq:7}$.`<br>`$$`<br>`x`<br>`\tag{7}`<br>`$$` | `See $\ref{eq:1}$.`<br>`$$`<br>`x`<br>`\tag{1}`<br>`$$` | `Numbered 1 equation.`<br>`Updated 1 citation in this note.` |
+| `$\ref{eq:6, 4}$ and $\ref{eq:4~6}$`<br>`$$`<br>`x`<br>`\tag{4}`<br>`$$`<br>`$$`<br>`y`<br>`\tag{5}`<br>`$$`<br>`$$`<br>`z`<br>`\tag{6}`<br>`$$` | `$\ref{eq:3, 1}$ and $\ref{eq:1~3}$`<br>`$$`<br>`x`<br>`\tag{1}`<br>`$$`<br>`$$`<br>`y`<br>`\tag{2}`<br>`$$`<br>`$$`<br>`z`<br>`\tag{3}`<br>`$$` | `Numbered 3 equations.`<br>`Updated 2 citations in this note.` |
+| `$\ref{eq:5}$`<br>`$$`<br>`x`<br>`\tag{5}`<br>`$$`<br>`$$`<br>`y`<br>`\tag{5}`<br>`$$` | `$\ref{eq:1}$`<br>`$$`<br>`x`<br>`\tag{1}`<br>`$$`<br>`$$`<br>`y`<br>`\tag{2}`<br>`$$` | `Numbered 2 equations.`<br>`Updated 1 citation in this note.`<br>`More than one equation had the number 5. Its citations now point to the first one.` |
+
+- 목록 `1.1, 1.2`와 범위 `1.1~3`도 고칩니다. 범위는 풀어서 고친 뒤, 이어지는 번호끼리 다시 묶습니다.
+- 다른 노트는 이 노트의 수식을 `[^1]: [[노트]]`라는 각주와 `$\ref{eq:1^{1.1}}$`로 인용합니다. 이 노트를 링크한 노트에서 그런 인용을 찾아 고칩니다.
+- 같은 번호가 두 수식에 있었으면 인용은 첫 수식을 따라가고, 알림으로 알려 줍니다.
+- 코드 블록과 인라인 코드 안의 `\ref`는 고치지 않습니다.
+
+### 13.6 되돌리기와 커서
+
+- 이 노트는 한 번에 바뀌므로 Ctrl+Z 한 번으로 실행 전으로 돌아갑니다.
+- 바뀌지 않는 글자는 건드리지 않으므로, 커서는 실행 전에 있던 자리에 남습니다.
+- 다른 노트의 인용은 그 파일에 바로 적습니다. Ctrl+Z로 돌아가지 않으므로, 알림이 고친 노트의 수를 알려 줍니다.
+
+### 13.7 `tag`와 `notag` 치기
+
+`tag`와 `notag`는 새 줄에서 시작합니다. 번호는 비워 두어도 됩니다.
+
+| 처음 | 누르는 키 | 결과 | 설명 |
+|---|---|---|---|
+| `x‸` | `tag` | `x`<br>`\tag{‸}` | 식 뒤에서 치면 줄을 바꿉니다. 커서는 중괄호 안에 있습니다. |
+| `x‸` | `tag1.1` Tab | `x`<br>`\tag{1.1}‸` | Tab을 누르면 중괄호 밖으로 나갑니다. |
+| `x`<br>`‸` | `tag` | `x`<br>`\tag{‸}` | 빈 줄에서 치면 그 줄에 넣습니다. |
+| `\begin{align*}`<br>`a &= b‸ \\`<br>`c &= d`<br>`\end{align*}` | `tag` | `\begin{align*}`<br>`a &= b`<br>`\tag{‸} \\`<br>`c &= d`<br>`\end{align*}` | 행의 `\\`는 `\tag` 뒤에 남습니다. |
+| `x‸` | `notag` | `x`<br>`\notag‸` |  |
+
+- 백슬래시를 붙여 직접 친 `\tag`는 줄을 바꾸지 않습니다. 번호를 매길 때 새 줄로 옮깁니다.

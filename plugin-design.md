@@ -11,9 +11,9 @@ LaTeX Toolkit의 코드가 어떻게 짜여 있는지를 적은 문서입니다.
 
 | 층 | 하는 일 | 기대는 것 | 확인하는 방법 |
 |---|---|---|---|
-| `core` | 이름 끊기, 결과 만들기, 공백 판단, 수식 문자열 읽기, 표시용 변환, 설정 검사 | 없음. 문자열을 받아 문자열을 냅니다. | 자동 시험 |
+| `core` | 이름 끊기, 결과 만들기, 공백 판단, 수식 문자열 읽기, 표시용 변환, 설정 검사, 수식 번호 | 없음. 문자열을 받아 문자열을 냅니다. | 자동 시험 |
 | `editor` | 키 입력을 받고, 문서를 고치고, 칸을 옮기고, 실행 취소를 맞춥니다. | CodeMirror 6 (Obsidian의 편집기) | 편집기 상태에 키를 넣는 자동 시험 |
-| `obsidian` | 설정 화면, `snippets.js`와 `snippets.css` 읽기, MathJax와의 연결, 알림 | Obsidian | Obsidian에서 직접 확인 |
+| `obsidian` | 설정 화면, `snippets.js`와 `snippets.css` 읽기, MathJax와의 연결, 알림, 수식 번호 명령 | Obsidian | Obsidian에서 직접 확인 |
 
 이렇게 나눈 이유는 둘입니다.
 
@@ -59,6 +59,12 @@ src/
 │  │  ├─ label-size.ts      설명의 크기
 │  │  ├─ palette.ts         색 이름을 팔레트의 색으로
 │  │  └─ bracket-colors.ts  괄호의 색 정하기
+│  ├─ equations/
+│  │  ├─ note.ts            노트에서 별행 수식과 제목 찾기
+│  │  ├─ tags.ts            수식 하나의 `\tag` 찾기, 자리 맞추기, 번호 넣기
+│  │  ├─ number.ts          제목에 따른 번호, 노트를 고칠 변경 만들기
+│  │  ├─ citations.ts       번호가 바뀐 수식의 인용 고치기
+│  │  └─ report.ts          알림의 글
 │  └─ settings.ts           설정의 기본값, 읽기, 검사
 ├─ editor/                  CodeMirror(편집기)를 다루는 코드
 │  ├─ context.ts            수식 안인지, 인라인인지 별행인지
@@ -83,6 +89,7 @@ src/
    ├─ mathjax.ts            표시 기능 연결, 노트 다시 그리기
    ├─ bracket-size.ts       MathJax로 괄호의 크기 재기
    ├─ status-bar.ts         커서의 상황 표시
+   ├─ numbering.ts          명령 "Number equations": 노트와 다른 노트의 인용 고치기
    └─ diagnostics.ts        "Copy diagnostics"에 담을 화면의 구조
 tests/                      src와 같은 구조의 자동 시험
 ```
@@ -249,6 +256,7 @@ Obsidian 1.16.2에서 확인한 구조는 다음과 같습니다. 문서로 공�
 | 새로 썼습니다 | 이름 읽기, 칸 이동, 환경 안의 Tab, 공백, 상황 판별, `snippets.js` 읽기, Shift+Enter, LaTeX Convention, 괄호의 크기, 표시 기능, 설정 화면 |
 | Latex Suite에서 옮겨서 고쳤습니다 | 칸의 표시(`editor/tabstops/marks.ts`), tabout(`core/tex/tabout.ts`, `editor/tabout.ts`) |
 | Latex Suite에서 거의 그대로 옮겼습니다 | 괄호 색상과 커서 괄호 강조(`core/display/bracket-colors.ts`, `editor/highlight/brackets.ts`), `$` 강조의 색(`editor/highlight/dollars.ts`) |
+| Equation Citator에서 방식을 옮겨 새로 썼습니다 | 제목에 따른 번호(`core/equations/number.ts`), 인용의 묶음과 범위 고치기(`core/equations/citations.ts`) |
 
 옮긴 코드는 Latex Suite의 parser에 기대고 있었으므로, 그 부분을 3장의 판별로 바꿔 끼웠습니다. 옮긴 파일의 첫머리에는 출처를 적습니다(`THIRD_PARTY_NOTICES.md`의 규칙).
 
@@ -282,3 +290,25 @@ Tab과 Shift+Enter는 다른 플러그인이나 Obsidian의 동작(표, 목록)�
 - Vim 모드, IME 전용 모드, 모바일.
 - `snippets.js` 안의 함수와 정규식. 규칙은 플러그인이 가집니다([features.md](features.md) 10.4).
 - Latex Suite의 자체 parser, 수식 미리보기, conceal([features.md](features.md) 1장).
+
+## 12. 수식 번호
+
+명령 `Number equations`는 노트 전체의 글을 받아 "고칠 곳의 목록"을 내는 함수 하나(`core/equations/number.ts`의 `numberNote`)를 부릅니다. 편집기와 Obsidian을 모르는 함수이므로, 규칙은 모두 자동 시험으로 확인합니다. 동작은 [features.md](features.md) 13장, 규칙은 [editing-rules.md](editing-rules.md) 3.9에 있습니다.
+
+| 단계 | 파일 | 하는 일 |
+|---|---|---|
+| 1 | `note.ts` | 노트를 줄 단위로 읽어 제목과 별행 수식을 차례로 냅니다. frontmatter, 코드 블록, 인라인 코드, `%%`와 `<!-- -->` 주석, 인라인 수식을 건너뜁니다. 수식마다 줄 앞에 이어 갈 글자(`> `, 들여쓰기)와, 글과 같은 줄에 있는지를 함께 냅니다. |
+| 2 | `tags.ts` | 수식 하나를 받아 번호를 넣은 수식을 냅니다. 수식을 "번호를 하나씩 갖는 단위"로 나누고, `\tag`를 단위마다 모은 뒤, 단위의 끝에 줄을 바꿔 다시 적습니다. |
+| 3 | `number.ts` | 제목을 세어 다음 번호를 만들고, 수식마다 2단계를 불러 결과를 모읍니다. 바뀐 번호의 표(옛 번호 → 새 번호)도 만듭니다. |
+| 4 | `citations.ts` | 그 표로 `$\ref{eq:…}$`를 고칩니다. 묶음은 쉼표로 나누고, 범위는 풀어서 고친 뒤 다시 묶습니다. |
+| 5 | `obsidian/numbering.ts` | 3과 4의 변경을 편집기에 한 번에 넣고, 이 노트를 링크한 노트의 파일을 고치고, 알림을 띄웁니다. |
+
+**단위.** 2단계의 핵심입니다. 수식 전체가 `\tag`를 안에 둘 수 있는 환경 하나이면 행마다 단위 하나이고, 그 뒤에 "`\end` 뒤"라는 단위가 하나 더 있습니다. 그 밖의 수식은 전체가 단위 하나입니다. `multline`과 `equation`은 안에 `\tag`를 두지만 번호가 하나이므로, 행으로 나누지 않습니다. 행을 나누는 `\\`는 그 환경 바로 안에 있고 중괄호 밖에 있는 것만 셉니다. 그래서 `align*` 안의 `cases`가 가진 `\\`는 행을 나누지 않습니다.
+
+**맨 밑의 번호.** 마지막 행과 "`\end` 뒤" 단위에 `\tag`도 `\notag`도 없으면 마지막 행에 빈 `\tag`를 하나 더한 뒤 번호를 채웁니다. 마지막 `\\` 뒤의 빈 행은 MathJax가 번호를 그리지 않으므로, 그 앞의 행을 마지막 행으로 봅니다.
+
+**변경을 작게.** 수식의 새 글을 통째로 바꿔 넣지 않고, 옛 글과 비교해 달라진 부분만 변경으로 만듭니다. 줄 단위로 한 번, 달라진 줄 안에서 글자 단위로 한 번 비교합니다(가장 긴 공통 부분열). 편집기는 변경에 들어 있지 않은 글자의 자리를 지키므로 커서가 움직이지 않고, 변경이 한 묶음이므로 Ctrl+Z 한 번으로 돌아갑니다.
+
+**다른 노트.** Obsidian이 가진 링크 표(`metadataCache.resolvedLinks`)에서 이 노트를 링크한 노트만 엽니다. 각주 `[^1]: [[노트]]`가 이 노트를 가리키는지는 Obsidian의 링크 찾기로 확인합니다. 파일은 읽고 쓰는 사이에 바뀔 수 있으므로, 쓸 때(`vault.process`) 받은 글로 다시 계산합니다.
+
+**MathJax와의 관계.** 번호의 자리는 MathJax 4.1.3이 그리는 방식에 맞췄습니다: `aligned`, `split` 등의 안에서는 `\tag`가 오류이고, `multline`과 `equation`은 `\tag`가 둘이면 오류이며, 마지막 `\\` 뒤의 빈 행에 있는 `\tag`는 그리지 않습니다. 환경의 목록은 `tags.ts`의 첫머리에 있습니다.

@@ -15,7 +15,7 @@
 | 부분 | 상태 |
 |---|---|
 | Latex Suite에서 가져오는 기능 | 끝났습니다. 세 문서가 지금의 코드를 설명합니다. |
-| Equation Citator에서 가져오는 기능 | 가져올 기능을 정했고, 자동 번호의 규칙을 정할 차례입니다([작업 기록](equation-citator.md)). |
+| Equation Citator에서 가져오는 기능 | 수식 자동 번호를 만들었고(PR 29), Obsidian에서 확인할 차례입니다. 그다음은 인용 표시입니다([작업 기록](equation-citator.md)). |
 | Excalidraw 지원 | 이후에 구현합니다. |
 
 ## 남은 일
