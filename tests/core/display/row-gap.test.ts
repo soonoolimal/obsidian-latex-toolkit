@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { isLength, readEnvironments, widenRows } from '../../../src/core/display/row-gap';
+import { environmentLabel, ENVIRONMENTS, environmentSample, isLength, widenRows } from '../../../src/core/display/row-gap';
 
-const GAP = { size: '0.5em', environments: readEnvironments('align, gather, cases') };
+const GAP = { size: '0.5em', environments: new Set(['align', 'gather', 'cases']) };
 const widen = (tex: string): string => widenRows(tex, GAP);
 
 describe('widenRows', () => {
@@ -68,13 +68,26 @@ describe('widenRows', () => {
 
 	it('changes nothing without environments', () => {
 		const tex = '\\begin{align}a\\\\b\\end{align}';
-		expect(widenRows(tex, { size: '0.5em', environments: readEnvironments('') })).toBe(tex);
+		expect(widenRows(tex, { size: '0.5em', environments: new Set<string>() })).toBe(tex);
 	});
 });
 
-describe('readEnvironments', () => {
-	it.each(['align,gather', ' align , gather ', 'align*, gather,', '\\align gather'])('reads %j', (list) => {
-		expect([...readEnvironments(list)]).toEqual(['align', 'gather']);
+describe('the environments to choose from', () => {
+	it('stand there once, without `*`', () => {
+		expect(new Set(ENVIRONMENTS).size).toBe(ENVIRONMENTS.length);
+		expect(ENVIRONMENTS.filter((name) => !/^[A-Za-z]+$/.test(name))).toEqual([]);
+	});
+
+	it.each(ENVIRONMENTS)('gives %s a gap', (name) => {
+		const environments = new Set([name]);
+		expect(widenRows(environmentSample(name), { size: '1em', environments })).toContain(' \\\\[1em] b');
+	});
+
+	it('names the ones with `*` too', () => {
+		expect(environmentLabel('align')).toBe('align, align*');
+		expect(environmentLabel('aligned')).toBe('aligned');
+		expect(environmentSample('alignat')).toBe('\\begin{alignat*}{1} a \\\\ b \\end{alignat*}');
+		expect(environmentSample('array')).toBe('\\begin{array}{c} a \\\\ b \\end{array}');
 	});
 });
 

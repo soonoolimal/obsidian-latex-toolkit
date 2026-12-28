@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { annotationPrefix } from '../../../src/core/engine/annotation';
+import { annotationExamples, annotationPrefix } from '../../../src/core/engine/annotation';
 
 function prefix(environment: string | null, row: string, braceDepth = 0): string {
 	return annotationPrefix({ environment, row, braceDepth, cellsBefore: row.split('&').length - 1 });
@@ -46,5 +46,16 @@ describe('annotationPrefix', () => {
 
 	it('uses no columns inside braces', () => {
 		expect(prefix('align*', 'x_{a', 1)).toBe('\\qquad');
+	});
+});
+
+describe('annotationExamples', () => {
+	it('shows each kind of place', () => {
+		expect(annotationExamples().map(({ result }) => result)).toEqual([
+			'x &&\\text{if }',
+			'&\\qquad\\text{if }',
+			'x &\\text{if }',
+			'x \\qquad\\text{if }',
+		]);
 	});
 });

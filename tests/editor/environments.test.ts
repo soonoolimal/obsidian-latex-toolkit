@@ -109,6 +109,8 @@ describe('Shift+Enter', () => {
 		['x &\\text{if }y‸', 'x &\\text{if }y, \\\\\n‸'],
 		['x &\\text{otherwise‸}', 'x &\\text{otherwise}, \\\\\n‸'],
 		['x & y,‸', 'x & y, \\\\\n‸'],
+		['\\text{if }a‸', '\\text{if }a, \\\\\n‸'],
+		['x &\\text{if }y, \\\\\n\\text{otherwise}‸', 'x &\\text{if }y, \\\\\n\\text{otherwise}, \\\\\n‸'],
 		['x &\\text{otherwise.}‸', 'x &\\text{otherwise.} \\\\\n‸'],
 		['x‸', 'x \\\\\n‸'],
 		['x & y‸ \\\\\nz', 'x & y \\\\\n‸\nz'],
@@ -175,6 +177,13 @@ describe('Tab in other environments', () => {
 });
 
 describe('conventions that are switched off', () => {
+	it('puts a comma after a condition without a value in a callout', () => {
+		const typist = new Typist('> $$\n> \\begin{cases}\n> ‸\n> \\end{cases}\n> $$');
+		expect(typist.type('ifa⏎ifb⏎x').text).toBe(
+			'> $$\n> \\begin{cases}\n> \\text{if }a, \\\\\n> \\text{if }b, \\\\\n> x‸\n> \\end{cases}\n> $$',
+		);
+	});
+
 	it('leaves the comma in cases to the user', () => {
 		const typist = new Typist('$$\n\\begin{cases}\nx & y‸\n\\end{cases}\n$$', 100, { casesComma: false });
 		expect(typist.type('⏎').text).toBe('$$\n\\begin{cases}\nx & y \\\\\n‸\n\\end{cases}\n$$');

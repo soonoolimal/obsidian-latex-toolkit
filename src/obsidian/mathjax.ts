@@ -79,6 +79,17 @@ export async function redrawNotes(app: App, isAffected: (text: string) => boolea
 	}
 }
 
+/** Whether the MathJax that Obsidian loaded draws a formula without an error. `true` before it is loaded. */
+export function canDraw(tex: string): boolean {
+	const draw = getMathJax()?.tex2chtml;
+	if (!draw) return true;
+	try {
+		return draw(tex, { display: true }).querySelector('mjx-merror, [data-mjx-error]') === null;
+	} catch {
+		return false;
+	}
+}
+
 export function getMathJax(): MathJaxGlobal | undefined {
 	return (window as { MathJax?: MathJaxGlobal }).MathJax;
 }

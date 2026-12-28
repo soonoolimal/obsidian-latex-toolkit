@@ -55,15 +55,17 @@ const isBlockOnly = (entry: SnippetEntry): boolean => entry.group.startsWith('en
 
 export interface TableOptions {
 	/** Whether `where`, `if` and the like get `&&` or `\qquad` in front (docs/features.md 5.2). */
-	annotationPrefix: boolean;
+	annotationPrefix?: boolean;
+	/** Names of colours. Each gets a name in text, such as `color-green` (docs/features.md 6.3). */
+	colors?: Iterable<string>;
 }
 
-export function buildTables(data: SnippetData, options: TableOptions = { annotationPrefix: true }): NameTables {
+export function buildTables(data: SnippetData, options: TableOptions = {}): NameTables {
 	const entries = data.entries.filter((entry) => !entry.group.startsWith('text.'));
 	return {
 		inline: buildTable(entries.filter((entry) => !isBlockOnly(entry)), data.split, 'inline', options),
 		block: buildTable(entries, data.split, 'block', options),
-		text: buildTextTable(data),
+		text: buildTextTable(data, options.colors),
 	};
 }
 
@@ -71,7 +73,7 @@ function buildTable(
 	entries: SnippetEntry[],
 	split: [string, string][],
 	kind: FormulaKind,
-	{ annotationPrefix }: TableOptions,
+	{ annotationPrefix = true }: TableOptions,
 ): NameTable {
 	const names = new Map<string, SnippetEntry>();
 	const outputs = new Map<string, Output>();

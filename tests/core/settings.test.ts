@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-	checkEnvironments,
-	checkLabelCommand,
+	checkLabelSize,
+	checkPaletteColor,
 	checkRowGapSize,
+	colorsOf,
 	DEFAULT_SETTINGS,
+	labelSizesOf,
 	readSettings,
 } from '../../src/core/settings';
 
@@ -16,8 +18,9 @@ describe('readSettings', () => {
 		const saved = {
 			rowGap: false,
 			rowGapSize: '6pt',
-			rowGapEnvironments: 'split',
+			rowGapEnvironments: ['split'],
 			labelSizes: [{ command: 'underbrace', size: 'small' }],
+			palette: [{ name: 'teal', color: '#008080' }],
 			casesComma: false,
 			annotationPrefix: false,
 			statusBar: true,
@@ -33,9 +36,20 @@ describe('readSettings', () => {
 		expect(settings.labelSizes).toEqual([{ command: 'b', size: 'huge' }]);
 	});
 
+	it('takes the list of environments, not the text of an older version', () => {
+		expect(readSettings({ rowGapEnvironments: 'align, gather, cases' }).rowGapEnvironments).toEqual(['align', 'gather', 'cases']);
+		expect(readSettings({ rowGapEnvironments: ['split', 3] }).rowGapEnvironments).toEqual(['split']);
+		expect(readSettings({ rowGapEnvironments: [] }).rowGapEnvironments).toEqual([]);
+	});
+
 	it('does not hand out the defaults themselves', () => {
-		readSettings(null).labelSizes.pop();
+		const { rowGapEnvironments, labelSizes, palette } = readSettings(null);
+		rowGapEnvironments.pop();
+		labelSizes.pop();
+		palette.pop();
+		expect(DEFAULT_SETTINGS.rowGapEnvironments).toHaveLength(3);
 		expect(DEFAULT_SETTINGS.labelSizes).toHaveLength(4);
+		expect(DEFAULT_SETTINGS.palette).toHaveLength(6);
 	});
 });
 
@@ -43,11 +57,48 @@ describe('checks', () => {
 	it('explains what is wrong', () => {
 		expect(checkRowGapSize('0.5em')).toBeNull();
 		expect(checkRowGapSize('0.5')).toContain('Not a length');
-		expect(checkEnvironments('align*, gather')).toBeNull();
-		expect(checkEnvironments('align; gather')).toContain('commas');
-		expect(checkEnvironments('')).toContain('commas');
-		expect(checkLabelCommand('underbrace')).toBeNull();
-		expect(checkLabelCommand('overset')).toContain('overset is not supported');
-		expect(checkLabelCommand('')).toBeNull();
+	});
+
+	it('finds what is wrong with a label size', () => {
+		const check = (...commands: string[]): (string | null)[] => {
+			const list = commands.map((command) => ({ command, size: 'large' }) as const);
+			return list.map((_, index) => checkLabelSize(list, index));
+		};
+		expect(check('underbrace', '', '')).toEqual([null, null, null]);
+		expect(check('overset', 'overset')).toEqual(Array(2).fill(expect.stringContaining('overset is not supported')));
+		expect(check('underbrace', 'xmapsto', 'underbrace')).toEqual([null, null, expect.stringContaining('underbrace is in the list already')]);
+	});
+
+	it('finds what is wrong with a colour', () => {
+		const check = (...palette: [string, string][]): (string | null)[] => {
+			const list = palette.map(([name, color]) => ({ name, color }));
+			return list.map((_, index) => checkPaletteColor(list, index));
+		};
+		expect(check(['my-red2', '#1e90ff'], ['', ''], ['', ''])).toEqual([null, null, null]);
+		expect(check(['my red', 'red'], ['red', 'rgb(1, 2, 3)'])).toEqual([expect.stringContaining('letters'), expect.stringContaining('hex')]);
+		expect(check(['red', 'crimson'], ['red', 'tomato'])).toEqual([null, expect.stringContaining('red is in the list already')]);
+	});
+
+	it('uses the first of two entries with the same name', () => {
+		const sizes = labelSizesOf([
+			{ command: 'underbrace', size: 'large' },
+			{ command: 'underbrace', size: 'tiny' },
+		]);
+		expect([...sizes]).toEqual([['underbrace', 'large']]);
+		const palette = [
+			{ name: 'red', color: 'crimson' },
+			{ name: 'red', color: 'tomato' },
+		];
+		expect([...colorsOf(palette)]).toEqual([['red', 'crimson']]);
+	});
+
+	it('leaves out colours that are not complete', () => {
+		const palette = [
+			{ name: 'red', color: 'crimson' },
+			{ name: '', color: 'blue' },
+			{ name: 'green', color: '' },
+			{ name: 'a b', color: 'blue' },
+		];
+		expect([...colorsOf(palette)]).toEqual([['red', 'crimson']]);
 	});
 });

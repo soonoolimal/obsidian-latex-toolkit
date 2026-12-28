@@ -29,9 +29,28 @@ export function widenRows(tex: string, { size, environments }: RowGap): string {
 	});
 }
 
-/** Reads `align, gather`. A `*` or a backslash that was typed too does not matter. */
-export function readEnvironments(list: string): Set<string> {
-	return new Set(list.match(/[A-Za-z]+/g) ?? []);
+/**
+ * The environments to choose from: those with rows where MathJax takes a gap. `dcases` and the ones
+ * after it belong to the package mathtools, which not every MathJax loads.
+ */
+export const ENVIRONMENTS = [
+	...['align', 'gather', 'cases', 'aligned', 'gathered', 'split', 'multline', 'alignat', 'alignedat', 'flalign', 'eqnarray'],
+	...['matrix', 'pmatrix', 'bmatrix', 'Bmatrix', 'vmatrix', 'Vmatrix', 'smallmatrix', 'array'],
+	...['dcases', 'rcases', 'drcases', 'multlined'],
+];
+
+const HAS_STAR = /^(?:align|gather|multline|alignat|flalign|eqnarray)$/;
+
+/** An environment and the one with `*`, which the gap goes to as well. */
+export function environmentLabel(name: string): string {
+	return HAS_STAR.test(name) ? `${name}, ${name}*` : name;
+}
+
+/** A formula to find out whether MathJax knows an environment. With `*` it does not count as numbered. */
+export function environmentSample(name: string): string {
+	const full = HAS_STAR.test(name) ? `${name}*` : name;
+	const argument = name === 'array' ? '{c}' : /^align(?:at|edat)$/.test(name) ? '{1}' : '';
+	return `\\begin{${full}}${argument} a \\\\ b \\end{${full}}`;
 }
 
 /** Whether MathJax takes this as a length. */

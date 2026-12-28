@@ -1,6 +1,7 @@
 /** The settings of the plugin, as they stand in data.json (docs/features.md 5, 6). */
 import { hasLabel, SIZES, type Size } from './display/label-size';
-import { isLength, readEnvironments } from './display/row-gap';
+import { isColor, isColorName, type PaletteColor } from './display/palette';
+import { isLength } from './display/row-gap';
 
 export interface LabelSize {
 	/** Without the backslash, such as `underbrace`. */
@@ -12,9 +13,10 @@ export interface Settings {
 	rowGap: boolean;
 	/** A length such as `0.5em`. */
 	rowGapSize: string;
-	/** Names with commas between them. */
-	rowGapEnvironments: string;
+	/** Names without `*`. */
+	rowGapEnvironments: string[];
 	labelSizes: LabelSize[];
+	palette: PaletteColor[];
 	/** Whether Shift+Enter puts a comma behind the condition in `cases`. */
 	casesComma: boolean;
 	/** Whether `where`, `if` and the like get `&&` or `\qquad` in front. */
@@ -25,8 +27,16 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
 	rowGap: true,
 	rowGapSize: '0.5em',
-	rowGapEnvironments: 'align, gather, cases',
+	rowGapEnvironments: ['align', 'gather', 'cases'],
 	labelSizes: ['underbrace', 'overbrace', 'xrightarrow', 'xleftarrow'].map((command) => ({ command, size: 'large' })),
+	palette: [
+		{ name: 'red', color: 'crimson' },
+		{ name: 'orange', color: 'orange' },
+		{ name: 'green', color: 'limegreen' },
+		{ name: 'blue', color: 'dodgerblue' },
+		{ name: 'purple', color: 'mediumorchid' },
+		{ name: 'gray', color: 'gray' },
+	],
 	casesComma: true,
 	annotationPrefix: true,
 	statusBar: false,
@@ -39,13 +49,18 @@ export function readSettings(data: unknown): Settings {
 		const value = saved[key];
 		return typeof value === 'boolean' ? value : fallback;
 	};
-	const { rowGapSize, rowGapEnvironments, labelSizes } = saved;
+	const { rowGapSize, rowGapEnvironments, labelSizes, palette } = saved;
 	return {
 		rowGap: flag('rowGap', DEFAULT_SETTINGS.rowGap),
 		rowGapSize: checkRowGapSize(rowGapSize) === null ? String(rowGapSize) : DEFAULT_SETTINGS.rowGapSize,
-		rowGapEnvironments: typeof rowGapEnvironments === 'string' ? rowGapEnvironments : DEFAULT_SETTINGS.rowGapEnvironments,
+		rowGapEnvironments: (Array.isArray(rowGapEnvironments) ? rowGapEnvironments : DEFAULT_SETTINGS.rowGapEnvironments).filter(
+			(name) => typeof name === 'string',
+		),
 		labelSizes: (Array.isArray(labelSizes) ? labelSizes.filter(isLabelSize) : DEFAULT_SETTINGS.labelSizes).map(
 			({ command, size }) => ({ command, size }),
+		),
+		palette: (Array.isArray(palette) ? palette.filter(isPaletteColor) : DEFAULT_SETTINGS.palette).map(
+			({ name, color }) => ({ name, color }),
 		),
 		casesComma: flag('casesComma', DEFAULT_SETTINGS.casesComma),
 		annotationPrefix: flag('annotationPrefix', DEFAULT_SETTINGS.annotationPrefix),
@@ -58,17 +73,46 @@ export function checkRowGapSize(size: unknown): string | null {
 	return typeof size === 'string' && isLength(size) ? null : 'Not a length. Write a number and a unit, such as 0.5em or 6pt.';
 }
 
-/** What is wrong with a list of environments, or `null`. */
-export function checkEnvironments(list: string): string | null {
-	return /^[A-Za-z*,\s]*$/.test(list) && readEnvironments(list).size > 0
-		? null
-		: 'Write names of environments with commas between them, such as align, gather.';
+/** What is wrong with an entry of the label sizes, or `null`. Its command may still be empty. */
+export function checkLabelSize(list: LabelSize[], index: number): string | null {
+	const commands = list.map(({ command }) => command);
+	const command = commands[index] ?? '';
+	if (command === '') return null;
+	if (!hasLabel(command)) return `${command} is not supported. Write underbrace, overbrace, or an arrow such as xrightarrow.`;
+	return checkRepeated(commands, index);
 }
 
-/** What is wrong with a command whose labels get a size, or `null`. It may still be empty. */
-export function checkLabelCommand(command: string): string | null {
-	if (command === '' || hasLabel(command)) return null;
-	return `${command} is not supported. Write underbrace, overbrace, or an arrow such as xrightarrow.`;
+/** What is wrong with an entry of the palette, or `null`. Both of its parts may still be empty. */
+export function checkPaletteColor(list: PaletteColor[], index: number): string | null {
+	const { name, color } = list[index] ?? { name: '', color: '' };
+	if (name !== '' && !isColorName(name)) return 'A name has only letters, digits and hyphens, and starts with a letter.';
+	if (color !== '' && !isColor(color)) return 'Write the name of a CSS color, or a hex value such as #1e90ff.';
+	return name === '' ? null : checkRepeated(list.map((other) => other.name), index);
+}
+
+function checkRepeated(names: string[], index: number): string | null {
+	const name = names[index] ?? '';
+	return names.indexOf(name) < index ? `${name} is in the list already. Only the first one counts.` : null;
+}
+
+export function labelSizesOf(list: LabelSize[]): Map<string, Size> {
+	return firstOfEach(list.map(({ command, size }) => [command, size]));
+}
+
+/** The colours that can be used: those with a proper name and a proper value. */
+export function colorsOf(palette: PaletteColor[]): Map<string, string> {
+	const valid = palette.filter(({ name, color }) => isColorName(name) && isColor(color));
+	return firstOfEach(valid.map(({ name, color }) => [name, color]));
+}
+
+/** Of entries with the same name, the first one counts. */
+function firstOfEach<T>(entries: [string, T][]): Map<string, T> {
+	// A map keeps the last one.
+	return new Map(entries.reverse());
+}
+
+function isPaletteColor(value: unknown): value is PaletteColor {
+	return isRecord(value) && typeof value.name === 'string' && typeof value.color === 'string';
 }
 
 function isLabelSize(value: unknown): value is LabelSize {

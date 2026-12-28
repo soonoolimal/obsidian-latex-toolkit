@@ -11,13 +11,18 @@ describe('makeTransform', () => {
 		expect(transform()(tex)).toBe('\n\\begin{align}\n\\underbrace{x}_{\\large 1} \\\\[0.5em]\ny\n\\end{align}\n');
 	});
 
+	it('paints with the palette', () => {
+		expect(transform()('\\textcolor{green}{x}')).toBe('\\textcolor{limegreen}{x}');
+		expect(transform({ palette: [{ name: 'green', color: 'rgb(0' }] })('\\textcolor{green}{x}')).toBe('\\textcolor{green}{x}');
+	});
+
 	it('takes the marks of a callout away whatever the settings are', () => {
-		const off = transform({ rowGap: false, labelSizes: [] });
+		const off = transform({ rowGap: false, labelSizes: [], palette: [] });
 		expect(off('\n> \\begin{align}\n> a \\\\\n> b\n> \\end{align}\n> ')).toBe('\n\\begin{align}\na \\\\\nb\n\\end{align}\n');
 	});
 
 	it('uses the size and the environments of the settings', () => {
-		const custom = transform({ rowGapSize: ' 1ex ', rowGapEnvironments: 'bmatrix' });
+		const custom = transform({ rowGapSize: ' 1ex ', rowGapEnvironments: ['bmatrix'] });
 		expect(custom('\\begin{bmatrix}1\\\\2\\end{bmatrix}')).toBe('\\begin{bmatrix}1\\\\[1ex]2\\end{bmatrix}');
 		expect(custom('\\begin{align}1\\\\2\\end{align}')).toBe('\\begin{align}1\\\\2\\end{align}');
 	});

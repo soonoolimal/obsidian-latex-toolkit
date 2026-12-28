@@ -1,7 +1,8 @@
 import type { EditorView } from '@codemirror/view';
 import { apiVersion, debounce, MarkdownView, Notice, Plugin } from 'obsidian';
+import { paletteCss } from './core/display/palette';
 import { changesNote, makeTransform, type Transform } from './core/display/transform';
-import { DEFAULT_SETTINGS, readSettings, type Settings } from './core/settings';
+import { colorsOf, DEFAULT_SETTINGS, readSettings, type Settings } from './core/settings';
 import { describeNodes, getCursorContext } from './editor/context';
 import { formulaHighlight } from './editor/highlight/highlight';
 import { snippetInput } from './editor/input';
@@ -21,15 +22,22 @@ const unchanged: Transform = (tex) => tex;
 /** Entry point. Only connects the parts; each part lives in its own file. */
 export default class LatexToolkitPlugin extends Plugin implements SettingsOwner {
 	settings = DEFAULT_SETTINGS;
-	private readonly snippets = new SnippetsFile(this, () => this.settings);
+	private readonly snippets = new SnippetsFile(this, () => ({
+		annotationPrefix: this.settings.annotationPrefix,
+		colors: colorsOf(this.settings.palette).keys(),
+	}));
 	private readonly mathJax = new MathJaxHook(unchanged);
 	private statusBar: HTMLElement | null = null;
+	/** Its rules depend on the settings, so they cannot stand in styles.css. */
+	private readonly paletteStyle = document.createElement('style');
 	/** How the open notes were drawn. */
 	private drawn = unchanged;
 	private readonly redrawLater = debounce(() => this.redraw(this.mathJax.transform), REDRAW_DELAY_MS, true);
 
 	async onload(): Promise<void> {
 		this.statusBar = this.addStatusBarItem();
+		document.head.append(this.paletteStyle);
+		this.register(() => this.paletteStyle.remove());
 		this.settings = readSettings(await this.loadData());
 		this.applySettings();
 		this.addSettingTab(new SettingsTab(this.app, this));
@@ -64,6 +72,11 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 		});
 	}
 
+	get annotations(): string[] {
+		const entries = this.snippets.data?.entries ?? [];
+		return entries.filter(({ group }) => group === 'env.annotations').map(({ name }) => name);
+	}
+
 	async changeSettings(change: Partial<Settings>): Promise<void> {
 		this.settings = { ...this.settings, ...change };
 		this.applySettings();
@@ -74,6 +87,7 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 	private applySettings(): void {
 		this.snippets.rebuild();
 		this.mathJax.transform = makeTransform(this.settings);
+		this.paletteStyle.textContent = paletteCss(colorsOf(this.settings.palette));
 		this.statusBar?.toggle(this.settings.statusBar);
 	}
 

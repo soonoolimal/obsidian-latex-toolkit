@@ -31,6 +31,20 @@ export function annotationPrefix({ environment, braceDepth, cellsBefore, row }: 
 	return '\\qquad';
 }
 
+/** What stands before and after `if` was typed, for the settings screen. */
+export function annotationExamples(): { result: string; place: string }[] {
+	const spots = [
+		{ environment: 'align', row: 'x ', place: 'in align, aligned, alignat and flalign, behind a formula' },
+		{ environment: 'align', row: '', place: 'in these, at the start of a row' },
+		{ environment: 'cases', row: 'x ', place: 'in cases, behind a value' },
+		{ environment: null, row: 'x ', place: 'anywhere else, behind a formula' },
+	];
+	return spots.map(({ environment, row, place }) => {
+		const prefix = annotationPrefix({ environment, row, braceDepth: 0, cellsBefore: 0 });
+		return { result: `${row}${prefix}\\text{if }`, place };
+	});
+}
+
 export function isCases(environment: string | null): boolean {
 	return environment !== null && CASES.test(environment);
 }

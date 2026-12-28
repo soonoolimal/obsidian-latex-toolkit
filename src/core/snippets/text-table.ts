@@ -17,7 +17,8 @@ export interface TextTable {
 const ENDS_IN_LETTER = /[\p{L}\p{N}_]$/u;
 const STARTS_WITH_LETTER = /^[\p{L}\p{N}_]/u;
 
-export function buildTextTable(data: SnippetData): TextTable {
+/** @param colors Names of colours. Each gets a name such as `color-green`. */
+export function buildTextTable(data: SnippetData, colors: Iterable<string> = []): TextTable {
 	const names: TextName[] = [];
 	const visuals = new Map<string, TemplatePart[]>();
 	for (const { name, group, result } of data.entries) {
@@ -25,6 +26,9 @@ export function buildTextTable(data: SnippetData): TextTable {
 		const parts = parseTemplate(result.block);
 		if (group === 'text.visual') visuals.set(name, parts);
 		else names.push({ name, parts });
+	}
+	for (const color of colors) {
+		names.push({ name: `color-${color}`, parts: parseTemplate(`<span style="color: ${color};">$0</span>$1`) });
 	}
 	names.sort((a, b) => b.name.length - a.name.length);
 

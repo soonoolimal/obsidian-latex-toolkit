@@ -53,6 +53,7 @@ describe('resizeLabels', () => {
 		'\\underbrace{x}_{\\large 1}',
 		'\\underbrace{x}_{\\text{a \\small b}}',
 		'\\underbrace{x}_{\\displaystyle \\sum}',
+		'\\underbrace{x}_{\\footnotesize 1}',
 		'\\xrightarrow[\\Large b]{\\tiny a}',
 		'\\underbrace{x}_{}',
 		'\\underbrace{x}',
