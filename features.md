@@ -626,6 +626,8 @@ Column for Notes를 끄면 앞부분 없이 단어만 넣습니다.
 | `->` | `→‸` | `<-`, `=>`, `<>`도 있습니다. |
 | `color-green` | `<span style="color: green;">‸</span>` | 색 팔레트의 이름마다 있습니다(8.3). |
 | `color-greenx` Tab | `<span style="color: green;">x</span>‸` |  |
+| `css-color` | `<span style="color: «orange»;"></span>` | 색을 직접 고릅니다. |
+| `css-colorgreen` Tab `x` Tab | `<span style="color: green;">x</span>‸` |  |
 | `cbr` | `<br>‸` |  |
 
 `custom`의 이름은 모양을 정하는 CSS가 함께 있어야 합니다. 그 CSS는 `snippets.css`에 있습니다(10.5).
@@ -804,6 +806,7 @@ Environments를 `align bmatrix`로, Gap을 `1ex`로 바꾸면:
 |---|---|---|
 | 수식 | `color` | `\textcolor{«gray»}{}` (2.5) |
 | 본문 | `color-green` | `<span style="color: green;">‸</span>` (6장) |
+| 본문 | `css-color` | `<span style="color: «orange»;"></span>` (6장) |
 | 본문 | 글을 선택하고 `C` | `<span style="color: «orange»;">글</span>` (7장) |
 
 - `color-이름`은 팔레트에 있는 이름마다 만들어집니다.
@@ -884,7 +887,7 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 | 괄호 | 자동 확대, `\mid` 확대, brace 크기 | 괄호의 틀 |
 | 환경 | 키 동작, `\begin`과 `\end` 붙이기, 줄 간격 | 환경의 이름과 틀 |
 | 조건과 설명 | 앞부분 붙이기, `cases` 쉼표, 단어 목록(설정) | 결과가 따로 있는 `cause`, `desc` |
-| 색 | 팔레트, `color-이름` | 수식의 `color`, 본문의 `C` |
+| 색 | 팔레트, `color-이름` | 수식의 `color`, 본문의 `css-color`와 `C` |
 | 본문 | `Eq. `의 닫는 괄호 넘기(6장) | 나머지 전부 |
 
 ### 10.2 구성
