@@ -1,5 +1,5 @@
 /** The settings screen. */
-import { type App, type Plugin, PluginSettingTab, type Setting, type SettingDefinitionItem } from 'obsidian';
+import { type App, ConfirmationModal, type Plugin, PluginSettingTab, type Setting, type SettingDefinitionItem } from 'obsidian';
 import { hasLabel, SIZES, type Size } from '../core/display/label-size';
 import type { PaletteColor } from '../core/display/palette';
 import {
@@ -9,6 +9,7 @@ import {
 	checkPaletteColor,
 	checkRowGapSize,
 	type LabelSize,
+	readSettings,
 	type Settings,
 } from '../core/settings';
 import type { SnippetEntry } from '../core/snippets/validate';
@@ -141,6 +142,18 @@ export class SettingsTab extends PluginSettingTab {
 					},
 				],
 			},
+			{
+				type: 'group',
+				items: [
+					{
+						name: 'Reset to Defaults',
+						desc: 'Puts all settings above back to their defaults. Does not change snippets.js.',
+						render: (setting: Setting) => {
+							setting.addButton((button) => button.setButtonText('Reset').onClick(() => this.confirmReset()));
+						},
+					},
+				],
+			},
 		];
 	}
 
@@ -231,6 +244,21 @@ export class SettingsTab extends PluginSettingTab {
 				.setTooltip('Delete')
 				.onClick(() => this.setList('palette', without(this.owner.settings.palette, index))),
 		);
+	}
+
+	/** Asks first, because the lists that were typed in are lost. */
+	private confirmReset(): void {
+		new ConfirmationModal(this.app)
+			.setTitle('Reset to defaults?')
+			.setContent('Your colors, label sizes, environments and words for notes are replaced by the defaults. This cannot be undone.')
+			.addButton((button) => button.setButtonText('Reset').setDestructive().onClick(() => this.reset()))
+			.addCancelButton()
+			.open();
+	}
+
+	private reset(): void {
+		void this.owner.changeSettings(readSettings(null));
+		this.update();
 	}
 
 	private setList<K extends 'labelSizes' | 'palette'>(key: K, list: Settings[K]): void {
