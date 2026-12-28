@@ -325,7 +325,11 @@ describe('openCitation', () => {
 		// The other numbers, also those of a range.
 		['$\\ref{eq:1.1, ‸}$', '[||1.1]'],
 		['$\\ref{eq:1.1, 1.‸3, 2.1~3}$', '[1.3|1.|1.1 2.1 2.2 2.3]'],
-		['$\\ref{eq:1^{1.1}, ‸}$', '[||1^{1.1}]'],
+		// The numbers of another note, with and without braces.
+		['$\\ref{eq:1^{1.1}, ‸}$', '[||1^1.1]'],
+		['$\\ref{eq:bc^{2.1~3}, bc^2.5, ‸}$', '[||bc^2.1 bc^2.2 bc^2.3 bc^2.5]'],
+		['$\\ref{eq:1.1, bc^{2.‸1}}$', '[bc^{2.1}|bc^{2.|1.1]'],
+		['$\\ref{eq:bc^2.‸}$', '[bc^2.|bc^2.|]'],
 		// In the space before a number, a new one starts.
 		['$\\ref{eq:1.1,‸ 1.3}$', '[||1.1 1.3]'],
 		// Not closed yet.

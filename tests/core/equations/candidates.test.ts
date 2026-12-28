@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { candidates, cited, listCss, matching } from '../../../src/core/equations/candidates';
+import {
+	askedFootnotes,
+	candidates,
+	cited,
+	listCss,
+	matching,
+	matchingOther,
+	writtenNumber,
+} from '../../../src/core/equations/candidates';
 
 const note = (...lines: string[]): string => lines.join('\n');
 
@@ -76,6 +84,58 @@ describe('matching', () => {
 
 	it('leaves out the numbers that the citation names already', () => {
 		expect(labels('1.', ['1.1'])).toEqual(['1.2', '1.1.1']);
+	});
+});
+
+describe('askedFootnotes', () => {
+	const names = ['bc', 'bias', 'critic', '1'];
+
+	it('takes letters for the start of a name', () => {
+		expect(askedFootnotes('b', names)).toEqual(['bc', 'bias']);
+		expect(askedFootnotes('bc', names)).toEqual(['bc']);
+		expect(askedFootnotes('x', names)).toEqual([]);
+	});
+
+	it('takes nothing and a digit for a number of the note itself', () => {
+		expect(askedFootnotes('', names)).toEqual([]);
+		expect(askedFootnotes('1', names)).toEqual([]);
+		expect(askedFootnotes('1.2', names)).toEqual([]);
+	});
+
+	it('takes what stands before the mark for the whole name', () => {
+		expect(askedFootnotes('bc^', names)).toEqual(['bc']);
+		expect(askedFootnotes('bc^{2.1', names)).toEqual(['bc']);
+		expect(askedFootnotes('b^', names)).toEqual([]);
+		expect(askedFootnotes('1^2', names)).toEqual(['1']);
+	});
+});
+
+describe('matchingOther', () => {
+	const all = candidates(['2.1.3', '2.1.4', '2.2', '3'].map((label) => `$$\nx\n\\tag{${label}}\n$$`).join('\n'));
+	const note = { footnote: 'bc', title: 'B', candidates: all };
+	const labels = (typed: string, others: string[] = []): string[] => matchingOther(note, typed, others).map(({ label }) => label);
+
+	it('gives all formulas while only the footnote is typed', () => {
+		expect(labels('b')).toEqual(['2.1.3', '2.1.4', '2.2', '3']);
+		expect(labels('bc^')).toEqual(['2.1.3', '2.1.4', '2.2', '3']);
+	});
+
+	it('keeps the numbers that start with what stands behind the mark, in braces or not', () => {
+		expect(labels('bc^2.')).toEqual(['2.1.3', '2.1.4', '2.2']);
+		expect(labels('bc^{2.1')).toEqual(['2.1.3', '2.1.4']);
+		expect(labels('bc^{2.1.3}')).toEqual(['2.1.3']);
+		expect(labels('bc^9')).toEqual([]);
+	});
+
+	it('leaves out the numbers that the citation names already', () => {
+		expect(labels('bc^', ['bc^2.1.3', '2.2'])).toEqual(['2.1.4', '2.2', '3']);
+	});
+
+	it('says which note a candidate is from, and writes it with its footnote', () => {
+		const [first] = matchingOther(note, 'bc^', []);
+		expect(first?.from).toEqual({ footnote: 'bc', title: 'B' });
+		expect(first && writtenNumber(first)).toBe('bc^{2.1.3}');
+		expect(all[0] && writtenNumber(all[0])).toBe('2.1.3');
 	});
 });
 

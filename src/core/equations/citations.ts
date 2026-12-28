@@ -185,7 +185,7 @@ export interface OpenCitation {
 	to: number;
 	/** What stands of it before the cursor. */
 	typed: string;
-	/** The other numbers of the citation. */
+	/** The other numbers of the citation, those of another note as `bc^2.3`. */
 	others: string[];
 }
 
@@ -224,7 +224,7 @@ export function openCitation(line: string, column: number): OpenCitation | null 
 		} else {
 			// In the space before a number, a new one starts.
 			if (open === null && column <= to) open = { from: column, to: column, typed: '', others };
-			if (number !== '') others.push(...(rangeOf(number) ?? [number]));
+			if (number !== '') others.push(...numbersOfItem(number));
 		}
 		from = to + 1;
 	}
