@@ -31,17 +31,17 @@ export function annotationPrefix({ environment, braceDepth, cellsBefore, row }: 
 	return '\\qquad';
 }
 
-/** What stands before and after `if` was typed, for the settings screen. */
-export function annotationExamples(): { result: string; place: string }[] {
-	const spots = [
-		{ environment: 'align', row: 'x ', place: 'in align, aligned, alignat and flalign, behind a formula' },
-		{ environment: 'align', row: '', place: 'in these, at the start of a row' },
-		{ environment: 'cases', row: 'x ', place: 'in cases, behind a value' },
-		{ environment: null, row: 'x ', place: 'anywhere else, behind a formula' },
+/** What typing `if` gives, for the settings screen. */
+export function annotationExamples(): [place: string, result: string][] {
+	const spots: [string, string | null, string][] = [
+		['align, after a formula', 'align', 'x '],
+		['align, in a new row', 'align', ''],
+		['cases, after a value', 'cases', 'x '],
+		['Elsewhere, after a formula', null, 'x '],
 	];
-	return spots.map(({ environment, row, place }) => {
+	return spots.map(([place, environment, row]) => {
 		const prefix = annotationPrefix({ environment, row, braceDepth: 0, cellsBefore: 0 });
-		return { result: `${row}${prefix}\\text{if }`, place };
+		return [place, `${row}${prefix}\\text{if }`];
 	});
 }
 

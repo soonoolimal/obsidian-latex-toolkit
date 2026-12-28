@@ -2,10 +2,16 @@
 import { type App, type Plugin, PluginSettingTab, type Setting, type SettingDefinitionItem } from 'obsidian';
 import { hasLabel, SIZES, type Size } from '../core/display/label-size';
 import type { PaletteColor } from '../core/display/palette';
-import { environmentLabel, ENVIRONMENTS, environmentSample } from '../core/display/row-gap';
+import { ENVIRONMENTS } from '../core/display/row-gap';
 import { annotationExamples } from '../core/engine/annotation';
-import { checkLabelSize, checkPaletteColor, checkRowGapSize, type LabelSize, type Settings } from '../core/settings';
-import { canDraw } from './mathjax';
+import {
+	checkEnvironments,
+	checkLabelSize,
+	checkPaletteColor,
+	checkRowGapSize,
+	type LabelSize,
+	type Settings,
+} from '../core/settings';
 
 /** The plugin, which keeps the settings and puts them to use. */
 export interface SettingsOwner extends Plugin {
@@ -33,7 +39,7 @@ export class SettingsTab extends PluginSettingTab {
 				items: [
 					{
 						name: 'Show a Gap Between Rows',
-						desc: 'Draws \\\\ as \\\\[0.5em]. The note stays as it is, and so does a gap written in it.',
+						desc: 'Shows \\\\ as \\\\[0.5em]. The note itself does not change.',
 						control: { type: 'toggle', key: 'rowGap' },
 					},
 					{
@@ -42,28 +48,17 @@ export class SettingsTab extends PluginSettingTab {
 						control: { type: 'text', key: 'rowGapSize', validate: (value) => checkRowGapSize(value) ?? undefined },
 						visible: hasGap,
 					},
+					{
+						name: 'Environments',
+						desc: describe('Names with commas between them. align stands for align* too. You can use:', Object.entries(ENVIRONMENTS)),
+						control: {
+							type: 'text',
+							key: 'rowGapEnvironments',
+							validate: (value) => checkEnvironments(value) ?? undefined,
+						},
+						visible: hasGap,
+					},
 				],
-			},
-			{
-				type: 'list',
-				heading: 'Environments with a Row Gap',
-				visible: hasGap,
-				emptyState: 'Rows have no gap in any environment.',
-				items: settings.rowGapEnvironments.map((name, index) => ({
-					id: `environment-${index}`,
-					name: `\\begin{${name}}`,
-					searchable: false,
-					render: (setting: Setting) => this.renderEnvironment(setting, name, index),
-				})),
-				addItem: {
-					name: 'Add an environment',
-					action: () =>
-						this.setList('rowGapEnvironments', [
-							...this.owner.settings.rowGapEnvironments,
-							...this.otherEnvironments().slice(0, 1),
-						]),
-				},
-				onDelete: (index) => this.setList('rowGapEnvironments', without(this.owner.settings.rowGapEnvironments, index)),
 			},
 			{
 				type: 'list',
@@ -82,8 +77,21 @@ export class SettingsTab extends PluginSettingTab {
 				onDelete: (index) => this.setList('labelSizes', without(this.owner.settings.labelSizes, index)),
 			},
 			{
-				type: 'list',
+				type: 'group',
 				heading: 'Color Palette',
+				items: [
+					{
+						name: 'Colors in Formulas and Text',
+						desc: describe('Write the name of a color. It is shown in the color of the list below.', [
+							['Type color in a formula', ['\\textcolor{green}{x}']],
+							['Type color-green in text', ['<span style="color: green;">x</span>']],
+						]),
+					},
+				],
+			},
+			{
+				type: 'list',
+				heading: 'Colors',
 				emptyState: 'Colors look the way they are named.',
 				items: settings.palette.map((color, index) => ({
 					id: `color-${index}`,
@@ -103,13 +111,27 @@ export class SettingsTab extends PluginSettingTab {
 				items: [
 					{
 						name: 'Comma in Cases',
-						desc: 'Shift+Enter puts a comma after the condition, also in a row with only a condition, such as \\text{otherwise}.',
+						desc: 'Shift+Enter ends a row of cases with a comma.',
 						control: { type: 'toggle', key: 'casesComma' },
 					},
 					{
 						name: 'Column for Notes',
-						desc: describeAnnotations(this.owner.annotations),
+						desc: describe('Puts a column or a gap in front of a note in a block formula.', [
+							['Works for', this.owner.annotations],
+							...annotationExamples().map(([place, result]): [string, string[]] => [place, [result]]),
+						]),
 						control: { type: 'toggle', key: 'annotationPrefix' },
+					},
+				],
+			},
+			{
+				type: 'group',
+				heading: 'Quotes',
+				items: [
+					{
+						name: 'Show the Result While Editing',
+						desc: 'Shows a block formula below its source while the cursor is in it. Callouts never do.',
+						control: { type: 'toggle', key: 'quoteResult' },
 					},
 				],
 			},
@@ -119,7 +141,7 @@ export class SettingsTab extends PluginSettingTab {
 				items: [
 					{
 						name: 'Show the Place of the Cursor',
-						desc: 'Tells how the plugin reads the formula around the cursor.',
+						desc: 'Shows how the plugin reads the formula around the cursor. Helps to find mistakes of the plugin.',
 						control: { type: 'toggle', key: 'statusBar' },
 					},
 				],
@@ -134,26 +156,6 @@ export class SettingsTab extends PluginSettingTab {
 	async setControlValue(key: string, value: unknown): Promise<void> {
 		await this.owner.changeSettings({ [key]: value });
 		this.refreshDomState();
-	}
-
-	/** One row: an environment, to be replaced by one that is not in the list. */
-	private renderEnvironment(setting: Setting, name: string, index: number): void {
-		setting.setErrorMessage(canDraw(environmentSample(name)) ? null : `Obsidian does not support ${name}.`);
-		setting.addDropdown((dropdown) =>
-			dropdown
-				.addOptions(Object.fromEntries([name, ...this.otherEnvironments()].map((other) => [other, environmentLabel(other)])))
-				.setValue(name)
-				.onChange((value) => {
-					const list = this.owner.settings.rowGapEnvironments;
-					this.setList('rowGapEnvironments', list.map((old, other) => (other === index ? value : old)));
-				}),
-		);
-	}
-
-	/** The environments that can be added to the list. */
-	private otherEnvironments(): string[] {
-		const { rowGapEnvironments } = this.owner.settings;
-		return ENVIRONMENTS.filter((name) => !rowGapEnvironments.includes(name) && canDraw(environmentSample(name)));
 	}
 
 	/**
@@ -230,7 +232,7 @@ export class SettingsTab extends PluginSettingTab {
 		});
 	}
 
-	private setList<K extends 'rowGapEnvironments' | 'labelSizes' | 'palette'>(key: K, list: Settings[K]): void {
+	private setList<K extends 'labelSizes' | 'palette'>(key: K, list: Settings[K]): void {
 		void this.owner.changeSettings({ [key]: list });
 		this.update();
 	}
@@ -244,20 +246,20 @@ function replaced<T extends object>(list: T[], index: number, item: T): T[] {
 	return list.map((old, other) => (other === index ? { ...item } : old));
 }
 
-/** Tells for which names and in which places something is put in front of a note (docs/features.md 5.2). */
-function describeAnnotations(names: string[]): DocumentFragment {
+/** A sentence and a table with LaTeX or HTML in the second column. */
+function describe(text: string, rows: [label: string, code: string[]][]): DocumentFragment {
 	return createFragment((desc) => {
-		desc.appendText('In a block formula, puts a column or a gap in front of these names from snippets.js:');
-		for (const name of names) {
-			desc.appendText(' ');
-			desc.createEl('code', { text: name });
+		desc.appendText(text);
+		const table = desc.createEl('table', { cls: 'latex-toolkit-setting-table' });
+		for (const [label, codes] of rows) {
+			const row = table.createEl('tr');
+			row.createEl('td', { text: label });
+			const cell = row.createEl('td');
+			for (const code of codes) {
+				cell.createEl('code', { text: code });
+				cell.appendText(' ');
+			}
 		}
-		for (const { result, place } of annotationExamples()) {
-			const line = desc.createDiv();
-			line.createEl('code', { text: result });
-			line.appendText(` ${place}`);
-		}
-		desc.createDiv({ text: 'Adds nothing without a formula before the name, or with a column or a gap there already.' });
 	});
 }
 

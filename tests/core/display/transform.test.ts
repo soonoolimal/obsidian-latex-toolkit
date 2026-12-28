@@ -22,7 +22,7 @@ describe('makeTransform', () => {
 	});
 
 	it('uses the size and the environments of the settings', () => {
-		const custom = transform({ rowGapSize: ' 1ex ', rowGapEnvironments: ['bmatrix'] });
+		const custom = transform({ rowGapSize: ' 1ex ', rowGapEnvironments: 'bmatrix' });
 		expect(custom('\\begin{bmatrix}1\\\\2\\end{bmatrix}')).toBe('\\begin{bmatrix}1\\\\[1ex]2\\end{bmatrix}');
 		expect(custom('\\begin{align}1\\\\2\\end{align}')).toBe('\\begin{align}1\\\\2\\end{align}');
 	});

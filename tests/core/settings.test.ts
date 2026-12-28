@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	checkEnvironments,
 	checkLabelSize,
 	checkPaletteColor,
 	checkRowGapSize,
@@ -18,11 +19,12 @@ describe('readSettings', () => {
 		const saved = {
 			rowGap: false,
 			rowGapSize: '6pt',
-			rowGapEnvironments: ['split'],
+			rowGapEnvironments: 'split',
 			labelSizes: [{ command: 'underbrace', size: 'small' }],
 			palette: [{ name: 'teal', color: '#008080' }],
 			casesComma: false,
 			annotationPrefix: false,
+			quoteResult: false,
 			statusBar: true,
 		};
 		expect(readSettings(JSON.parse(JSON.stringify(saved)))).toEqual(saved);
@@ -36,18 +38,14 @@ describe('readSettings', () => {
 		expect(settings.labelSizes).toEqual([{ command: 'b', size: 'huge' }]);
 	});
 
-	it('takes the list of environments, not the text of an older version', () => {
-		expect(readSettings({ rowGapEnvironments: 'align, gather, cases' }).rowGapEnvironments).toEqual(['align', 'gather', 'cases']);
-		expect(readSettings({ rowGapEnvironments: ['split', 3] }).rowGapEnvironments).toEqual(['split']);
-		expect(readSettings({ rowGapEnvironments: [] }).rowGapEnvironments).toEqual([]);
+	it('reads the environments from text only', () => {
+		expect(readSettings({ rowGapEnvironments: ['split'] }).rowGapEnvironments).toBe('align, gather, cases');
 	});
 
 	it('does not hand out the defaults themselves', () => {
-		const { rowGapEnvironments, labelSizes, palette } = readSettings(null);
-		rowGapEnvironments.pop();
+		const { labelSizes, palette } = readSettings(null);
 		labelSizes.pop();
 		palette.pop();
-		expect(DEFAULT_SETTINGS.rowGapEnvironments).toHaveLength(3);
 		expect(DEFAULT_SETTINGS.labelSizes).toHaveLength(4);
 		expect(DEFAULT_SETTINGS.palette).toHaveLength(6);
 	});
@@ -57,6 +55,13 @@ describe('checks', () => {
 	it('explains what is wrong', () => {
 		expect(checkRowGapSize('0.5em')).toBeNull();
 		expect(checkRowGapSize('0.5')).toContain('Not a length');
+	});
+
+	it('finds what is wrong with the environments', () => {
+		expect(checkEnvironments('align*, \\gather, Bmatrix')).toBeNull();
+		expect(checkEnvironments('align, aline, dcases')).toBe('Not supported: aline, dcases.');
+		expect(checkEnvironments('align; gather')).toContain('commas');
+		expect(checkEnvironments('')).toContain('commas');
 	});
 
 	it('finds what is wrong with a label size', () => {

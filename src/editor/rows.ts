@@ -56,7 +56,7 @@ export function leaveEnvironment(state: EditorState): TransactionSpec | null {
 /**
  * Shift+Enter: ends the row with `\\`, or leaves a matrix from an empty row.
  *
- * @param casesComma Whether a comma goes after the condition in `cases`.
+ * @param casesComma Whether a row of `cases` gets a comma.
  */
 export function startNewRow(state: EditorState, casesComma: boolean): TransactionSpec | null {
 	const cursor = placeAtCursor(state);
@@ -135,12 +135,9 @@ function leaveFromEmptyRow(state: EditorState, { pos, formula, rowStart, after, 
 	return { ...moveTo(end.to - (to - from)), changes: { from, to }, userEvent: 'input' };
 }
 
-/** Whether the condition in a row of `cases` has no comma yet (docs/features.md 5.1). */
-function needsComma({ environment, tex, row, after }: Place): boolean {
-	// It stands behind `&`, or alone in the row, as in `\text{otherwise}`.
-	const hasCondition = tex.cellsBefore > 0 || /^\s*\\text\s*\{/.test(row);
-	if (!isCases(environment) || !hasCondition || !/^[ \t]*(?:\n|$)/.test(after)) return false;
-	return !/(?:[,;.]\s*\}*|&)\s*$/.test(row);
+/** Whether a row of `cases` still needs its comma (docs/features.md 5.1). */
+function needsComma({ environment, row }: Place): boolean {
+	return isCases(environment) && !/(?:^|[,;.&])[\s}]*$/.test(row);
 }
 
 /** Puts text at the position in place of the spaces around it. The indentation of a line stays. */

@@ -1,16 +1,18 @@
-/**
- * Hides the `> ` in front of the lines of a block formula in a quote.
- *
- * Live Preview hides these marks on every line of a quote but the one with the cursor. In a
- * formula, though, it takes them for a part of the formula from the second line on.
- */
+/** Block formulas in a quote (docs/features.md 6.4). */
 import type { EditorState } from '@codemirror/state';
 import { Decoration, EditorView } from '@codemirror/view';
 import { isCalloutTitle, quoteDepth, quotePrefixLength } from '../../core/tex/lines';
 import type { FindMarks } from './marks';
 
 const MARK = 'latex-toolkit-quote-mark';
+const LAST_LINE = 'latex-toolkit-quote-formula-end';
 
+/**
+ * Hides the `> ` in front of the lines.
+ *
+ * Live Preview hides these marks on every line of a quote but the one with the cursor. In a
+ * formula, though, it takes them for a part of the formula from the second line on.
+ */
 export const hideQuoteMarks: FindMarks = (state, { kind, open, close, to, quoteDepth: depth }) => {
 	if (kind !== 'block' || depth === 0 || isInCallout(state, open.from)) return [];
 	const marks = [];
@@ -24,6 +26,13 @@ export const hideQuoteMarks: FindMarks = (state, { kind, open, close, to, quoteD
 	}
 	return marks;
 };
+
+/** Marks the line where Live Preview puts the drawn formula. */
+export const markLastLine: FindMarks = (state, { kind, close, quoteDepth: depth }) =>
+	kind === 'block' && depth > 0 && close ? [Decoration.line({ class: LAST_LINE }).range(state.doc.lineAt(close.to).from)] : [];
+
+/** Hides the drawn formula while its source is shown too. */
+export const HIDE_RESULT_CSS = `.${LAST_LINE}:has(.cm-formatting-math) .math-block { display: none !important; }`;
 
 function isInCallout(state: EditorState, pos: number): boolean {
 	for (let { number } = state.doc.lineAt(pos); number > 0; number--) {
