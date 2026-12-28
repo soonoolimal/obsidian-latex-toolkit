@@ -103,25 +103,26 @@ npm run dev
 
 `main.js` is build output and is git-ignored.
 
-### 3. Load it in a separate test vault
+### 3. Installation
 
-Create a dedicated test vault (e.g. `C:\Obsidian\TestVault`) and open it once in Obsidian so
-that `.obsidian\` exists. Obsidian loads a plugin from
+Open the vault once in Obsidian so that `.obsidian\` exists. In the commands below, replace
+`C:\path\to\VaultName` with the folder of the vault. Obsidian loads a plugin from
 `<vault>\.obsidian\plugins\<plugin id>\`, reading `manifest.json`, `main.js` and `styles.css`.
+The plugin itself reads `snippets.js` from the same folder.
 
 **Option A: link the repo folder into the vault (recommended).**
 A directory junction needs no admin rights and no Developer Mode. In `cmd`:
 
 ```bat
-mkdir "C:\Obsidian\TestVault\.obsidian\plugins"
-mklink /J "C:\Obsidian\TestVault\.obsidian\plugins\latex-toolkit" "C:\path\to\obsidian-latex-toolkit"
+mkdir "C:\path\to\VaultName\.obsidian\plugins"
+mklink /J "C:\path\to\VaultName\.obsidian\plugins\latex-toolkit" "C:\path\to\obsidian-latex-toolkit"
 ```
 
 PowerShell equivalent:
 
 ```powershell
 New-Item -ItemType Junction `
-  -Path  "C:\Obsidian\TestVault\.obsidian\plugins\latex-toolkit" `
+  -Path  "C:\path\to\VaultName\.obsidian\plugins\latex-toolkit" `
   -Target "C:\path\to\obsidian-latex-toolkit"
 ```
 
@@ -132,17 +133,17 @@ root; it is git-ignored.
 **Option B: copy the build output.** After `npm run build`:
 
 ```powershell
-$dst = "C:\Obsidian\TestVault\.obsidian\plugins\latex-toolkit"
+$dst = "C:\path\to\VaultName\.obsidian\plugins\latex-toolkit"
 New-Item -ItemType Directory -Force $dst | Out-Null
-Copy-Item main.js, manifest.json, styles.css $dst
+Copy-Item main.js, manifest.json, styles.css, snippets.js $dst
 ```
 
-Then in Obsidian: *Settings → Community plugins* → turn off Restricted mode → enable **LaTeX Toolkit**.
+Then in Obsidian: Settings → Community plugins → turn off Restricted mode → enable **LaTeX Toolkit**.
 
 **Auto-reload while developing.** Install the [Hot Reload](https://github.com/pjeby/hot-reload)
-plugin in the test vault. With Option A it detects the `.git` folder in the plugin directory and
+plugin in that vault. With Option A it detects the `.git` folder in the plugin directory and
 reloads the plugin whenever `npm run dev` rewrites `main.js`. Without it, toggle the plugin off and
-on, or run *Reload app without saving* from the command palette. The developer console is
+on, or run "Reload app without saving" from the command palette. The developer console is
 `Ctrl+Shift+I`.
 
 ## License and attribution
