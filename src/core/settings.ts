@@ -1,4 +1,5 @@
 /** The settings of the plugin, as they stand in data.json (docs/features.md 9). */
+import { isSize } from './display/block';
 import { hasLabel, SIZES, type Size } from './display/label-size';
 import { isColor, isColorName, type PaletteColor } from './display/palette';
 import { ENVIRONMENTS, isLength, readEnvironments } from './display/row-gap';
@@ -17,6 +18,10 @@ export interface Settings {
 	rowGapEnvironments: string;
 	labelSizes: LabelSize[];
 	palette: PaletteColor[];
+	/** How large block formulas are next to the text, such as `1.1`. Empty for the size that Obsidian gives them. */
+	blockSize: string;
+	/** Whether a block formula that is wider than the text is scrolled inside itself. */
+	blockScroll: boolean;
 	/** Whether Shift+Enter puts a comma behind a row of `cases`. */
 	casesComma: boolean;
 	/** Whether `where`, `if` and the like get `&&` or `\qquad` in front. */
@@ -55,6 +60,8 @@ export const DEFAULT_SETTINGS: Settings = {
 		{ name: 'purple', color: 'mediumorchid' },
 		{ name: 'gray', color: 'gray' },
 	],
+	blockSize: '1.1',
+	blockScroll: true,
 	casesComma: true,
 	annotationPrefix: true,
 	noteWords: 'where if s.t. i.e.,',
@@ -78,6 +85,7 @@ export function readSettings(data: unknown): Settings {
 	};
 	const { rowGapSize, rowGapEnvironments, labelSizes, palette, noteWords, customOff, citationColor, missingColor } = saved;
 	const size = (value: unknown): string => (typeof value === 'string' && checkListSize(value.trim()) === null ? value.trim() : '');
+	const blockSize = (value: unknown): string => (typeof value === 'string' && isSize(value) ? value.trim() : '');
 	return {
 		rowGap: flag('rowGap', DEFAULT_SETTINGS.rowGap),
 		rowGapSize: checkRowGapSize(rowGapSize) === null ? String(rowGapSize) : DEFAULT_SETTINGS.rowGapSize,
@@ -88,6 +96,8 @@ export function readSettings(data: unknown): Settings {
 		palette: (Array.isArray(palette) ? palette.filter(isPaletteColor) : DEFAULT_SETTINGS.palette).map(
 			({ name, color }) => ({ name, color }),
 		),
+		blockSize: 'blockSize' in saved ? blockSize(saved.blockSize) : DEFAULT_SETTINGS.blockSize,
+		blockScroll: flag('blockScroll', DEFAULT_SETTINGS.blockScroll),
 		casesComma: flag('casesComma', DEFAULT_SETTINGS.casesComma),
 		annotationPrefix: flag('annotationPrefix', DEFAULT_SETTINGS.annotationPrefix),
 		noteWords: typeof noteWords === 'string' ? noteWords : DEFAULT_SETTINGS.noteWords,
@@ -106,6 +116,11 @@ export function readSettings(data: unknown): Settings {
 /** What is wrong with a gap, or `null`. */
 export function checkRowGapSize(size: unknown): string | null {
 	return typeof size === 'string' && isLength(size) ? null : 'Not a length. Write a number and a unit, such as 0.5em or 6pt.';
+}
+
+/** What is wrong with a size of block formulas, or `null`. */
+export function checkBlockSize(size: string): string | null {
+	return isSize(size) ? null : 'Write a number such as 1.1.';
 }
 
 /** What is wrong with a size of the list that completes a number, or `null`. */

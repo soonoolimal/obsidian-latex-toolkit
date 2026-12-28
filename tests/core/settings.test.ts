@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	checkBlockSize,
 	checkEnvironments,
 	checkListSize,
 	checkLabelSize,
@@ -25,6 +26,8 @@ describe('readSettings', () => {
 			labelSizes: [{ command: 'underbrace', size: 'small' }],
 			palette: [{ name: 'teal', color: '#008080' }],
 			casesComma: false,
+			blockSize: '1.25',
+			blockScroll: false,
 			annotationPrefix: false,
 			noteWords: 'where since',
 			custom: false,
@@ -56,6 +59,14 @@ describe('readSettings', () => {
 		expect(readSettings({ citationColor: ' teal ', missingColor: 3 })).toMatchObject({ citationColor: 'teal', missingColor: '' });
 	});
 
+	it('leaves the size of block formulas to Obsidian unless it is a number', () => {
+		expect(readSettings({})).toMatchObject({ blockSize: '1.1', blockScroll: true });
+		expect(readSettings({ blockSize: ' 1.2 ', blockScroll: false })).toMatchObject({ blockSize: '1.2', blockScroll: false });
+		expect(readSettings({ blockSize: '' }).blockSize).toBe('');
+		expect(readSettings({ blockSize: '1.1em' }).blockSize).toBe('');
+		expect(readSettings({ blockSize: 1.1 }).blockSize).toBe('');
+	});
+
 	it('leaves the size of the list to Obsidian unless it is a number of pixels', () => {
 		expect(readSettings({ listWidth: ' 600 ', listHeight: '40em' })).toMatchObject({ listWidth: '600', listHeight: '' });
 		expect(readSettings({ listWidth: 600 }).listWidth).toBe('');
@@ -81,6 +92,13 @@ describe('checks', () => {
 	it('explains what is wrong', () => {
 		expect(checkRowGapSize('0.5em')).toBeNull();
 		expect(checkRowGapSize('0.5')).toContain('Not a length');
+	});
+
+	it('takes a number or nothing for the size of block formulas', () => {
+		expect(checkBlockSize('1.1')).toBeNull();
+		expect(checkBlockSize('')).toBeNull();
+		expect(checkBlockSize('1.1em')).toContain('number such as 1.1');
+		expect(checkBlockSize('0')).toContain('number such as 1.1');
 	});
 
 	it('takes a number of pixels or nothing for a size of the list', () => {
