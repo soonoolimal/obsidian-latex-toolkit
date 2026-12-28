@@ -1,5 +1,13 @@
 /** The settings screen. */
-import { type App, ConfirmationModal, type Plugin, PluginSettingTab, type Setting, type SettingDefinitionItem } from 'obsidian';
+import {
+	type App,
+	ConfirmationModal,
+	type ExtraButtonComponent,
+	type Plugin,
+	PluginSettingTab,
+	type Setting,
+	type SettingDefinitionItem,
+} from 'obsidian';
 import { hasLabel, SIZES, type Size } from '../core/display/label-size';
 import type { PaletteColor } from '../core/display/palette';
 import {
@@ -50,7 +58,7 @@ export class SettingsTab extends PluginSettingTab {
 		return [
 			{
 				type: 'group',
-				heading: 'LaTeX Conventions',
+				...this.headingOf('LaTeX Conventions', ['casesComma', 'noteWords', 'annotationPrefix']),
 				items: [
 					{
 						name: 'Comma in Cases',
@@ -75,7 +83,7 @@ export class SettingsTab extends PluginSettingTab {
 			},
 			{
 				type: 'group',
-				heading: 'Row Gap',
+				...this.headingOf('Row Gap', ['rowGap', 'rowGapSize', 'rowGapEnvironments']),
 				items: [
 					{
 						name: 'Show a Gap Between Rows',
@@ -105,7 +113,7 @@ export class SettingsTab extends PluginSettingTab {
 			},
 			{
 				type: 'list',
-				heading: 'Label Size of Braces and Arrows',
+				...this.headingOf('Label Size of Braces and Arrows', ['labelSizes']),
 				emptyState: 'Labels have the size that LaTeX gives them.',
 				items: settings.labelSizes.map((labelSize, index) => ({
 					id: `label-size-${index}`,
@@ -122,7 +130,7 @@ export class SettingsTab extends PluginSettingTab {
 			{
 				// A list, so that the rows stand as close together as those of the label sizes.
 				type: 'list',
-				heading: 'Color Palette',
+				...this.headingOf('Color Palette', ['palette']),
 				items: [
 					{
 						name: 'Colors in Formulas and Text',
@@ -143,7 +151,7 @@ export class SettingsTab extends PluginSettingTab {
 			},
 			{
 				type: 'group',
-				heading: 'Block Formulas',
+				...this.headingOf('Block Formulas', ['blockSize', 'blockScroll']),
 				items: [
 					{
 						name: 'Size',
@@ -160,7 +168,7 @@ export class SettingsTab extends PluginSettingTab {
 			{
 				// A list for the same reason.
 				type: 'list',
-				heading: 'Custom Names and Styles',
+				...this.headingOf('Custom Names and Styles', ['custom', 'customOff']),
 				items: [
 					{
 						name: 'Use Custom Names and Styles',
@@ -177,7 +185,7 @@ export class SettingsTab extends PluginSettingTab {
 			},
 			{
 				type: 'group',
-				heading: 'Equation Citations',
+				...this.headingOf('Equation Citations', ['numberByHeadings', 'citationColor', 'missingColor', 'listWidth', 'listHeight']),
 				items: [
 					{
 						name: 'Number by Headings',
@@ -211,7 +219,7 @@ export class SettingsTab extends PluginSettingTab {
 			},
 			{
 				type: 'group',
-				heading: 'Editor',
+				...this.headingOf('Editor', ['quoteResult', 'statusBar']),
 				items: [
 					{
 						name: 'Show the Result in Quotes While Editing',
@@ -379,18 +387,40 @@ export class SettingsTab extends PluginSettingTab {
 		});
 	}
 
-	/** Asks first, because the lists that were typed in are lost. */
-	private confirmReset(): void {
+	/** The heading of a group, with a button that puts the settings of the group back to their defaults. */
+	private headingOf(
+		heading: string,
+		keys: (keyof Settings)[],
+	): { heading: string; extraButtons: ((button: ExtraButtonComponent) => unknown)[] } {
+		const reset = (button: ExtraButtonComponent): unknown =>
+			button
+				.setIcon('rotate-ccw')
+				.setTooltip('Reset to defaults')
+				.onClick(() => this.confirmReset(heading, keys));
+		return { heading, extraButtons: [reset] };
+	}
+
+	/**
+	 * Asks first, because what was typed in is lost.
+	 *
+	 * @param heading The group to put back. Without it, all settings.
+	 */
+	private confirmReset(heading?: string, keys?: (keyof Settings)[]): void {
+		const what =
+			heading === undefined
+				? 'Your colors, label sizes, environments and words for notes are replaced by the defaults.'
+				: 'The settings of this group are replaced by their defaults.';
 		new ConfirmationModal(this.app)
-			.setTitle('Reset to defaults?')
-			.setContent('Your colors, label sizes, environments and words for notes are replaced by the defaults. This cannot be undone.')
-			.addButton((button) => button.setButtonText('Reset').setDestructive().onClick(() => this.reset()))
+			.setTitle(heading === undefined ? 'Reset to defaults?' : `Reset ${heading}?`)
+			.setContent(`${what} This cannot be undone.`)
+			.addButton((button) => button.setButtonText('Reset').setDestructive().onClick(() => this.reset(keys)))
 			.addCancelButton()
 			.open();
 	}
 
-	private reset(): void {
-		void this.owner.changeSettings(readSettings(null));
+	private reset(keys?: (keyof Settings)[]): void {
+		const defaults = readSettings(null);
+		void this.owner.changeSettings(keys ? Object.fromEntries(keys.map((key) => [key, defaults[key]])) : defaults);
 		this.update();
 	}
 
