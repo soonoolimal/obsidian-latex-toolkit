@@ -56,12 +56,17 @@ const isBlockOnly = (entry: SnippetEntry): boolean => entry.group.startsWith('en
 export interface TableOptions {
 	/** Whether `where`, `if` and the like get `&&` or `\qquad` in front (docs/features.md 5.2). */
 	annotationPrefix?: boolean;
+	/** Words that turn into a note, such as `where` into `\text{where }`. Names in snippets.js go first. */
+	noteWords?: string[];
 	/** Names of colours. Each gets a name in text, such as `color-green` (docs/features.md 6.3). */
 	colors?: Iterable<string>;
 }
 
 export function buildTables(data: SnippetData, options: TableOptions = {}): NameTables {
-	const entries = data.entries.filter((entry) => !entry.group.startsWith('text.'));
+	const notes = (options.noteWords ?? []).map(
+		(name): SnippetEntry => ({ name, group: 'env.annotations', category: 'WORD', result: { block: name, inline: name }, line: 0 }),
+	);
+	const entries = [...data.entries.filter((entry) => !entry.group.startsWith('text.')), ...notes];
 	return {
 		inline: buildTable(entries.filter((entry) => !isBlockOnly(entry)), data.split, 'inline', options),
 		block: buildTable(entries, data.split, 'block', options),
@@ -143,7 +148,7 @@ function makeOutput({ name, group, category, result }: SnippetEntry, kind: Formu
 		case 'env.templates':
 			return { kind: 'template', parts: parseTemplate(category === null ? text : environment(text, kind)) };
 		case 'env.annotations':
-			return { kind: 'annotation', parts: parseTemplate(category === 'TEXT' ? `\\text{${name} }` : text) };
+			return { kind: 'annotation', parts: parseTemplate(category === 'WORD' ? `\\text{${name} }` : text) };
 		case 'math.wrappers':
 			return { kind: 'wrapper', command: category === 'ACC' ? `\\${name}` : text, isPrefix: category === 'PREFIX' };
 		case 'math.scripts':

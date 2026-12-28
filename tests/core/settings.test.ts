@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	checkEnvironments,
 	checkLabelSize,
+	checkNoteWords,
 	checkPaletteColor,
 	checkRowGapSize,
 	colorsOf,
@@ -24,6 +25,7 @@ describe('readSettings', () => {
 			palette: [{ name: 'teal', color: '#008080' }],
 			casesComma: false,
 			annotationPrefix: false,
+			noteWords: 'where since',
 			quoteResult: false,
 			statusBar: true,
 		};
@@ -62,6 +64,18 @@ describe('checks', () => {
 		expect(checkEnvironments('align, aline, dcases')).toBe('Not supported: aline, dcases.');
 		expect(checkEnvironments('align; gather')).toContain('commas');
 		expect(checkEnvironments('')).toContain('commas');
+	});
+
+	it('finds what is wrong with the words for notes', () => {
+		const check = (list: string): string | null => checkNoteWords(list, (word) => word === 'in');
+		expect(check(DEFAULT_SETTINGS.noteWords)).toBeNull();
+		expect(check('  since  if ')).toBeNull();
+		expect(check('')).toBeNull();
+		expect(check('where, if')).toContain('not commas');
+		expect(check('where,if')).toContain('not commas');
+		expect(check('where a')).toContain('a cannot be used');
+		expect(check('\\text{if}')).toContain('cannot be used');
+		expect(check('where in')).toBe('in is a name in snippets.js already.');
 	});
 
 	it('finds what is wrong with a label size', () => {

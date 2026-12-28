@@ -138,7 +138,6 @@ export default {
 		},
 
 		annotations: {
-			TEXT: 'where if s.t. i.e.,',
 			cause: '\\because',
 			desc: '($0)',
 		},

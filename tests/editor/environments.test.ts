@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildTables } from '../../src/core/snippets/table';
-import { data } from '../snippets';
+import { data, noteWords } from '../snippets';
 import { Typist } from './typing';
 
 beforeEach(() => void vi.useFakeTimers());
@@ -196,9 +196,26 @@ describe('conventions that are switched off', () => {
 		['cases', 'pif', 'p\\text{if }‸'],
 		['align*', 'xdescy', 'x(y‸)'],
 	])('puts nothing in front of a note in %s: %s', (environment, keys, expected) => {
-		const tables = buildTables(data, { annotationPrefix: false });
+		const tables = buildTables(data, { noteWords, annotationPrefix: false });
 		const [begin, end] = [`$$\n\\begin{${environment}}\n`, `\n\\end{${environment}}\n$$`];
 		const { text } = new Typist(`${begin}‸${end}`, 100, { tables }).type(keys);
 		expect(text.slice(begin.length, -end.length)).toBe(expected);
+	});
+});
+
+describe('words for notes', () => {
+	const typeWith = (words: string[], keys: string): string => {
+		const typist = new Typist('$$\n\\begin{align*}\n‸\n\\end{align*}\n$$', 100, { tables: buildTables(data, { noteWords: words }) });
+		return typist.type(keys).text.split('\n').slice(2, -2).join('\n');
+	};
+
+	it('are those of the settings', () => {
+		expect(typeWith(['since', 'if'], 'x since y')).toBe('x &&\\text{since } y‸');
+		expect(typeWith(['since', 'if'], 'sinx')).toBe('\\sin x‸');
+		expect(typeWith(['since'], 'xif')).not.toContain('\\text');
+	});
+
+	it('do not replace a name of snippets.js', () => {
+		expect(typeWith(['sum'], 'sum')).toBe('\\sum‸');
 	});
 });

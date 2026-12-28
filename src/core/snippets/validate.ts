@@ -63,7 +63,7 @@ const GROUPS: Record<string, Record<string, GroupRule>> = {
 	env: {
 		aliases: { entries: true },
 		templates: { entries: true, holes: 'yes', categories: { ENV: 'map', MAT: 'map' } },
-		annotations: { entries: true, holes: 'yes', categories: { TEXT: 'list' } },
+		annotations: { entries: true, holes: 'yes' },
 	},
 	text: {
 		aliases: { entries: true },
@@ -260,7 +260,7 @@ class Validator {
 		}
 	}
 
-	/** `expand`, `SPLIT` and `WORD` mention names that must exist elsewhere in the file. */
+	/** `expand` and `WORD` mention names that must exist elsewhere in the file. */
 	private checkReferences(root: ObjectNode): void {
 		const inMath = new Set(this.entries.filter((e) => placeOf(e.group) === 'math').map((e) => e.name));
 		const inText = new Set(this.entries.filter((e) => placeOf(e.group) === 'text').map((e) => e.name));
@@ -276,11 +276,6 @@ class Validator {
 		const exceptions = root.entries.find((entry) => entry.key === 'exceptions')?.value;
 		const lineOf = (key: string): number =>
 			(exceptions?.kind === 'object' && exceptions.entries.find((entry) => entry.key === key)?.line) || root.line;
-		for (const [left, right] of this.split) {
-			if (inMath.has(right)) continue;
-			const message = `\`${right}\` in \`${left}|${right}\` is not a math name.`;
-			this.issues.push({ line: lineOf('SPLIT'), path: 'exceptions.SPLIT', message });
-		}
 		for (const word of this.words) {
 			if (inText.has(word)) continue;
 			const message = `\`${word}\` is not a text name.`;
