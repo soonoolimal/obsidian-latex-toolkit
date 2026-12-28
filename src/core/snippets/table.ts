@@ -60,6 +60,8 @@ export interface TableOptions {
 	noteWords?: string[];
 	/** Whether the names in `text.custom` exist (docs/features.md 10.5). */
 	custom?: boolean;
+	/** Those of them that do not. */
+	customOff?: string[];
 	/** Names of colours. Each gets a name in text, such as `color-green` (docs/features.md 8.3). */
 	colors?: Iterable<string>;
 }
@@ -69,7 +71,8 @@ export function buildTables(data: SnippetData, options: TableOptions = {}): Name
 		(name): SnippetEntry => ({ name, group: 'env.annotations', category: 'WORD', result: { block: name, inline: name }, line: 0 }),
 	);
 	const entries = [...data.entries.filter((entry) => !entry.group.startsWith('text.')), ...notes];
-	const textEntries = data.entries.filter(({ group }) => group !== 'text.custom' || (options.custom ?? true));
+	const { custom = true, customOff = [] } = options;
+	const textEntries = data.entries.filter(({ name, group }) => group !== 'text.custom' || (custom && !customOff.includes(name)));
 	return {
 		inline: buildTable(entries.filter((entry) => !isBlockOnly(entry)), data.split, 'inline', options),
 		block: buildTable(entries, data.split, 'block', options),

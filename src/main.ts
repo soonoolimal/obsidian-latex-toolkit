@@ -29,6 +29,7 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 		annotationPrefix: this.settings.annotationPrefix,
 		noteWords: readWords(this.settings.noteWords),
 		custom: this.settings.custom,
+		customOff: this.settings.customOff,
 		colors: colorsOf(this.settings.palette).keys(),
 	}));
 	private readonly snippetsCss = new SnippetsCss(this);
@@ -84,6 +85,10 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 
 	get formulaNames(): SnippetEntry[] {
 		return this.snippets.data?.entries.filter(({ group }) => !group.startsWith('text.')) ?? [];
+	}
+
+	get customNames(): SnippetEntry[] {
+		return this.snippets.data?.entries.filter(({ group }) => group === 'text.custom') ?? [];
 	}
 
 	async changeSettings(change: Partial<Settings>): Promise<void> {
