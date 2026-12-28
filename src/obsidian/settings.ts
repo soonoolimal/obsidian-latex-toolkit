@@ -185,7 +185,7 @@ export class SettingsTab extends PluginSettingTab {
 			},
 			{
 				type: 'group',
-				...this.headingOf('Equation Citations', ['numberByHeadings', 'citationColor', 'missingColor', 'listWidth', 'listHeight']),
+				...this.headingOf('Equation Citations', ['numberByHeadings', 'citationColor', 'missingColor', 'flashColor', 'listWidth', 'listHeight']),
 				items: [
 					{
 						name: 'Number by Headings',
@@ -195,12 +195,17 @@ export class SettingsTab extends PluginSettingTab {
 					{
 						name: 'Color',
 						desc: 'Color of a citation such as Eq. 1.1. Write a name from the Color Palette or a CSS color such as #1e90ff. If empty, the accent color of Obsidian is used.',
-						render: (setting: Setting) => this.renderOwnColor(setting, 'citationColor', '--color-accent'),
+						render: (setting: Setting) => this.renderOwnColor(setting, 'citationColor', '--color-accent', 'Accent'),
 					},
 					{
 						name: 'Color of Missing Numbers',
 						desc: 'Color of the ??? that a citation shows for a number that no equation has. If empty, the error color of Obsidian is used.',
-						render: (setting: Setting) => this.renderOwnColor(setting, 'missingColor', '--text-error'),
+						render: (setting: Setting) => this.renderOwnColor(setting, 'missingColor', '--text-error', 'Error'),
+					},
+					{
+						name: 'Highlight Color',
+						desc: 'Color in which a formula lights up when you jump to it from a citation. It is drawn translucent. If empty, the highlight color of Obsidian is used.',
+						render: (setting: Setting) => this.renderOwnColor(setting, 'flashColor', '--text-highlight-bg', 'Highlight'),
 					},
 					{
 						name: 'List Width',
@@ -366,8 +371,14 @@ export class SettingsTab extends PluginSettingTab {
 	 * One row: a colour that may be left to Obsidian.
 	 *
 	 * @param fallback The variable of Obsidian that holds the colour then.
+	 * @param empty What the empty field shows dimmed: the colour of Obsidian that is used then.
 	 */
-	private renderOwnColor(setting: Setting, key: 'citationColor' | 'missingColor', fallback: string): void {
+	private renderOwnColor(
+		setting: Setting,
+		key: 'citationColor' | 'missingColor' | 'flashColor',
+		fallback: string,
+		empty: string,
+	): void {
 		const colors = colorsOf(this.owner.settings.palette);
 		/** What the colour picker shows for it. */
 		const hexOf = (color: string): string =>
@@ -390,7 +401,7 @@ export class SettingsTab extends PluginSettingTab {
 					change(value);
 				});
 				text
-					.setPlaceholder('Default')
+					.setPlaceholder(empty)
 					.setValue(color)
 					.onChange((value) => {
 						change(value.trim());
