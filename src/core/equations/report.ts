@@ -16,6 +16,8 @@ export interface NumberingReport {
 	repeated: string[];
 	/** Other notes that could not be written. */
 	failed: string[];
+	/** Lines of the citations that name a number that no formula has. */
+	missing: number[];
 }
 
 export function unclosedNotice(line: number): string {
@@ -23,7 +25,7 @@ export function unclosedNotice(line: number): string {
 }
 
 export function numberingNotice(report: NumberingReport): string {
-	const { count, changed, citations, citationsElsewhere, notes, shared, repeated, failed } = report;
+	const { count, changed, citations, citationsElsewhere, notes, shared, repeated, failed, missing } = report;
 	const lines: string[] = [];
 	if (count === 0) lines.push('This note has no equations to number.');
 	else if (changed) lines.push(`Numbered ${plural(count, 'equation')}.`);
@@ -39,6 +41,8 @@ export function numberingNotice(report: NumberingReport): string {
 	if (shared.length === 1) lines.push(`Skipped the equation on line ${shared[0]}: it shares a line with text.`);
 	if (shared.length > 1) lines.push(`Skipped ${shared.length} equations that share a line with text: lines ${shared.join(', ')}.`);
 	for (const path of failed) lines.push(`Could not update the citations in ${path}.`);
+	if (missing.length === 1) lines.push(`A citation on line ${missing[0]} names a number that no equation has.`);
+	if (missing.length > 1) lines.push(`Citations on lines ${missing.join(', ')} name numbers that no equation has.`);
 	return lines.join('\n');
 }
 

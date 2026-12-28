@@ -29,6 +29,10 @@ export interface Settings {
 	customOff: string[];
 	/** Whether the number of an equation starts with those of the headings above it, as in `1.2.3`. */
 	numberByHeadings: boolean;
+	/** The colour of a citation such as `Eq. 1.1`: a name of the palette or a CSS colour. Empty for Obsidian's accent colour. */
+	citationColor: string;
+	/** The colour of the `???` of a citation without a formula. Empty for Obsidian's colour of errors. */
+	missingColor: string;
 	/** Whether a quote shows the drawn formula below its source. */
 	quoteResult: boolean;
 	statusBar: boolean;
@@ -53,6 +57,8 @@ export const DEFAULT_SETTINGS: Settings = {
 	custom: true,
 	customOff: [],
 	numberByHeadings: true,
+	citationColor: '',
+	missingColor: '',
 	quoteResult: true,
 	statusBar: false,
 };
@@ -64,7 +70,7 @@ export function readSettings(data: unknown): Settings {
 		const value = saved[key];
 		return typeof value === 'boolean' ? value : fallback;
 	};
-	const { rowGapSize, rowGapEnvironments, labelSizes, palette, noteWords, customOff } = saved;
+	const { rowGapSize, rowGapEnvironments, labelSizes, palette, noteWords, customOff, citationColor, missingColor } = saved;
 	return {
 		rowGap: flag('rowGap', DEFAULT_SETTINGS.rowGap),
 		rowGapSize: checkRowGapSize(rowGapSize) === null ? String(rowGapSize) : DEFAULT_SETTINGS.rowGapSize,
@@ -81,6 +87,8 @@ export function readSettings(data: unknown): Settings {
 		custom: flag('custom', DEFAULT_SETTINGS.custom),
 		customOff: Array.isArray(customOff) ? customOff.filter((name) => typeof name === 'string') : [],
 		numberByHeadings: flag('numberByHeadings', DEFAULT_SETTINGS.numberByHeadings),
+		citationColor: typeof citationColor === 'string' ? citationColor.trim() : '',
+		missingColor: typeof missingColor === 'string' ? missingColor.trim() : '',
 		quoteResult: flag('quoteResult', DEFAULT_SETTINGS.quoteResult),
 		statusBar: flag('statusBar', DEFAULT_SETTINGS.statusBar),
 	};

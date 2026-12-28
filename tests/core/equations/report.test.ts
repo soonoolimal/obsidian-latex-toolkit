@@ -10,6 +10,7 @@ const NOTHING: NumberingReport = {
 	shared: [],
 	repeated: [],
 	failed: [],
+	missing: [],
 };
 
 describe('numberingNotice', () => {
@@ -25,6 +26,12 @@ describe('numberingNotice', () => {
 			'Numbered 3 equations.\nUpdated 2 citations in this note and 5 in 2 other notes.',
 		],
 		[{ count: 3, changed: true, citationsElsewhere: 1, notes: 1 }, 'Numbered 3 equations.\nUpdated 1 citation in 1 other note.'],
+		[{ count: 3, missing: [12] }, 'All 3 equations have their numbers already.\nA citation on line 12 names a number that no equation has.'],
+		[
+			{ count: 3, changed: true, missing: [4, 12] },
+			'Numbered 3 equations.\nCitations on lines 4, 12 name numbers that no equation has.',
+		],
+		[{ missing: [2] }, 'This note has no equations to number.\nA citation on line 2 names a number that no equation has.'],
 		[
 			{ count: 3, changed: true, repeated: ['1.2'] },
 			'Numbered 3 equations.\nMore than one equation had the number 1.2. Its citations now point to the first one.',

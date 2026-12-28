@@ -8,6 +8,7 @@ import {
 	checkNoteWords,
 	checkPaletteColor,
 	checkRowGapSize,
+	colorsOf,
 	type LabelSize,
 	readSettings,
 	type Settings,
@@ -164,6 +165,22 @@ export class SettingsTab extends PluginSettingTab {
 			},
 			{
 				type: 'group',
+				heading: 'Equation Citations',
+				items: [
+					{
+						name: 'Color',
+						desc: 'For a citation such as Eq. 1.1. Write a name from the Color Palette or a CSS color such as #1e90ff. Empty, it is the accent color of Obsidian.',
+						render: (setting: Setting) => this.renderOwnColor(setting, 'citationColor', '--color-accent'),
+					},
+					{
+						name: 'Color of Missing Numbers',
+						desc: 'A citation shows ??? for a number that no equation has. Empty, it is the error color of Obsidian.',
+						render: (setting: Setting) => this.renderOwnColor(setting, 'missingColor', '--text-error'),
+					},
+				],
+			},
+			{
+				type: 'group',
 				heading: 'Editor',
 				items: [
 					{
@@ -290,6 +307,46 @@ export class SettingsTab extends PluginSettingTab {
 				.setTooltip('Delete')
 				.onClick(() => this.setList('palette', without(this.owner.settings.palette, index))),
 		);
+	}
+
+	/**
+	 * One row: a colour that may be left to Obsidian.
+	 *
+	 * @param fallback The variable of Obsidian that holds the colour then.
+	 */
+	private renderOwnColor(setting: Setting, key: 'citationColor' | 'missingColor', fallback: string): void {
+		const colors = colorsOf(this.owner.settings.palette);
+		/** What the colour picker shows for it. */
+		const hexOf = (color: string): string =>
+			toHex(color === '' ? getComputedStyle(document.body).getPropertyValue(fallback).trim() : (colors.get(color) ?? color));
+		const check = (color: string): void => {
+			setting.setErrorMessage(colors.has(color) ? null : checkCssColor(color));
+		};
+		const change = (color: string): void => {
+			check(color);
+			void this.owner.changeSettings({ [key]: color });
+		};
+		const color = this.owner.settings[key];
+		check(color);
+		setting.addText((text) => {
+			let isTyping = false;
+			setting.addColorPicker((picker) => {
+				picker.setValue(hexOf(color)).onChange((value) => {
+					if (isTyping) return;
+					text.setValue(value);
+					change(value);
+				});
+				text
+					.setPlaceholder('Default')
+					.setValue(color)
+					.onChange((value) => {
+						change(value.trim());
+						isTyping = true;
+						picker.setValue(hexOf(value.trim()));
+						isTyping = false;
+					});
+			});
+		});
 	}
 
 	/** Asks first, because the lists that were typed in are lost. */
