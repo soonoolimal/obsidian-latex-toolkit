@@ -628,7 +628,7 @@ Column for Notes를 끄면 앞부분 없이 단어만 넣습니다.
 | `color-greenx` Tab | `<span style="color: green;">x</span>‸` |  |
 | `css-color` | `<span style="color: «orange»;"></span>` | 색을 직접 고릅니다. |
 | `css-colorgreen` Tab `x` Tab | `<span style="color: green;">x</span>‸` |  |
-| `cbr` | `<br>‸` |  |
+| `cbr` | `<br>‸` | 줄바꿈 |
 
 `custom`의 이름은 모양을 정하는 CSS가 함께 있어야 합니다. 그 CSS는 `snippets.css`에 있습니다(10.5).
 
@@ -842,10 +842,10 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 | Label Size of Braces and Arrows | 명령어와 크기의 목록 | 8.2의 표 | 설명의 크기입니다. 제목 옆의 `+`로 줄을 더하고, 줄 끝의 단추로 지웁니다. |
 | Color Palette | 이름과 색의 목록 | 8.3의 표 | 색 팔레트입니다. 줄을 더하고 지우는 방법은 위와 같습니다. |
 | Custom Names and Styles | Use Custom Names and Styles | 켜짐 | `snippets.js`의 `custom`에 있는 이름과 `snippets.css`를 씁니다(10.5). |
-| | `custom`에 있는 이름마다 하나씩 | 켜짐 | 그 이름만 끕니다. 위 설정을 끄면 숨습니다. |
+| | `custom`에 있는 이름마다 하나씩 | 켜짐 | 그 이름만 끕니다. `####`와 `h4`처럼 결과가 같은 이름은 함께 끕니다. 위 설정을 끄면 숨습니다. |
 | Editor | Show the Result in Quotes While Editing | 켜짐 | 인용문에서 편집 중인 수식의 결과를 보여 줍니다(8.4). |
 | | Show the Place of the Cursor in the Status Bar | 꺼짐 | 커서가 있는 곳을 플러그인이 어떻게 읽는지 보여 줍니다(11장). |
-| (맨 아래) | Reset to Defaults | | `Reset`을 누르면 확인 창을 띄운 뒤, 위의 모든 설정을 기본값으로 되돌립니다. 직접 적은 색, 명령어, 환경, 단어도 사라지고 되살릴 수 없습니다. `snippets.js`는 바꾸지 않습니다. |
+| Reset | Reset to Defaults | | `Reset`을 누르면 확인 창을 띄운 뒤, 위의 모든 설정을 기본값으로 되돌립니다. 직접 적은 색, 명령어, 환경, 단어도 사라지고 되살릴 수 없습니다. `snippets.js`는 바꾸지 않습니다. |
 
 노트에 들어가는 글자를 바꾸는 LaTeX Conventions가 맨 위에 있고, 수식의 모양만 바꾸는 묶음과 편집 화면에 관한 묶음이 차례로 이어집니다.
 
