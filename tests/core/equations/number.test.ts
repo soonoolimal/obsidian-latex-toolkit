@@ -47,6 +47,30 @@ describe('numberNote: numbers', () => {
 	});
 });
 
+describe('numberNote: without headings', () => {
+	const count = (text: string): string[] => {
+		const result = numberNote(text, false);
+		const changes = 'unclosed' in result ? [] : result.changes;
+		return [...applyChanges(text, changes).matchAll(/\\tag\{([^}]*)\}/g)].map((match) => match[1] ?? '');
+	};
+
+	it.each([
+		['$$x$$\n# A\n$$x$$\n## B\n$$x$$\n# C\n$$x$$', ['1', '2', '3', '4']],
+		['# A\n$$\n\\begin{align*}\na \\tag{2.1} \\\\\nb\n\\end{align*}\n$$\n$$x$$', ['1', '2', '3']],
+		['# A\n$$\nx\n\\notag\n$$\n## B\n$$x \\tag{1.1.1}$$', ['1']],
+	])('counts through the note in %j', (text, expected) => {
+		expect(count(text)).toEqual(expected);
+	});
+
+	it('tells the numbers that the headings gave before', () => {
+		const result = numberNote('# A\n$$x \\tag{1.1}$$\n$$y \\tag{1.2}$$', false);
+		expect('renamed' in result && [...result.renamed]).toEqual([
+			['1.1', '1'],
+			['1.2', '2'],
+		]);
+	});
+});
+
 describe('numberNote: layout', () => {
 	it.each([
 		['$$x$$', note('$$', 'x', '\\tag{1}', '$$')],

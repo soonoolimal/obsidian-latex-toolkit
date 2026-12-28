@@ -11,7 +11,7 @@ import { snippetInput } from './editor/input';
 import { measureBrackets } from './obsidian/bracket-size';
 import { describeFormulas } from './obsidian/diagnostics';
 import { MathJaxHook, redrawNotes } from './obsidian/mathjax';
-import { numberEquations } from './obsidian/numbering';
+import { numberEquations } from './obsidian/equations/numbering';
 import { type SettingsOwner, SettingsTab } from './obsidian/settings';
 import { SnippetsCss } from './obsidian/snippets-css';
 import { SnippetsFile } from './obsidian/snippets-file';
@@ -129,7 +129,7 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 		this.addCommand({
 			id: 'number-equations',
 			name: 'Number equations',
-			editorCallback: (editor, { file }) => void numberEquations(this.app, editor, file),
+			editorCallback: (editor, { file }) => void numberEquations(this.app, editor, file, this.settings.numberByHeadings),
 		});
 	}
 

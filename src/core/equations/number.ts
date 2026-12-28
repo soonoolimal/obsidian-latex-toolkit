@@ -2,7 +2,7 @@
 // src/utils/parsers/heading_parser.tsx), Apache-2.0, Copyright 2025 FriedParrot.
 // Modified for LaTeX Toolkit.
 
-/** Numbers the block formulas of a note by its headings. */
+/** Numbers the block formulas of a note, by its headings or from its start to its end. */
 import { quoteDepth, quotePrefixLength } from '../tex/lines';
 import { type BlockFormula, readNote } from './note';
 import { numberTags } from './tags';
@@ -35,8 +35,13 @@ export interface Unclosed {
 /** A number has four parts at most: three headings and the count below them, as in `1.2.3.4`. */
 const DEPTH = 4;
 
-/** Nothing is numbered in a note with a `$$` that nothing closes. */
-export function numberNote(text: string): Numbering | Unclosed {
+/**
+ * Nothing is numbered in a note with a `$$` that nothing closes.
+ *
+ * @param byHeadings Whether a number starts with those of the headings above, as in `1.2.3`.
+ *   Without them the formulas count through the note: 1, 2, 3.
+ */
+export function numberNote(text: string, byHeadings = true): Numbering | Unclosed {
 	const { lines, parts, unclosed } = readNote(text);
 	if (unclosed !== null) return { unclosed: unclosed + 1 };
 
@@ -51,7 +56,8 @@ export function numberNote(text: string): Numbering | Unclosed {
 	const numbering: Numbering = { changes: [], renamed: new Map(), repeated: [], count: 0, shared: [] };
 	for (const part of parts) {
 		if (part.kind === 'heading') {
-			sections.enter(part.level);
+			// Without headings, all formulas stand above the first one.
+			if (byHeadings) sections.enter(part.level);
 		} else if (!part.isAlone) {
 			numbering.shared.push(part.firstLine + 1);
 		} else {

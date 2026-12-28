@@ -27,6 +27,8 @@ export interface Settings {
 	custom: boolean;
 	/** The names of that group that are turned off one by one. New names are on. */
 	customOff: string[];
+	/** Whether the number of an equation starts with those of the headings above it, as in `1.2.3`. */
+	numberByHeadings: boolean;
 	/** Whether a quote shows the drawn formula below its source. */
 	quoteResult: boolean;
 	statusBar: boolean;
@@ -50,6 +52,7 @@ export const DEFAULT_SETTINGS: Settings = {
 	noteWords: 'where if s.t. i.e.,',
 	custom: true,
 	customOff: [],
+	numberByHeadings: true,
 	quoteResult: true,
 	statusBar: false,
 };
@@ -77,6 +80,7 @@ export function readSettings(data: unknown): Settings {
 		noteWords: typeof noteWords === 'string' ? noteWords : DEFAULT_SETTINGS.noteWords,
 		custom: flag('custom', DEFAULT_SETTINGS.custom),
 		customOff: Array.isArray(customOff) ? customOff.filter((name) => typeof name === 'string') : [],
+		numberByHeadings: flag('numberByHeadings', DEFAULT_SETTINGS.numberByHeadings),
 		quoteResult: flag('quoteResult', DEFAULT_SETTINGS.quoteResult),
 		statusBar: flag('statusBar', DEFAULT_SETTINGS.statusBar),
 	};

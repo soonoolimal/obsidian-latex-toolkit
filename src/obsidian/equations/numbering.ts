@@ -1,9 +1,9 @@
 /** The command that numbers the formulas of a note and keeps their citations in step. */
 import type { EditorView } from '@codemirror/view';
 import { type App, type Editor, getLinkpath, Notice, TFile } from 'obsidian';
-import { noteFootnotes, renameCitations } from '../core/equations/citations';
-import { applyChanges, numberNote } from '../core/equations/number';
-import { numberingNotice, unclosedNotice } from '../core/equations/report';
+import { noteFootnotes, renameCitations } from '../../core/equations/citations';
+import { applyChanges, numberNote } from '../../core/equations/number';
+import { numberingNotice, unclosedNotice } from '../../core/equations/report';
 
 /** How long the notice stays, in ms. It may have several lines. */
 const NOTICE_TIME = 8000;
@@ -11,12 +11,14 @@ const NOTICE_TIME = 8000;
 /**
  * The note in the editor changes in one step, so one undo takes it back. Citations in other notes
  * are written to their files, and undo does not reach them.
+ *
+ * @param byHeadings Whether the numbers follow the headings, as in `1.2.3`, or count through the note.
  */
-export async function numberEquations(app: App, editor: Editor, file: TFile | null): Promise<void> {
+export async function numberEquations(app: App, editor: Editor, file: TFile | null, byHeadings: boolean): Promise<void> {
 	const view = (editor as { cm?: EditorView }).cm;
 	if (!view) return;
 	const text = view.state.doc.toString();
-	const numbering = numberNote(text);
+	const numbering = numberNote(text, byHeadings);
 	if ('unclosed' in numbering) {
 		new Notice(unclosedNotice(numbering.unclosed));
 		return;
