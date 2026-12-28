@@ -53,9 +53,16 @@ export function renameCitations(
 	return { changes, cited };
 }
 
-/** The classes of what a citation is drawn as, and of the `???` in it. */
+/** The classes of what a citation is drawn as, of the numbers of another note and of the `???` in it. */
 export const CITATION_CLASS = 'latex-toolkit-citation';
+export const OTHER_CLASS = 'latex-toolkit-other';
 export const MISSING_CLASS = 'latex-toolkit-missing';
+
+/** The colour of the numbers of another note when the settings name none. */
+export const OTHER_DEFAULT = 'green';
+
+/** Stands between the footnote that names another note and a number of that note: `bc^2.3`. */
+export const NOTE_MARK = '^';
 
 /** What a citation shows in front of its numbers. */
 export const CITATION_WORD = 'Eq. ';
@@ -67,50 +74,75 @@ export const MISSING_NUMBER = '???';
 export interface CitationPiece {
 	text: string;
 	isMissing: boolean;
+	/** Whether it names formulas of another note. */
+	isOther: boolean;
+}
+
+/** Tells which numbers there are. A number of another note is asked for as `bc^2.3`. */
+export interface KnownNumbers {
+	has(number: string): boolean;
 }
 
 /**
  * The numbers that an inline formula cites, if it is a citation and nothing else. A range such
- * as `1.1~3` stands for each of its numbers.
+ * as `1.1~3` stands for each of its numbers. A number of another note, written `bc^{2.3}` or
+ * `bc^2.3`, is given as `bc^2.3`.
  *
  * @param tex What stands between the dollar signs.
- * @returns `null` for anything else, and for a citation of another note's formulas.
+ * @returns `null` for anything else.
  */
 export function readCitation(tex: string): string[] | null {
 	const label = labelOf(tex);
 	const prefix = label ? PREFIX.exec(label.text)?.[0] : undefined;
 	if (!label || prefix === undefined || tex.trim() !== `\\ref{${label.text}}`) return null;
 	const items = splitList(label.text.slice(prefix.length)).map((item) => item.trim());
-	if (items.some((item) => item.includes('^'))) return null;
-	return items.filter((item) => item !== '').flatMap((item) => rangeOf(item) ?? [item]);
+	return items.filter((item) => item !== '').flatMap(numbersOfItem);
+}
+
+/** The numbers that one item of a citation stands for. */
+function numbersOfItem(item: string): string[] {
+	const mark = item.indexOf(NOTE_MARK);
+	if (mark < 0) return rangeOf(item) ?? [item];
+	const footnote = item.slice(0, mark).trim();
+	const rest = item.slice(mark + 1).trim();
+	const local = /^\{[^]*\}$/.test(rest) ? rest.slice(1, -1).trim() : rest;
+	return (rangeOf(local) ?? [local]).map((number) => footnote + NOTE_MARK + number);
+}
+
+/** The footnote and the number of `bc^2.3`. A number of the note itself has no footnote. */
+export function splitNumber(number: string): { footnote: string | null; local: string } {
+	const mark = number.indexOf(NOTE_MARK);
+	return mark < 0 ? { footnote: null, local: number } : { footnote: number.slice(0, mark), local: number.slice(mark + 1) };
 }
 
 /**
- * What a citation shows behind `Eq. `, to be joined with `, `. Three numbers or more that follow
- * one another become a range, as in `1.1-1.3`.
+ * What a citation shows behind `Eq. `, to be joined with `, `. Three numbers or more of one note
+ * that follow one another become a range, as in `1.1-1.3`. The footnote of another note is not shown.
  *
- * @param known The numbers of the note's formulas. Without them every number counts as there.
+ * @param known The numbers that there are. Without them every number counts as there.
  */
-export function citationPieces(numbers: readonly string[], known: ReadonlySet<string> | null): CitationPiece[] {
+export function citationPieces(numbers: readonly string[], known: KnownNumbers | null): CitationPiece[] {
 	const pieces: CitationPiece[] = [];
 	let run: string[] = [];
 	const close = (): void => {
-		const [first, last] = [run[0] ?? '', run[run.length - 1] ?? ''];
-		const texts = run.length >= 3 ? [`${first}-${last}`] : run;
-		pieces.push(...texts.map((text) => ({ text, isMissing: false })));
+		const locals = run.map((number) => splitNumber(number).local);
+		const texts = locals.length >= 3 ? [`${locals[0] ?? ''}-${locals[locals.length - 1] ?? ''}`] : locals;
+		const isOther = splitNumber(run[0] ?? '').footnote !== null;
+		pieces.push(...texts.map((text) => ({ text, isMissing: false, isOther })));
 		run = [];
 	};
 	for (const number of numbers) {
 		if (known && !known.has(number)) {
 			close();
-			pieces.push({ text: MISSING_NUMBER, isMissing: true });
+			pieces.push({ text: MISSING_NUMBER, isMissing: true, isOther: splitNumber(number).footnote !== null });
 			continue;
 		}
+		// The footnote is part of the number here, so a run never goes from one note into another.
 		if (run.length > 0 && !follows(run[run.length - 1] ?? '', number)) close();
 		run.push(number);
 	}
 	close();
-	return pieces.length > 0 ? pieces : [{ text: MISSING_NUMBER, isMissing: true }];
+	return pieces.length > 0 ? pieces : [{ text: MISSING_NUMBER, isMissing: true, isOther: false }];
 }
 
 /** The numbers that the formulas of a note have. */
@@ -127,14 +159,19 @@ export function noteLabels(text: string): Set<string> {
 	return labels;
 }
 
-/** The lines, from 1, of the citations that name a number that no formula of the note has. */
+/**
+ * The lines, from 1, of the citations that name a number that no formula of the note has. The
+ * numbers of other notes are not looked at.
+ */
 export function missingCitations(text: string): number[] {
 	const known = noteLabels(text);
 	const missing: number[] = [];
 	for (const { text: line, index } of proseLines(text)) {
 		const isMissing = [...hideCode(line).matchAll(INLINE_FORMULA)].some((formula) => {
 			const numbers = readCitation(formula[1] ?? '');
-			return numbers !== null && citationPieces(numbers, known).some((piece) => piece.isMissing);
+			const own = numbers?.filter((number) => splitNumber(number).footnote === null) ?? [];
+			if (numbers === null || (numbers.length > 0 && own.length === 0)) return false;
+			return citationPieces(own, known).some((piece) => piece.isMissing);
 		});
 		if (isMissing) missing.push(index + 1);
 	}
@@ -200,16 +237,23 @@ export function mayCite(text: string): boolean {
 }
 
 /**
- * The rules for the colours that the settings name. Without one, styles.css gives Obsidian's colour.
+ * The rules for the colours that the settings name. Without one, styles.css gives Obsidian's
+ * colour to a citation and to `???`, and the numbers of another note get a colour of their own.
  *
  * @param palette The colours that have a name in the settings.
  */
-export function citationCss(citation: string, missing: string, palette: ReadonlyMap<string, string>): string {
+export function citationCss(
+	citation: string,
+	other: string,
+	missing: string,
+	palette: ReadonlyMap<string, string>,
+): string {
 	const rule = (name: string, color: string): string => {
 		const value = palette.get(color) ?? color;
 		return /^[^;{}]+$/.test(value) ? `span.${name} { color: ${value}; }` : '';
 	};
-	return [rule(CITATION_CLASS, citation), rule(MISSING_CLASS, missing)].filter(Boolean).join('\n');
+	const rules = [rule(CITATION_CLASS, citation), rule(OTHER_CLASS, other || OTHER_DEFAULT), rule(MISSING_CLASS, missing)];
+	return rules.filter(Boolean).join('\n');
 }
 
 /** The class of a formula that lights up after a jump to it, and the variable that holds its colour. */

@@ -73,6 +73,8 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 		this.registerEditorSuggest(this.suggest);
 		this.registerMarkdownPostProcessor(this.citations.postProcess);
 		this.registerEvent(this.app.metadataCache.on('changed', (file, text) => this.citations.refresh(file, text)));
+		// A note that a footnote names was made, renamed or deleted.
+		this.registerEvent(this.app.metadataCache.on('resolved', () => this.citations.refresh()));
 		this.preview.register(this);
 		this.register(() => {
 			this.mathJax.remove();
@@ -117,12 +119,12 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 		this.snippets.rebuild();
 		this.mathJax.transform = makeTransform(this.settings);
 		this.suggest.forget();
-		const { palette, quoteResult, citationColor, missingColor, flashColor, listWidth, listHeight, blockSize, blockScroll } = this.settings;
+		const { palette, quoteResult, citationColor, otherColor, missingColor, flashColor, listWidth, listHeight, blockSize, blockScroll } = this.settings;
 		const colors = colorsOf(palette);
 		this.style.textContent = [
 			paletteCss(colors),
 			blockCss(blockSize, blockScroll),
-			citationCss(citationColor, missingColor, colors),
+			citationCss(citationColor, otherColor, missingColor, colors),
 			flashCss(flashColor, colors),
 			listCss(listWidth, listHeight),
 			quoteResult ? '' : HIDE_RESULT_CSS,
