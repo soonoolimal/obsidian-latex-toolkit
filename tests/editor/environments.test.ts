@@ -44,8 +44,8 @@ describe('environments', () => {
 		['alix teq -y', 'x &= -y‸'],
 		['alixtaby', 'x &y‸'],
 		['alixteqcase', 'x &= \\begin{cases}\n‸\n\\end{cases}'],
-		['alixnotag', 'x \\notag‸'],
-		['alixtag1', 'x \\tag{1‸}'],
+		['alixnotag', 'x\n\\notag‸'],
+		['alixtag1', 'x\n\\tag{1‸}'],
 	])('knows the environment that was opened by the same letters: %s', (keys, expected) => {
 		expect(type(keys)).toBe(`\\begin{align*}\n${expected}\n\\end{align*}`);
 	});
@@ -59,6 +59,37 @@ describe('environments', () => {
 		);
 		expect(new Typist('- $$‸$$').type('case').text).toBe('- $$\\begin{cases}\n  ‸\n  \\end{cases}$$');
 		expect(new Typist('$$\n- x + ‸\n$$').type('case').text).toBe('$$\n- x +\\begin{cases}\n‸\n\\end{cases}\n$$');
+	});
+});
+
+describe('tags', () => {
+	it.each([
+		['xtag', 'x\n\\tag{‸}'],
+		['x tag', 'x\n\\tag{‸}'],
+		['tag', '\\tag{‸}'],
+		['xnotag', 'x\n\\notag‸'],
+		['notag', '\\notag‸'],
+		['xtag1.1⇥', 'x\n\\tag{1.1}‸'],
+		['xtag⌫', 'xta‸'],
+		['xtag↶', 'xtag‸'],
+	])('%s stands on a line of its own: %s', (keys, expected) => {
+		expect(type(keys)).toBe(expected);
+	});
+
+	it.each([
+		['a &= b‸', 'tag', 'a &= b\n\\tag{‸}'],
+		['a &= b\n‸', 'tag', 'a &= b\n\\tag{‸}'],
+		['a &= b‸ \\\\\nc &= d', 'tag', 'a &= b\n\\tag{‸} \\\\\nc &= d'],
+		['a &= b‸', 'tag1.1⇥⏎c', 'a &= b\n\\tag{1.1} \\\\\nc‸'],
+		['a &= b‸', ' notag⏎c', 'a &= b\n\\notag \\\\\nc‸'],
+	])('in a row, %s and %s give %s', (rows, keys, expected) => {
+		expect(typeIn('align*', rows, keys)).toBe(expected);
+	});
+
+	it('stays in the callout or the list item', () => {
+		expect(new Typist('> $$\n> x‸\n> $$').type('tag').text).toBe('> $$\n> x\n> \\tag{‸}\n> $$');
+		expect(new Typist('- $$\n  x‸\n  $$').type(' tag').text).toBe('- $$\n  x\n  \\tag{‸}\n  $$');
+		expect(new Typist('> $$\n> x\n> ‸\n> $$').type('tag').text).toBe('> $$\n> x\n> \\tag{‸}\n> $$');
 	});
 });
 

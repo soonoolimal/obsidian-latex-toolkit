@@ -13,8 +13,9 @@ smaller codebase.
 ## Status
 
 The part taken from Latex Suite is finished: names, templates and holes, brackets, environments and
-their keys, LaTeX conventions, display features and settings. The part taken from Equation Citator
-has not been started.
+their keys, LaTeX conventions, display features and settings. Of the part taken from Equation
+Citator, the command that numbers the equations of a note is in place. Showing citations, previews
+and completion are still to come.
 
 ## Documentation
 

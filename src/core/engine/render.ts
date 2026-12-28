@@ -81,13 +81,16 @@ export function render(pieces: Piece[], table: NameTable, around: Surroundings):
 		const spot = spotAt(around, text);
 		const added = add(pieces, index, table, left, around.before.length + floor, isNew, spot);
 		const { length, isConverted, replaces } = added;
-		const parts = indentLines(added.parts, around.lineStart);
+		const parts = onOwnLine(indentLines(added.parts, around.lineStart), currentLine(around, text), around.lineStart);
 		const letters = pieces.slice(index, index + length).map((piece) => piece.typed);
 		const first = typeof parts[0] === 'string' ? parts[0] : '';
 		let rest = '';
 		if (replaces) {
 			rest = left.slice(replaces.to).replace(/ $/, '');
 			text = left.slice(around.before.length, replaces.from);
+		} else if (first.startsWith('\n')) {
+			// Nothing stands between the formula and the end of its line.
+			text = text.replace(/ +$/, '');
 		} else if (isNew && needsSpace(currentLine(around, text), first, cellsAt(spot))) {
 			text = `${index === 0 ? text.replace(/ $/, '') : text} `;
 		} else if (index === 0 && !first.startsWith(letters.join(''))) {
@@ -121,6 +124,17 @@ export function render(pieces: Piece[], table: NameTable, around: Surroundings):
 	}
 	if (/\\[A-Za-z]+$/.test(text) && /^[A-Za-z]/.test(around.after)) text += ' ';
 	return { text, cursor, anchor, stops, conversion };
+}
+
+/**
+ * A name such as `tag` starts with a line break, so that it stands on a line of its own.
+ * Where the line is empty, it is on its own line already.
+ */
+function onOwnLine(parts: TemplatePart[], line: string, lineStart: string): TemplatePart[] {
+	const [first, ...rest] = parts;
+	const lineBreak = `\n${lineStart}`;
+	const isAlone = typeof first === 'string' && first.startsWith(lineBreak) && line.trim() === '';
+	return isAlone ? [first.slice(lineBreak.length), ...rest] : parts;
 }
 
 /** Where the end of the text stands. The text may have opened an environment. */

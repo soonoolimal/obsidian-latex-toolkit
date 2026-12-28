@@ -31,8 +31,12 @@ export function isCalloutTitle(line: string): boolean {
 	return /^\s*(?:>\s*)+\[!/.test(line);
 }
 
+/** The marks of callouts, quotes and list items that a line starts with, and the spaces around them. */
+export function lineMarks(line: string): string {
+	return /^(?:\s*(?:>|(?:[-*+]|\d+[.)])(?=\s)))*\s*/.exec(line)?.[0] ?? '';
+}
+
 /** What the next line starts with, to stay in the callout and the list item of this one. */
 export function nextLineStart(line: string): string {
-	const marks = /^(?:\s*(?:>|(?:[-*+]|\d+[.)])(?=\s)))*\s*/.exec(line)?.[0] ?? '';
-	return marks.replace(/[^\s>]/g, ' ');
+	return lineMarks(line).replace(/[^\s>]/g, ' ');
 }

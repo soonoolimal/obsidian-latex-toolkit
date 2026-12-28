@@ -1,0 +1,110 @@
+import { describe, expect, it } from 'vitest';
+import { readNote } from '../../../src/core/equations/note';
+
+/** The formulas of a note as `first line-last line`, with `!` for those that share a line with text. */
+function formulas(text: string): string[] {
+	return readNote(text).parts.flatMap((part) =>
+		part.kind === 'formula' ? [`${part.firstLine}-${part.lastLine}${part.isAlone ? '' : '!'}`] : [],
+	);
+}
+
+function headings(text: string): number[] {
+	return readNote(text).parts.flatMap((part) => (part.kind === 'heading' ? [part.level] : []));
+}
+
+describe('readNote', () => {
+	it.each([
+		['$$\nx\n$$', ['0-2']],
+		['$$x$$', ['0-0']],
+		['a\n\n$$x$$\n\n$$\ny\n$$', ['2-2', '4-6']],
+		['$$a\n+ b$$', ['0-1']],
+		['> $$\n> x\n> $$', ['0-2']],
+		['> > $$x$$', ['0-0']],
+		['- $$x$$', ['0-0']],
+		['1. $$\n   x\n   $$', ['0-2']],
+		['- a\n\t- $$\n\t  x\n\t  $$', ['1-3']],
+		['[^1]:$$\n    x\n    $$', ['0-2']],
+		['$$\na \\\\$$', ['0-1']],
+	])('finds the formulas of %j', (text, expected) => {
+		expect(formulas(text)).toEqual(expected);
+	});
+
+	it.each([
+		['text $$x$$ more', ['0-0!']],
+		['where $$\nx\n$$', ['0-2!']],
+		['$$\nx\n$$ and more', ['0-2!']],
+		['$$x$$ $$y$$', ['0-0!', '0-0!']],
+		['| a | $$x$$ |', ['0-0!']],
+		['[^1]: $$\n    x\n    $$', ['0-2!']],
+		['- [ ] $$x$$', ['0-0!']],
+	])('marks the formulas of %j that share a line with text', (text, expected) => {
+		expect(formulas(text)).toEqual(expected);
+	});
+
+	it.each([
+		['```\n$$x$$\n```\n$$y$$', ['3-3']],
+		['~~~\n$$x$$\n~~~\n$$y$$', ['3-3']],
+		['````\n```\n$$x$$\n```\n````\n$$y$$', ['5-5']],
+		['> ```\n> $$x$$\n> ```\n> $$y$$', ['3-3']],
+		['```js\n$$x$$\n``` not the end\n$$y$$\n```\n$$z$$', ['5-5']],
+		['a `$$` b\n$$y$$', ['1-1']],
+		['a ``$$ ` $$`` b\n$$y$$', ['1-1']],
+		['\\$\\$ not a formula\n$$y$$', ['1-1']],
+		['%%\n$$x$$\n%%\n$$y$$', ['3-3']],
+		['%% $$x$$ %%\n$$y$$', ['1-1']],
+		['a %% b %% c\n$$y$$', ['1-1']],
+		['$$y$$\n%% open\n$$x$$', ['0-0']],
+		['<!--\n$$x$$\n-->\n$$y$$', ['3-3']],
+		['---\na: $$x$$\n---\n$$y$$', ['3-3']],
+		['$a$$b$\n$$y$$', ['1-1']],
+		['costs $5 and\n$$y$$', ['1-1']],
+		['$x$ and $y$\n$$y$$', ['1-1']],
+	])('skips what is not a formula in %j', (text, expected) => {
+		expect(formulas(text)).toEqual(expected);
+	});
+
+	it('takes `%%` and backticks inside a formula as its text', () => {
+		expect(formulas('$$\na %% b\n```\n$$\n$$y$$')).toEqual(['0-3', '4-4']);
+	});
+
+	it.each([
+		['$$\nx\n\ntext', 0],
+		['$$x$$\n\n$$\ny', 2],
+		['$$x$$', null],
+	])('reports a formula that is never closed in %j', (text, expected) => {
+		expect(readNote(text).unclosed).toBe(expected);
+	});
+
+	it.each([
+		['# A\n## B\n###### C', [1, 2, 6]],
+		['  # A', [1]],
+		['#', [1]],
+		['#tag\n####### seven', []],
+		['    # code', []],
+		['> # in a callout\n- # in a list', []],
+		['```\n# code\n```\n# A', [1]],
+		['%%\n# hidden\n%%\n# A', [1]],
+		['<!--\n# hidden\n-->\n## A', [2]],
+		['$$\n# x\n$$\n# A', [1]],
+		['---\n# no: heading\n---\n# A', [1]],
+		['---\nnot properties\n# A', [1]],
+		['Title\n===\nSub\n---', []],
+	])('finds the headings of %j', (text, expected) => {
+		expect(headings(text)).toEqual(expected);
+	});
+
+	it('gives each formula the start of its lines', () => {
+		const starts = (text: string): string[] =>
+			readNote(text).parts.flatMap((part) => (part.kind === 'formula' ? [part.lineStart] : []));
+		expect(starts('$$x$$\n> $$x$$\n> > $$x$$\n- $$x$$\n10. $$x$$\n\t- $$x$$\n> - $$x$$\n[^a]:$$x$$')).toEqual([
+			'',
+			'> ',
+			'> > ',
+			'  ',
+			'    ',
+			'\t  ',
+			'>   ',
+			'    ',
+		]);
+	});
+});

@@ -28,6 +28,7 @@ describe('readSettings', () => {
 			noteWords: 'where since',
 			custom: false,
 			customOff: ['h4'],
+			numberByHeadings: false,
 			quoteResult: false,
 			statusBar: true,
 		};
