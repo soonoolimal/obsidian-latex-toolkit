@@ -157,7 +157,7 @@ export class SettingsTab extends PluginSettingTab {
 				items: [
 					{
 						name: 'Number by Headings',
-						desc: 'The command Number equations starts each number with those of the headings above, as in 1.2.3. Turned off, it counts through the note: 1, 2, 3.',
+						desc: 'The command Autonumber equations starts each number with those of the headings above, as in 1.2.3. Turned off, it counts through the note: 1, 2, 3.',
 						control: { type: 'toggle', key: 'numberByHeadings' },
 					},
 				],
