@@ -405,7 +405,7 @@ function withDefault(
 	desc: string,
 	key: 'noteWords' | 'rowGapSize' | 'rowGapEnvironments' | 'blockSize' | 'listHeight',
 ): string {
-	return `${desc}\nDefault: ${DEFAULT_SETTINGS[key]}`;
+	return `${desc}\nDefault: ${DEFAULT_SETTINGS[key]}.`;
 }
 
 function without<T>(list: T[], index: number): T[] {
