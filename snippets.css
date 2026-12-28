@@ -15,7 +15,7 @@
 
 .callout[data-callout="callout"] {
 	padding-inline: 1.5em !important;
-	background-color: transparent;
+	background: none;
 	border: 1.5px solid;
 	border-radius: 0;
 
