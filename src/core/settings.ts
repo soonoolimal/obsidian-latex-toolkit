@@ -13,7 +13,7 @@ export interface Settings {
 	rowGap: boolean;
 	/** A length such as `0.5em`. */
 	rowGapSize: string;
-	/** Names with commas between them. */
+	/** Names with spaces between them. Commas were the rule before and still work. */
 	rowGapEnvironments: string;
 	labelSizes: LabelSize[];
 	palette: PaletteColor[];
@@ -31,7 +31,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
 	rowGap: true,
 	rowGapSize: '0.5em',
-	rowGapEnvironments: 'align, gather, cases',
+	rowGapEnvironments: 'align gather cases',
 	labelSizes: ['underbrace', 'overbrace', 'xrightarrow', 'xleftarrow'].map((command) => ({ command, size: 'large' })),
 	palette: [
 		{ name: 'red', color: 'crimson' },
@@ -82,7 +82,7 @@ export function checkRowGapSize(size: unknown): string | null {
 /** What is wrong with a list of environments, or `null`. */
 export function checkEnvironments(list: string): string | null {
 	const names = [...readEnvironments(list)];
-	if (names.length === 0 || !/^[A-Za-z*,\s\\]*$/.test(list)) return 'Write names with commas between them, such as align, gather.';
+	if (names.length === 0 || !/^[A-Za-z*,\s\\]*$/.test(list)) return 'Write names with spaces between them, such as align gather.';
 	const unknown = names.filter((name) => !ENVIRONMENTS.includes(name));
 	return unknown.length === 0 ? null : `Not supported: ${unknown.join(', ')}.`;
 }

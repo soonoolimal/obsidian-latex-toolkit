@@ -36,6 +36,31 @@ export class SettingsTab extends PluginSettingTab {
 		return [
 			{
 				type: 'group',
+				heading: 'LaTeX Conventions',
+				items: [
+					{
+						name: 'Comma in Cases',
+						desc: 'Shift+Enter ends each row of cases with a comma.',
+						control: { type: 'toggle', key: 'casesComma' },
+					},
+					{
+						name: 'Column for Notes',
+						desc: `Puts && (align), & (cases) or \\qquad (elsewhere) before ${listOf([...notes, 'the words below'])}.`,
+						control: { type: 'toggle', key: 'annotationPrefix' },
+					},
+					{
+						name: 'Words for Notes',
+						desc: 'Separate words with spaces. Typing where gives \\text{where }.',
+						control: {
+							type: 'text',
+							key: 'noteWords',
+							validate: (value) => checkNoteWords(value, (word) => formulaNames.some(({ name }) => name === word)) ?? undefined,
+						},
+					},
+				],
+			},
+			{
+				type: 'group',
 				heading: 'Row Gap',
 				items: [
 					{
@@ -52,7 +77,7 @@ export class SettingsTab extends PluginSettingTab {
 					{
 						name: 'Environments',
 						desc:
-							'Separate names with commas. Supported: align, gather, cases, aligned, gathered, split, multline, alignat, alignedat, flalign, eqnarray, array, and matrices such as bmatrix. Each includes its * version.',
+							'Separate names with spaces. Supported: align, gather, cases, aligned, gathered, split, multline, alignat, alignedat, flalign, eqnarray, array, and matrices such as bmatrix. Each includes its * version.',
 						control: {
 							type: 'text',
 							key: 'rowGapEnvironments',
@@ -104,46 +129,15 @@ export class SettingsTab extends PluginSettingTab {
 			},
 			{
 				type: 'group',
-				heading: 'LaTeX Conventions',
+				heading: 'Editor',
 				items: [
 					{
-						name: 'Comma in Cases',
-						desc: 'Shift+Enter ends each row of cases with a comma.',
-						control: { type: 'toggle', key: 'casesComma' },
-					},
-					{
-						name: 'Column for Notes',
-						desc: `Puts && (align), & (cases) or \\qquad (elsewhere) before ${listOf([...notes, 'the words below'])}.`,
-						control: { type: 'toggle', key: 'annotationPrefix' },
-					},
-					{
-						name: 'Words for Notes',
-						desc: 'Separate words with spaces. Typing where gives \\text{where }.',
-						control: {
-							type: 'text',
-							key: 'noteWords',
-							validate: (value) => checkNoteWords(value, (word) => formulaNames.some(({ name }) => name === word)) ?? undefined,
-						},
-					},
-				],
-			},
-			{
-				type: 'group',
-				heading: 'Quotes and Callouts',
-				items: [
-					{
-						name: 'Show the Result While Editing',
-						desc: 'For block formulas in quotes. Turned off, only the source is shown while you edit, as Obsidian always does in callouts.',
+						name: 'Show the Result in Quotes While Editing',
+						desc: 'For block formulas. Turned off, only the source is shown while you edit, as Obsidian always does in callouts.',
 						control: { type: 'toggle', key: 'quoteResult' },
 					},
-				],
-			},
-			{
-				type: 'group',
-				heading: 'Status Bar',
-				items: [
 					{
-						name: 'Show the Place of the Cursor',
+						name: 'Show the Place of the Cursor in the Status Bar',
 						desc: 'Shows how the plugin reads the formula around the cursor. For finding mistakes of the plugin.',
 						control: { type: 'toggle', key: 'statusBar' },
 					},

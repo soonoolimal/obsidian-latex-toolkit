@@ -41,7 +41,7 @@ describe('readSettings', () => {
 	});
 
 	it('reads the environments from text only', () => {
-		expect(readSettings({ rowGapEnvironments: ['split'] }).rowGapEnvironments).toBe('align, gather, cases');
+		expect(readSettings({ rowGapEnvironments: ['split'] }).rowGapEnvironments).toBe('align gather cases');
 	});
 
 	it('does not hand out the defaults themselves', () => {
@@ -60,10 +60,11 @@ describe('checks', () => {
 	});
 
 	it('finds what is wrong with the environments', () => {
-		expect(checkEnvironments('align*, \\gather, Bmatrix')).toBeNull();
-		expect(checkEnvironments('align, aline, dcases')).toBe('Not supported: aline, dcases.');
-		expect(checkEnvironments('align; gather')).toContain('commas');
-		expect(checkEnvironments('')).toContain('commas');
+		expect(checkEnvironments('align* \\gather Bmatrix')).toBeNull();
+		expect(checkEnvironments('align aline dcases')).toBe('Not supported: aline, dcases.');
+		expect(checkEnvironments('align, gather')).toBeNull();
+		expect(checkEnvironments('align; gather')).toContain('spaces');
+		expect(checkEnvironments('')).toContain('spaces');
 	});
 
 	it('finds what is wrong with the words for notes', () => {
