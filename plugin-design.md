@@ -13,7 +13,7 @@ LaTeX Toolkit의 코드가 어떻게 짜여 있는지를 적은 문서입니다.
 |---|---|---|---|
 | `core` | 이름 끊기, 결과 만들기, 공백 판단, 수식 문자열 읽기, 표시용 변환, 설정 검사 | 없음. 문자열을 받아 문자열을 냅니다. | 자동 시험 |
 | `editor` | 키 입력을 받고, 문서를 고치고, 칸을 옮기고, 실행 취소를 맞춥니다. | CodeMirror 6 (Obsidian의 편집기) | 편집기 상태에 키를 넣는 자동 시험 |
-| `obsidian` | 설정 화면, `snippets.js` 읽기, MathJax와의 연결, 알림 | Obsidian | Obsidian에서 직접 확인 |
+| `obsidian` | 설정 화면, `snippets.js`와 `snippets.css` 읽기, MathJax와의 연결, 알림 | Obsidian | Obsidian에서 직접 확인 |
 
 이렇게 나눈 이유는 둘입니다.
 
@@ -77,6 +77,8 @@ src/
 │  └─ highlight/            괄호 색상(brackets), `$` 강조(dollars), 인용문의 `>` 숨기기(quote-marks)
 └─ obsidian/                Obsidian에만 있는 기능을 쓰는 코드
    ├─ snippets-file.ts      snippets.js를 폴더에서 가져오기, 알림
+   ├─ snippets-css.ts       snippets.css를 폴더에서 가져와 화면에 넣기
+   ├─ plugin-folder.ts      플러그인 폴더에 있는 파일의 경로
    ├─ settings.ts           설정 화면
    ├─ mathjax.ts            표시 기능 연결, 노트 다시 그리기
    ├─ bracket-size.ts       MathJax로 괄호의 크기 재기
@@ -86,7 +88,7 @@ tests/                      src와 같은 구조의 자동 시험
 ```
 
 - `obsidian` → `editor` → `core` 순서로만 가져다 씁니다. `core`는 CodeMirror와 Obsidian을 모릅니다.
-- 플러그인 폴더에 놓이는 것은 `main.js`(build 결과), `manifest.json`, `styles.css`, `snippets.js`, `data.json`(설정)입니다.
+- 플러그인 폴더에 놓이는 것은 `main.js`(build 결과), `manifest.json`, `styles.css`, `snippets.js`, `snippets.css`, `data.json`(설정)입니다.
 
 ## 2. 이름 읽기
 
@@ -222,13 +224,14 @@ Obsidian 1.16.2에서 확인한 구조는 다음과 같습니다. 문서로 공�
 - 읽은 내용은 이름 표 셋으로 만듭니다(`table.ts`): 인라인 수식, 별행 수식, 본문. `env`의 이름은 별행 수식 표에만 들어갑니다(`MAT` 제외).
 - 설정에서 오는 이름도 이때 표에 넣습니다. Words for Notes의 단어는 `env.annotations`의 항목처럼, 색 팔레트의 이름은 본문의 `color-이름`으로 들어갑니다. 설정을 바꾸면 파일을 다시 읽지 않고 표만 다시 만듭니다.
 - 대문자 분류는 정해진 목록([features.md](features.md) 10.2)과 비교해서 알아봅니다. 대문자인지로 판단하지 않습니다.
+- `snippets.css`도 같은 방식으로 다시 읽습니다(`obsidian/snippets-css.ts`). `styles.css`는 Obsidian이 플러그인을 켤 때만 읽으므로, 고치면 바로 보여야 하는 CSS를 따로 두었습니다. 플러그인의 다른 규칙과 분리된 `<style>`에 넣어서, 파일에 실수가 있어도 다른 규칙은 그대로입니다.
 
 ## 7. 표시 기능
 
 - 수식의 변환(줄 간격, 설명의 크기, 색 이름)은 문자열을 받아 문자열을 내는 함수 셋으로 `core/display`에 있습니다. `transform.ts`가 설정에서 이 셋을 엮은 함수 하나를 만듭니다.
 - Obsidian이 MathJax에 수식을 넘기는 지점 한 곳을 감싸서 그 함수를 적용합니다(`obsidian/mathjax.ts`).
 - callout의 `> `를 떼는 함수는 설정과 관계없이 항상 가장 먼저 적용합니다. 첫 줄을 뺀 모든 줄이 `>`로 시작할 때만 뗍니다. callout 밖에서는 `$$`로 닫는 줄이 `>`로 시작하지 않으므로, 부등호와 헷갈리지 않습니다.
-- 본문의 색은 CSS로 바꿉니다. 규칙이 설정에 따라 달라지므로 `styles.css`에 두지 않고, 플러그인이 팔레트에서 만들어 넣습니다. MathJax가 그린 요소에는 적용하지 않습니다. 수식의 색은 이미 문자열에서 바꾸었기 때문입니다.
+- 본문의 색은 CSS로 바꿉니다. 규칙이 설정에 따라 달라지므로 `styles.css`에 두지 않고, 플러그인이 팔레트에서 만들어 넣습니다. MathJax가 그린 요소에는 적용하지 않습니다. 수식의 색은 이미 문자열에서 바꾸었기 때문입니다. 색마다 `--latex-toolkit-이름` 변수도 만들어, `snippets.css`에서 팔레트의 색을 쓸 수 있습니다.
 - 인용문 안 수식의 빈 줄도 CSS로 없앱니다(`styles.css`). Live Preview는 그 수식을 글줄 안에 block 요소로 넣는데, 브라우저는 block의 앞과 뒤에 빈 글줄을 하나씩 만듭니다. 수식을 너비가 100%인 `inline-block`으로 바꾸면 한 줄에 들어갑니다.
 - 인용문 안 수식의 `>`는 편집기의 표시(`editor/highlight/quote-marks.ts`)로 숨깁니다. 자리는 그대로 두고 보이지만 않게 합니다.
 - 인용문에서 편집 중인 수식의 결과를 숨기는 설정도 CSS입니다. 끄면 숨기는 규칙을 위의 색 규칙과 함께 넣습니다.

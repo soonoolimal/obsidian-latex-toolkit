@@ -24,6 +24,7 @@ LaTeX Toolkit이 무엇을 하는지를, 누르는 키와 그 결과로 적은 �
 | 표시 기능 | 노트는 그대로 두고, 줄 간격, 설명의 크기, 색을 화면에서만 바꿉니다. | 8장 |
 | 설정 | | 9장 |
 | `snippets.js` | 이름과 결과의 목록입니다. 고치면 바로 반영됩니다. | 10장 |
+| `snippets.css` | `custom`에 있는 이름의 모양입니다. 고치면 바로 반영됩니다. | 10.5 |
 
 Latex Suite의 기능 중 가져오지 않은 것: `/` 자동 분수(분수는 `frac`, `div`로 입력), 수식 박스와 선택 명령, conceal, 수식 미리보기 popup, Vim, IME 전용 모드, debug, 중국어 UI. Excalidraw 지원은 이후에 구현합니다.
 
@@ -627,7 +628,7 @@ Column for Notes를 끄면 앞부분 없이 단어만 넣습니다.
 | `color-greenx` Tab | `<span style="color: green;">x</span>‸` |  |
 | `cbr` | `<br>‸` |  |
 
-`custom`의 이름은 직접 만든 CSS가 있어야 제대로 보입니다.
+`custom`의 이름은 모양을 정하는 CSS가 함께 있어야 합니다. 그 CSS는 `snippets.css`에 있습니다(10.5).
 
 | 치는 것 | 결과 |
 |---|---|
@@ -807,6 +808,7 @@ Environments를 `align bmatrix`로, Gap을 `1ex`로 바꾸면:
 
 - `color-이름`은 팔레트에 있는 이름마다 만들어집니다.
 - 팔레트를 바꾸면 이미 쓴 노트에도 바로 적용됩니다.
+- `snippets.css`에서는 `var(--latex-toolkit-gray)`처럼 이름으로 씁니다(10.5).
 - 이름에는 영문자, 숫자, `-`만 쓰고 영문자로 시작합니다. 색은 CSS의 색 이름이나 `#1e90ff` 같은 hex 값으로 적고, 색 선택기로 고를 수도 있습니다. `rgb(...)` 같은 표기는 LaTeX에서 다른 뜻인 기호가 들어 있어서 받지 않습니다.
 - 같은 이름을 두 번 적으면 먼저 적은 색을 씁니다.
 
@@ -906,7 +908,7 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 | `expand` | 이름 뒤에서 Tab을 누르면 틀로 펼쳐집니다. | `sum` Tab → `\sum_{i=1}^{N}` |
 | `visual` | 선택하고 키를 누르면 감쌉니다. | `U` → `\underbrace{...}_{‸}` |
 | `annotations` | 상황에 맞는 앞부분이 붙습니다(5.2). `where`처럼 글자만 넣는 단어는 설정에 적습니다. | `cause` → `&&\because` |
-| `custom` | `templates`와 같지만, 직접 만든 CSS가 있어야 제대로 보입니다. 그 CSS가 없는 vault에서는 지워도 됩니다. | `h4` → `<span class="h4">‸</span>` |
+| `custom` | `templates`와 같지만, 모양을 정하는 CSS가 `snippets.css`에 있습니다(10.5). | `h4` → `<span class="h4">‸</span>` |
 
 대문자로 쓴 이름은 그룹 안의 분류입니다. 분류는 아래가 전부이고, 그 밖의 대문자 이름(`PP`, `LINE` 등)은 보통 항목입니다.
 
@@ -958,6 +960,22 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 
 항목 하나만 동작을 바꾸려면 옵션을 고치는 대신 그 항목을 맞는 그룹으로 옮깁니다.
 
+### 10.5 snippets.css
+
+`custom`의 이름이 쓰는 CSS입니다. `snippets.js`와 같은 폴더에 있고, 파일을 고친 뒤 Obsidian 창으로 돌아오면 다시 읽습니다.
+
+| 이름 | class | 모양 |
+|---|---|---|
+| `h4`, `#### ` | `.h4` | 굵은 글씨. 뒤에 마침표와 공백이 붙어 보입니다. |
+| `css-caption` | `.caption` | 작은 회색 글씨, 가운데 정렬 |
+| `css-math-caption` | `.math-caption` | 작은 회색 글씨, 왼쪽 들여쓰기 |
+
+- `.h4`의 마침표와 공백은 CSS가 붙이므로 노트에는 적지 않습니다. `?`로 끝나는 제목은 `**Why?**`처럼 굵은 글씨로 씁니다.
+- `.caption`은 새 줄에서 시작해야 가운데에 옵니다.
+- 캡션의 회색은 Color Palette의 `gray`입니다. 팔레트에 있는 색은 모두 `var(--latex-toolkit-이름)`으로 쓸 수 있습니다. 팔레트에서 지웠을 때 쓸 색은 `var(--latex-toolkit-gray, gray)`처럼 뒤에 적습니다.
+- `callout`과 `center`에는 정한 모양이 없어서, Obsidian이 기본 callout으로 보여 줍니다.
+- 같은 CSS가 Obsidian의 CSS snippets에도 있으면 한쪽은 지웁니다. 둘 다 있으면 어느 쪽이 적용되는지 헷갈립니다.
+
 ## 11. 명령, 알림, 상태 표시줄
 
 플러그인이 화면에 띄우는 글은 모두 영어입니다.
@@ -973,6 +991,8 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 | `snippets.js has errors. Still using the last valid version.` | 잘못된 곳이 있어서 이전 내용을 씁니다. 아래에 행과 이유가 이어집니다. |
 | `snippets.js has errors. Snippets are off until it is fixed.` | 처음부터 잘못되어 이름이 동작하지 않습니다. |
 | `snippets.js not found.` | 플러그인 폴더에 파일이 없습니다. |
+| `Loaded snippets.css.` | 고친 파일을 다시 읽었습니다. 시작할 때는 알리지 않습니다. |
+| `snippets.css not found.` | 플러그인 폴더에 파일이 없습니다. |
 | `LaTeX Toolkit: could not connect to MathJax. Run "Copy diagnostics" and report it.` | 표시 기능(8장)을 연결하지 못했습니다. |
 | `Diagnostics copied. They contain no text of the note.` | `Copy diagnostics`가 끝났습니다. |
 
