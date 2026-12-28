@@ -364,4 +364,6 @@ Equation Citator에서 가져오는 부분은 층마다 `equations`라는 폴더
 
 **행 흐리게 하기.** MathJax가 그린 결과에서 바깥 표의 행(`mjx-mtr`)을 찾아, 번호가 가리키는 행이 아닌 것에 class(`latex-toolkit-dim`)를 답니다. 찾은 행의 수가 `placeTags`가 센 수와 다르면 아무것도 흐리게 하지 않습니다.
 
-**확인하지 못한 것.** Obsidian의 목록 창은 플러그인 밖에서 돌릴 수 없어, 시험 도구는 "글이 바뀔 때마다 묻고, 열려 있으면 커서가 움직일 때도 묻고, ↑ ↓ Enter Esc만 가져간다"고 가정한 흉내로 확인했습니다.
+**크기.** 설정 List Width와 List Height는 `main.ts`가 넣는 style의 규칙 하나가 됩니다(`candidates.ts`의 `listCss`). 대상은 항목을 담은 Obsidian의 목록 창(`.suggestion-container:has(.latex-toolkit-suggestion)`)이므로, 다른 목록(링크, 태그)에는 닿지 않습니다. 너비를 비워 두면 Obsidian이 정한 너비의 한도를 없애 수식에 맞는 너비가 되게 하고, 숫자가 있으면 그 너비로 고정합니다. 넘치는 수식은 항목 안에서 가로로 스크롤됩니다(`styles.css`).
+
+**확인하지 못한 것.** Obsidian의 목록 창은 플러그인 밖에서 돌릴 수 없어, 시험 도구는 "글이 바뀔 때마다 묻고, 열려 있으면 커서가 움직일 때도 묻고, ↑ ↓ Enter Esc만 가져간다"고 가정한 흉내로 확인했습니다. 크기는 Obsidian이 목록 창의 크기를 `.suggestion-container`의 `max-width`와 `max-height`로 정한다고 가정했습니다.
