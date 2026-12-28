@@ -46,8 +46,8 @@
 		padding: 0;
 		text-align: center;
 
-		& :is(p, li) {
-			text-align: center;
+		& :is(ul, ol) {
+			text-align: start;
 		}
 	}
 }
