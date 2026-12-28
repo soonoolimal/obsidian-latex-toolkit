@@ -18,7 +18,7 @@ export interface Settings {
 	rowGapEnvironments: string;
 	labelSizes: LabelSize[];
 	palette: PaletteColor[];
-	/** How large block formulas are next to the text, such as `1.1`. Empty for the size that Obsidian gives them. */
+	/** How large block formulas are next to the text, such as `1.1`. `1` is the size of the text. */
 	blockSize: string;
 	/** Whether a block formula that is wider than the text is scrolled inside itself. */
 	blockScroll: boolean;
@@ -85,7 +85,6 @@ export function readSettings(data: unknown): Settings {
 	};
 	const { rowGapSize, rowGapEnvironments, labelSizes, palette, noteWords, customOff, citationColor, missingColor } = saved;
 	const size = (value: unknown): string => (typeof value === 'string' && checkListSize(value.trim()) === null ? value.trim() : '');
-	const blockSize = (value: unknown): string => (typeof value === 'string' && isSize(value) ? value.trim() : '');
 	return {
 		rowGap: flag('rowGap', DEFAULT_SETTINGS.rowGap),
 		rowGapSize: checkRowGapSize(rowGapSize) === null ? String(rowGapSize) : DEFAULT_SETTINGS.rowGapSize,
@@ -96,7 +95,7 @@ export function readSettings(data: unknown): Settings {
 		palette: (Array.isArray(palette) ? palette.filter(isPaletteColor) : DEFAULT_SETTINGS.palette).map(
 			({ name, color }) => ({ name, color }),
 		),
-		blockSize: 'blockSize' in saved ? blockSize(saved.blockSize) : DEFAULT_SETTINGS.blockSize,
+		blockSize: typeof saved.blockSize === 'string' && isSize(saved.blockSize) ? saved.blockSize.trim() : DEFAULT_SETTINGS.blockSize,
 		blockScroll: flag('blockScroll', DEFAULT_SETTINGS.blockScroll),
 		casesComma: flag('casesComma', DEFAULT_SETTINGS.casesComma),
 		annotationPrefix: flag('annotationPrefix', DEFAULT_SETTINGS.annotationPrefix),

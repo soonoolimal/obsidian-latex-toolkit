@@ -11,6 +11,7 @@ import {
 	checkPaletteColor,
 	checkRowGapSize,
 	colorsOf,
+	DEFAULT_SETTINGS,
 	type LabelSize,
 	readSettings,
 	type Settings,
@@ -35,6 +36,8 @@ type ControlKey = keyof Settings | `${typeof CUSTOM}${string}`;
 export class SettingsTab extends PluginSettingTab {
 	constructor(app: App, private readonly owner: SettingsOwner) {
 		super(app, owner);
+		// For the line break in descriptions (styles.css).
+		this.containerEl.classList.add('latex-toolkit-settings');
 	}
 
 	getSettingDefinitions(): SettingDefinitionItem<ControlKey>[] {
@@ -142,13 +145,8 @@ export class SettingsTab extends PluginSettingTab {
 				items: [
 					{
 						name: 'Size',
-						desc: 'How large block formulas are next to the text. 1.1 is a tenth larger. Empty, Obsidian sets the size.',
-						control: {
-							type: 'text',
-							key: 'blockSize',
-							placeholder: 'Default',
-							validate: (value) => checkBlockSize(value) ?? undefined,
-						},
+						desc: withDefault('How large block formulas are next to the text. 1 is the size of the text.', 'blockSize'),
+						control: { type: 'text', key: 'blockSize', validate: (value) => checkBlockSize(value) ?? undefined },
 					},
 					{
 						name: 'Scroll Wide Formulas',
@@ -201,8 +199,11 @@ export class SettingsTab extends PluginSettingTab {
 					},
 					{
 						name: 'List Height',
-						desc: 'The list is at most this high, in pixels. A longer list can be scrolled. Empty, Obsidian sets its height.',
-						control: { type: 'text', key: 'listHeight', placeholder: 'Default', validate: (value) => checkListSize(value) ?? undefined },
+						desc: withDefault(
+							'The list is at most this high, in pixels. A longer list can be scrolled. Empty, Obsidian sets its height.',
+							'listHeight',
+						),
+						control: { type: 'text', key: 'listHeight', placeholder: 'Auto', validate: (value) => checkListSize(value) ?? undefined },
 					},
 				],
 			},
@@ -395,6 +396,11 @@ export class SettingsTab extends PluginSettingTab {
 		void this.owner.changeSettings({ [key]: list });
 		this.update();
 	}
+}
+
+/** A description with the value that Reset to Defaults brings back, on a line of its own. */
+function withDefault(desc: string, key: 'blockSize' | 'listHeight'): string {
+	return `${desc}\nDefault: ${DEFAULT_SETTINGS[key]}`;
 }
 
 function without<T>(list: T[], index: number): T[] {
