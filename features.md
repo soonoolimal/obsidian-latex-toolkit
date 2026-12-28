@@ -841,8 +841,9 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 | | Environments | `align gather cases` | 적용할 환경입니다. 위 설정을 끄면 숨습니다. |
 | Label Size of Braces and Arrows | 명령어와 크기의 목록 | 8.2의 표 | 설명의 크기입니다. 제목 옆의 `+`로 줄을 더하고, 줄 끝의 단추로 지웁니다. |
 | Color Palette | 이름과 색의 목록 | 8.3의 표 | 색 팔레트입니다. 줄을 더하고 지우는 방법은 위와 같습니다. |
-| Editor | Custom Names and Styles | 켜짐 | `snippets.js`의 `custom`에 있는 이름과 `snippets.css`를 씁니다(10.5). |
-| | Show the Result in Quotes While Editing | 켜짐 | 인용문에서 편집 중인 수식의 결과를 보여 줍니다(8.4). |
+| Custom Names and Styles | Use Custom Names and Styles | 켜짐 | `snippets.js`의 `custom`에 있는 이름과 `snippets.css`를 씁니다(10.5). |
+| | `custom`에 있는 이름마다 하나씩 | 켜짐 | 그 이름만 끕니다. 위 설정을 끄면 숨습니다. |
+| Editor | Show the Result in Quotes While Editing | 켜짐 | 인용문에서 편집 중인 수식의 결과를 보여 줍니다(8.4). |
 | | Show the Place of the Cursor in the Status Bar | 꺼짐 | 커서가 있는 곳을 플러그인이 어떻게 읽는지 보여 줍니다(11장). |
 | (맨 아래) | Reset to Defaults | | `Reset`을 누르면 확인 창을 띄운 뒤, 위의 모든 설정을 기본값으로 되돌립니다. 직접 적은 색, 명령어, 환경, 단어도 사라지고 되살릴 수 없습니다. `snippets.js`는 바꾸지 않습니다. |
 
@@ -974,7 +975,8 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 | `css-caption` | `.caption` | 작은 회색 글씨, 가운데 정렬 |
 | `css-math-caption` | `.math-caption` | 작은 회색 글씨, 왼쪽 들여쓰기 |
 
-- 설정의 Custom Names and Styles를 끄면 `custom`의 이름이 동작하지 않고, `snippets.css`도 적용하지 않습니다. 이미 쓴 제목과 캡션은 일반 글자로 보입니다. 노트의 내용은 바뀌지 않습니다.
+- 설정의 Use Custom Names and Styles를 끄면 `custom`의 이름이 동작하지 않고, `snippets.css`도 적용하지 않습니다. 이미 쓴 제목과 캡션은 일반 글자로 보입니다. 노트의 내용은 바뀌지 않습니다.
+- 그 아래에서 이름을 하나씩 끄면 그 이름만 동작하지 않습니다. CSS는 그대로라서 이미 쓴 노트의 모양은 바뀌지 않습니다.
 - `.h4`의 마침표와 공백은 CSS가 붙이므로 노트에는 적지 않습니다. `?`로 끝나는 제목은 `**Why?**`처럼 굵은 글씨로 씁니다.
 - `.caption`은 새 줄에서 시작해야 가운데에 옵니다.
 - 캡션의 회색은 Color Palette의 `gray`입니다. 팔레트에 있는 색은 모두 `var(--latex-toolkit-이름)`으로 쓸 수 있습니다. 팔레트에서 지웠을 때 쓸 색은 `var(--latex-toolkit-gray, gray)`처럼 뒤에 적습니다.
