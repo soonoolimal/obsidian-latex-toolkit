@@ -363,6 +363,8 @@ Equation Citator에서 가져오는 부분은 층마다 `equations`라는 폴더
 | editor | `equations/citation.ts` | 커서가 인라인 수식의 인용 안에 있는지 보고(`citationAt`), 그 안의 `,`와 Space를 처리합니다(`typeInCitation`). `keys.ts`가 글자마다 가장 먼저 묻습니다. |
 | obsidian | `equations/completion.ts` | Obsidian의 `EditorSuggest`입니다. 목록을 열지 정하고, 항목을 그리고, 고른 번호를 넣습니다. |
 
+**다른 노트의 수식.** `candidates.ts`의 `askedFootnotes`가 친 글자에서 어느 각주를 묻는지 정합니다(`^` 앞은 이름 전체, `^`가 없으면 글자로 시작할 때만 이름의 앞부분). `completion.ts`는 그 각주의 링크를 `metadataCache.getFirstLinkpathDest`로 파일로 바꾸고, `vault.cachedRead`로 읽어 `candidates`를 냅니다. 읽은 결과는 경로와 파일의 `stat.mtime`으로 기억하며, 모두 기억에 있으면 `getSuggestions`는 배열을, 아니면 `Promise`를 돌려줍니다. `matchingOther`가 `^` 뒤의 글자로 거르고 항목에 `from`(각주, 노트의 제목)을 붙입니다. `writtenNumber`가 고른 항목을 `b^{2.1.3}`으로 적습니다. `openCitation`의 `others`는 다른 노트의 번호를 `b^2.1.3` 꼴로 내므로 이미 적은 번호가 목록에서 빠집니다. 그린 항목은 "노트의 제목, 번호, 수식"으로 기억하고, 노트를 다시 읽을 때 없어진 것을 버립니다.
+
 **목록을 여는 때.** Obsidian은 글이 바뀔 때마다 `onTrigger`를 부릅니다. 여기서 `citationAt`이 번호를 찾으면 목록이 열립니다. 번호를 고르면 글이 바뀌므로 목록이 곧바로 다시 열리게 되는데, 고른 자리(줄, 칸, 그 줄의 글)를 기억해 두고 그 상태 그대로인 동안에는 열지 않습니다. 무엇이든 다시 치면 기억은 지워집니다.
 
 **키.** `EditorSuggest`는 ↑, ↓, Enter, Esc만 가져갑니다. Tab은 등록하지 않았으므로 편집기로 가서, 평소의 Tab(칸 이동, 인용 밖으로 나가기)이 됩니다. 커서가 인용을 벗어나면 목록은 닫힙니다.
