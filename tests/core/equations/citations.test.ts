@@ -5,6 +5,7 @@ import {
 	flashCss,
 	mayCite,
 	missingCitations,
+	footnoteLinks,
 	noteFootnotes,
 	noteLabels,
 	openCitation,
@@ -100,6 +101,16 @@ describe('renameCitations', () => {
 	});
 });
 
+describe('footnoteLinks', () => {
+	it('gives the link of each footnote that names a note, the first of two with one name', () => {
+		const links = footnoteLinks('[^b]: [[B]]\n[^b]: [[C]]\n[^t]: text [[D]]\n[^1]: [[folder/E#H|shown]]');
+		expect([...links]).toEqual([
+			['b', 'B'],
+			['1', 'folder/E#H'],
+		]);
+	});
+});
+
 describe('noteFootnotes', () => {
 	it('finds the footnotes that link to a note', () => {
 		const text = '[^1]: [[Other note]]\n[^a]:[[folder/Note#Heading|shown]]\n[^2]: text [[Note]]\n[^3]: https://example.com\n```\n[^4]: [[Code]]\n```';
@@ -127,6 +138,10 @@ describe('readCitation', () => {
 		['\\ref{eq:2, 1.9~11, A}', ['2', '1.9', '1.10', '1.11', 'A']],
 		['\\ref{eq:1.3~1}', ['1.3~1']],
 		['\\ref{eq:}', []],
+		['\\ref{eq:bc^{2.1.3}}', ['bc^2.1.3']],
+		['\\ref{eq:1^2.3}', ['1^2.3']],
+		['\\ref{eq: bc ^ { 2.1 } , 1.2}', ['bc^2.1', '1.2']],
+		['\\ref{eq:1.1, bc^{2.1~3}, a-b^{4}}', ['1.1', 'bc^2.1', 'bc^2.2', 'bc^2.3', 'a-b^4']],
 	])('reads %j', (tex, numbers) => {
 		expect(readCitation(tex)).toEqual(numbers);
 	});
@@ -140,9 +155,7 @@ describe('readCitation', () => {
 		'(\\ref{eq:1.1})',
 		'\\ref{eq:1.1} \\ref{eq:1.2}',
 		'\\text{by }\\ref{eq:1.1}',
-		'\\ref{eq:1^{1.1}}',
-		'\\ref{eq:1.1, 2^{1.1}}',
-	])('takes %j for no citation of this note', (tex) => {
+	])('takes %j for no citation', (tex) => {
 		expect(readCitation(tex)).toBeNull();
 	});
 });
@@ -180,9 +193,23 @@ describe('citationPieces', () => {
 
 	it('tells the missing numbers apart', () => {
 		expect(citationPieces(['1.1', '9.9'], new Set(['1.1']))).toEqual([
-			{ text: '1.1', isMissing: false },
-			{ text: '???', isMissing: true },
+			{ text: '1.1', isMissing: false, isOther: false },
+			{ text: '???', isMissing: true, isOther: false },
 		]);
+	});
+
+	it.each([
+		['\\ref{eq:bc^{2.1.3}}', 'Eq. 2.1.3*'],
+		['\\ref{eq:1.2, bc^{2.1.3}}', 'Eq. 1.2, 2.1.3*'],
+		['\\ref{eq:bc^{2.1.3}, bc^{2.1.4}, bc^{2.1.5}}', 'Eq. 2.1.3-2.1.5*'],
+		['\\ref{eq:bc^{2.1.3~5}, 1.2}', 'Eq. 2.1.3-2.1.5*, 1.2'],
+		['\\ref{eq:2.1.2, bc^{2.1.3}, bc^{2.1.4}}', 'Eq. 2.1.2, 2.1.3*, 2.1.4*'],
+		['\\ref{eq:bc^{2.1.3}, d^{2.1.4}, d^{2.1.5}}', 'Eq. 2.1.3*, 2.1.4*, 2.1.5*'],
+		['\\ref{eq:bc^{9}, no^{2.1.3}, 1.2}', 'Eq. ???*, ???*, 1.2'],
+	])('shows the numbers of another note in %j without its footnote', (tex, expected) => {
+		const known = new Set(['1.2', '2.1.2', 'bc^2.1.3', 'bc^2.1.4', 'bc^2.1.5', 'd^2.1.4', 'd^2.1.5']);
+		const pieces = citationPieces(readCitation(tex) ?? [], known);
+		expect(`Eq. ${pieces.map(({ text, isOther }) => text + (isOther ? '*' : '')).join(', ')}`).toBe(expected);
 	});
 });
 
@@ -228,6 +255,8 @@ describe('missingCitations', () => {
 			'$x$ $\\ref{fig:9}$',
 		].join('\n');
 		expect(missingCitations(note)).toEqual([1, 2, 8]);
+		expect(missingCitations('$\\ref{eq:1^{9}}$ $\\ref{eq:bc^{2}, bc^{3}}$')).toEqual([]);
+		expect(missingCitations('$\\ref{eq:1^{9}, 5}$')).toEqual([1]);
 	});
 
 	it('finds nothing in a note whose citations all have their formula', () => {
@@ -247,29 +276,34 @@ describe('citationCss', () => {
 	const palette = new Map([['green', 'limegreen']]);
 
 	it('has no rule for a colour that is left to Obsidian', () => {
-		expect(citationCss('', '', palette)).toBe('');
+		expect(citationCss('', '', '', new Map())).toBe('span.latex-toolkit-other { color: green; }');
+	});
+
+	it('gives the numbers of another note the green of the palette, or the colour that is named', () => {
+		expect(citationCss('', '', '', palette)).toBe('span.latex-toolkit-other { color: limegreen; }');
+		expect(citationCss('', 'teal', '', palette)).toBe('span.latex-toolkit-other { color: teal; }');
 	});
 
 	it('takes a name of the palette or a CSS colour', () => {
-		expect(citationCss('green', '#ff0000', palette)).toBe(
-			'span.latex-toolkit-citation { color: limegreen; }\nspan.latex-toolkit-missing { color: #ff0000; }',
+		expect(citationCss('green', 'blue', '#ff0000', palette)).toBe(
+			'span.latex-toolkit-citation { color: limegreen; }\nspan.latex-toolkit-other { color: blue; }\nspan.latex-toolkit-missing { color: #ff0000; }',
 		);
-		expect(citationCss('', 'rgb(1 2 3)', palette)).toBe('span.latex-toolkit-missing { color: rgb(1 2 3); }');
+		expect(citationCss('', 'blue', 'rgb(1 2 3)', palette)).toContain('span.latex-toolkit-missing { color: rgb(1 2 3); }');
 	});
 
 	it('writes nothing that could end the rule', () => {
-		expect(citationCss('red; } body { display: none', '', palette)).toBe('');
+		expect(citationCss('red; } body { display: none', 'a{b', '', palette)).toBe('');
 	});
 });
 
 describe('flashCss', () => {
 	const palette = new Map([['green', 'limegreen']]);
 
-	it('lights up in yellow when no colour is named', () => {
+	it('lights up in the default colour when none is named', () => {
 		expect(flashCss('', palette)).toBe(
-			'body .latex-toolkit-flash { --latex-toolkit-flash-color: color-mix(in srgb, yellow 40%, transparent); }',
+			'body .latex-toolkit-flash { --latex-toolkit-flash-color: color-mix(in srgb, khaki 40%, transparent); }',
 		);
-		expect(flashCss('', new Map([['yellow', 'gold']]))).toContain('color-mix(in srgb, gold 40%, transparent)');
+		expect(flashCss('', new Map([['khaki', 'gold']]))).toContain('color-mix(in srgb, gold 40%, transparent)');
 	});
 
 	it('makes a name of the palette or a CSS colour translucent', () => {
@@ -302,7 +336,11 @@ describe('openCitation', () => {
 		// The other numbers, also those of a range.
 		['$\\ref{eq:1.1, ‸}$', '[||1.1]'],
 		['$\\ref{eq:1.1, 1.‸3, 2.1~3}$', '[1.3|1.|1.1 2.1 2.2 2.3]'],
-		['$\\ref{eq:1^{1.1}, ‸}$', '[||1^{1.1}]'],
+		// The numbers of another note, with and without braces.
+		['$\\ref{eq:1^{1.1}, ‸}$', '[||1^1.1]'],
+		['$\\ref{eq:bc^{2.1~3}, bc^2.5, ‸}$', '[||bc^2.1 bc^2.2 bc^2.3 bc^2.5]'],
+		['$\\ref{eq:1.1, bc^{2.‸1}}$', '[bc^{2.1}|bc^{2.|1.1]'],
+		['$\\ref{eq:bc^2.‸}$', '[bc^2.|bc^2.|]'],
 		// In the space before a number, a new one starts.
 		['$\\ref{eq:1.1,‸ 1.3}$', '[||1.1 1.3]'],
 		// Not closed yet.

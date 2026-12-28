@@ -35,6 +35,7 @@ describe('readSettings', () => {
 			customOff: ['h4'],
 			numberByHeadings: false,
 			citationColor: 'green',
+			otherColor: 'blue',
 			missingColor: '#ff0000',
 			flashColor: 'orange',
 			listWidth: '600',

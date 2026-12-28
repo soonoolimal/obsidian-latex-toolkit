@@ -11,7 +11,7 @@ import {
 } from 'obsidian';
 import { hasLabel, SIZES, type Size } from '../core/display/label-size';
 import type { PaletteColor } from '../core/display/palette';
-import { FLASH_DEFAULT } from '../core/equations/citations';
+import { FLASH_DEFAULT, OTHER_DEFAULT } from '../core/equations/citations';
 import {
 	checkBlockSize,
 	checkEnvironments,
@@ -187,7 +187,7 @@ export class SettingsTab extends PluginSettingTab {
 			},
 			{
 				type: 'group',
-				...this.headingOf('Equation Citations', ['numberByHeadings', 'citationColor', 'missingColor', 'flashColor', 'listWidth', 'listHeight']),
+				...this.headingOf('Equation Citations', ['numberByHeadings', 'citationColor', 'otherColor', 'missingColor', 'flashColor', 'listWidth', 'listHeight']),
 				items: [
 					{
 						name: 'Number by Headings',
@@ -198,6 +198,11 @@ export class SettingsTab extends PluginSettingTab {
 						name: 'Color',
 						desc: 'Color of a citation such as Eq. 1.1. Write a name from the Color Palette or a CSS color such as #1e90ff. If empty, the accent color of Obsidian is used.',
 						render: (setting: Setting) => this.renderOwnColor(setting, 'citationColor', 'Accent', '--color-accent'),
+					},
+					{
+						name: 'Color of Other Notes',
+						desc: 'Color of the numbers in a citation that belong to formulas of another note.',
+						render: (setting: Setting) => this.renderOwnColor(setting, 'otherColor', OTHER_DEFAULT),
 					},
 					{
 						name: 'Color of Missing Numbers',
@@ -377,7 +382,7 @@ export class SettingsTab extends PluginSettingTab {
 	 */
 	private renderOwnColor(
 		setting: Setting,
-		key: 'citationColor' | 'missingColor' | 'flashColor',
+		key: 'citationColor' | 'otherColor' | 'missingColor' | 'flashColor',
 		empty: string,
 		variable?: string,
 	): void {

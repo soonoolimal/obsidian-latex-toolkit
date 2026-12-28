@@ -36,9 +36,11 @@ export interface Settings {
 	numberByHeadings: boolean;
 	/** The colour of a citation such as `Eq. 1.1`: a name of the palette or a CSS colour. Empty for Obsidian's accent colour. */
 	citationColor: string;
+	/** The colour of the numbers of another note in a citation. Empty for the default. */
+	otherColor: string;
 	/** The colour of the `???` of a citation without a formula. Empty for Obsidian's colour of errors. */
 	missingColor: string;
-	/** The colour in which a formula lights up after a jump to it. Empty for Obsidian's colour of highlighted text. */
+	/** The colour in which a formula lights up after a jump to it. Empty for the default. */
 	flashColor: string;
 	/** The width in pixels of the list that completes a number. Empty for a list as wide as its formulas. */
 	listWidth: string;
@@ -71,6 +73,7 @@ export const DEFAULT_SETTINGS: Settings = {
 	customOff: [],
 	numberByHeadings: true,
 	citationColor: '',
+	otherColor: '',
 	missingColor: '',
 	flashColor: '',
 	listWidth: '',
@@ -86,7 +89,7 @@ export function readSettings(data: unknown): Settings {
 		const value = saved[key];
 		return typeof value === 'boolean' ? value : fallback;
 	};
-	const { rowGapSize, rowGapEnvironments, labelSizes, palette, noteWords, customOff, citationColor, missingColor, flashColor } = saved;
+	const { rowGapSize, rowGapEnvironments, labelSizes, palette, noteWords, customOff, citationColor, otherColor, missingColor, flashColor } = saved;
 	const size = (value: unknown): string => (typeof value === 'string' && checkListSize(value.trim()) === null ? value.trim() : '');
 	return {
 		rowGap: flag('rowGap', DEFAULT_SETTINGS.rowGap),
@@ -107,6 +110,7 @@ export function readSettings(data: unknown): Settings {
 		customOff: Array.isArray(customOff) ? customOff.filter((name) => typeof name === 'string') : [],
 		numberByHeadings: flag('numberByHeadings', DEFAULT_SETTINGS.numberByHeadings),
 		citationColor: typeof citationColor === 'string' ? citationColor.trim() : '',
+		otherColor: typeof otherColor === 'string' ? otherColor.trim() : '',
 		missingColor: typeof missingColor === 'string' ? missingColor.trim() : '',
 		flashColor: typeof flashColor === 'string' ? flashColor.trim() : '',
 		listWidth: size(saved.listWidth),

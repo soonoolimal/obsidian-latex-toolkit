@@ -1,4 +1,5 @@
 /** The formulas that a citation can name, for the list that completes a number and for the preview of a citation. */
+import { NOTE_MARK, splitNumber } from './citations';
 import { formulaTex, readNote } from './note';
 import { placeTags } from './tags';
 
@@ -16,6 +17,15 @@ export interface Candidate {
 	rows: number;
 	/** The line of the note on which the formula starts, from 0. */
 	line: number;
+	/** For a formula of another note: the footnote that names the note, and the title of the note. */
+	from?: { footnote: string; title: string };
+}
+
+/** The formulas of a note that a footnote names. */
+export interface OtherNote {
+	footnote: string;
+	title: string;
+	candidates: readonly Candidate[];
 }
 
 /** The numbers of a note in its order. Of two formulas with the same number, the first one counts. */
@@ -42,9 +52,58 @@ export function matching(all: readonly Candidate[], typed: string, others: reado
 	return all.filter(({ label }) => label.startsWith(typed) && !others.includes(label));
 }
 
-/** The formulas that a citation names, in its order. A number that no formula has is left out. */
-export function cited(all: readonly Candidate[], numbers: readonly string[]): Candidate[] {
-	return [...new Set(numbers)].flatMap((number) => all.find(({ label }) => label === number) ?? []);
+/**
+ * The footnotes whose notes a typed start of a number asks for. Before the mark, as in `bc^2.1`,
+ * stands the whole name. Without the mark, letters start a name, and a digit starts a number of
+ * the note itself.
+ *
+ * @param names The footnotes that name a note.
+ */
+export function askedFootnotes(typed: string, names: readonly string[]): string[] {
+	const mark = typed.indexOf(NOTE_MARK);
+	if (mark >= 0) return names.filter((name) => name === typed.slice(0, mark).trim());
+	return typed === '' || /^\d/.test(typed) ? [] : names.filter((name) => name.startsWith(typed));
+}
+
+/**
+ * The candidates of another note that a typed start of a number leaves: all of them while only
+ * the footnote is typed, and behind the mark those whose number starts so.
+ *
+ * @param others The numbers that the citation names already, those of another note as `bc^2.1.3`.
+ */
+export function matchingOther(note: OtherNote, typed: string, others: readonly string[]): Candidate[] {
+	const mark = typed.indexOf(NOTE_MARK);
+	const start = mark < 0 ? '' : typed.slice(mark + 1).replace(/^\s*\{/, '').replace(/\}\s*$/, '').trim();
+	const { footnote, title } = note;
+	return note.candidates
+		.filter(({ label }) => label.startsWith(start) && !others.includes(footnote + NOTE_MARK + label))
+		.map((candidate) => ({ ...candidate, from: { footnote, title } }));
+}
+
+/** What choosing a candidate writes into the citation: `2.1.3`, or `bc^{2.1.3}` for another note. */
+export function writtenNumber({ label, from }: Candidate): string {
+	return from ? `${from.footnote}${NOTE_MARK}{${label}}` : label;
+}
+
+/**
+ * The formulas that a citation names, in its order. A number that no formula has is left out.
+ *
+ * @param numbers Those of another note as `bc^2.1.3`.
+ * @param notes The notes that the footnotes of the citation name, as far as there are such notes.
+ */
+export function cited(all: readonly Candidate[], numbers: readonly string[], notes: readonly OtherNote[] = []): Candidate[] {
+	return [...new Set(numbers)].flatMap((number) => {
+		const { footnote, local } = splitNumber(number);
+		if (footnote === null) return all.find(({ label }) => label === local) ?? [];
+		const note = notes.find((each) => each.footnote === footnote);
+		const found = note?.candidates.find(({ label }) => label === local);
+		return note && found ? { ...found, from: { footnote, title: note.title } } : [];
+	});
+}
+
+/** The footnotes of the numbers that a citation names of other notes. */
+export function citedFootnotes(numbers: readonly string[]): string[] {
+	return [...new Set(numbers.flatMap((number) => splitNumber(number).footnote ?? []))];
 }
 
 /**

@@ -16,7 +16,7 @@ export interface BlockFormula {
 	/** Where the opening `$$` starts in its line, and where the closing `$$` ends in its line. */
 	from: number;
 	to: number;
-	/** Whether nothing else stands on its lines but the marks of a callout, a list item or a footnote. */
+	/** Whether nothing else stands on its lines but the marks of a callout or a list item. */
 	isAlone: boolean;
 	/** What a new line of it starts with, such as the `> ` of a callout. */
 	lineStart: string;
@@ -35,23 +35,27 @@ interface Fence {
 	length: number;
 }
 
-/** What a formula that starts on the line of a footnote goes on with. */
-const FOOTNOTE_INDENT = '    ';
-
 /**
  * Formulas and headings in code, in comments (`%%`, `<!-- -->`) and in the properties at the top
- * are left out.
+ * are left out, and so are the formulas of a footnote.
  */
 export function readNote(text: string): Note {
 	const lines = text.split('\n');
 	const parts: Note['parts'] = [];
 	let state: 'text' | 'comment' | 'html' | 'formula' = 'text';
 	let fence: Fence | null = null;
-	let open = { line: 0, column: 0 };
+	let open = { line: 0, column: 0, inFootnote: false };
+	let inFootnote = false;
+	/** Whether an empty line has come since the footnote started. */
+	let afterGap = false;
 
 	for (let index = propertiesEnd(lines); index < lines.length; index++) {
 		const line = lines[index] ?? '';
 		if (state === 'text') {
+			// A footnote goes on to the next empty line, and beyond it over indented lines.
+			if (/^\[\^[^\]\s]+\]:/.test(line)) [inFootnote, afterGap] = [true, false];
+			else if (line.trim() === '') afterGap = true;
+			else if (afterGap && !/^(?: {4}|\t)/.test(line)) inFootnote = false;
 			if (fence) {
 				if (closesFence(line, fence)) fence = null;
 				continue;
@@ -75,7 +79,7 @@ export function readNote(text: string): Note {
 				if (end < 0) break;
 				state = 'text';
 				column = end + 2;
-				parts.push(formulaBetween(lines, open, index, column));
+				if (!open.inFootnote) parts.push(formulaBetween(lines, open, index, column));
 			} else if (line.startsWith('\\', column)) {
 				column += 2;
 			} else if (line.startsWith('`', column)) {
@@ -88,7 +92,7 @@ export function readNote(text: string): Note {
 				column += 4;
 			} else if (line.startsWith('$$', column)) {
 				state = 'formula';
-				open = { line: index, column };
+				open = { line: index, column, inFootnote };
 				column += 2;
 			} else if (line.startsWith('$', column)) {
 				column = inlineFormulaEnd(line, column);
@@ -165,8 +169,6 @@ function formulaBetween(
 ): BlockFormula {
 	const first = lines[open.line] ?? '';
 	const before = first.slice(0, open.column);
-	const isFootnote = /^\[\^[^\]\s]+\]:$/.test(before);
-	const isAlone = (isFootnote || before === lineMarks(first)) && (lines[lastLine] ?? '').slice(to).trim() === '';
-	const lineStart = isFootnote ? FOOTNOTE_INDENT : nextLineStart(first);
-	return { kind: 'formula', firstLine: open.line, lastLine, from: open.column, to, isAlone, lineStart };
+	const isAlone = before === lineMarks(first) && (lines[lastLine] ?? '').slice(to).trim() === '';
+	return { kind: 'formula', firstLine: open.line, lastLine, from: open.column, to, isAlone, lineStart: nextLineStart(first) };
 }
