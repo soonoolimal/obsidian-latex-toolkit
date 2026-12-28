@@ -62,7 +62,7 @@ export class SettingsTab extends PluginSettingTab {
 					},
 					{
 						name: 'Column for Notes',
-						desc: `Puts && (align), & (cases) or \\qquad (elsewhere) before ${listOf([...notes, 'the words above'])}.`,
+						desc: `Puts && (align and its variants), & (cases) or \\qquad (elsewhere) before ${listOf([...notes, 'the words above'])}.`,
 						control: { type: 'toggle', key: 'annotationPrefix' },
 					},
 				],
