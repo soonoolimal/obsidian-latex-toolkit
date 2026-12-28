@@ -95,7 +95,9 @@ src/
    ├─ equations/
    │  ├─ numbering.ts       명령 "Autonumber equations": 노트와 다른 노트의 인용 고치기
    │  ├─ citations.ts       인용을 `Eq. 1.1`로 그리기, 수식이 없는 번호 표시하기
-   │  └─ completion.ts      인용의 번호를 고르는 목록
+   │  ├─ completion.ts      인용의 번호를 고르는 목록
+   │  ├─ entry.ts           목록과 미리보기의 항목 그리기
+   │  └─ preview.ts         인용의 미리보기, 수식으로 이동, 돌아가기 버튼
    └─ diagnostics.ts        "Copy diagnostics"에 담을 화면의 구조
 tests/                      src와 같은 구조의 자동 시험
 ```
@@ -288,6 +290,7 @@ Obsidian 1.16.2에서 확인한 구조는 다음과 같습니다. 문서로 공�
 | 문서 분석 결과의 마디 이름 (3장) | `editor/context.ts` | 수식 안에서 이름이 바뀌지 않거나, 본문에서 바뀝니다. | 상태 표시줄 설정을 켜서 커서의 상황을 봅니다. `Copy diagnostics`로 구조를 복사합니다. |
 | `MathJax.tex2chtml` (7장) | `obsidian/mathjax.ts` | 표시 기능이 적용되지 않습니다. 연결하지 못하면 알림이 뜹니다. | `Copy diagnostics`에 MathJax에 관한 정보가 들어 있습니다. |
 | MathJax가 괄호의 단계를 적는 class 이름 (2.5) | `obsidian/bracket-size.ts` | brace를 씌워도 `\left...\right`가 그대로입니다. | `\left(\int x\right)`의 안을 선택하고 `U`를 누릅니다. |
+| 노트 탭의 내용 요소(`.view-content`)가 스크롤되지 않고 그 안의 편집기나 읽기 화면이 스크롤된다는 것 (15장) | `styles.css`, `obsidian/equations/preview.ts` | 돌아가기 버튼이 구석에 머물지 않고 글과 함께 움직이거나 보이지 않습니다. | 미리보기에서 수식을 클릭해 이동한 뒤 버튼의 자리를 봅니다. |
 | Live Preview가 인용문의 수식을 넣는 구조 (7장) | `styles.css`, `editor/highlight/quote-marks.ts` | 인용문의 수식 위아래에 빈 줄이 다시 보이거나, 줄 앞에 `>`가 보입니다. | 인용문 안에 별행 수식을 씁니다. |
 
 Tab과 Shift+Enter는 다른 플러그인이나 Obsidian의 동작(표, 목록)보다 먼저 받습니다. 플러그인이 할 일이 없을 때만 넘깁니다(5장).
@@ -369,3 +372,23 @@ Equation Citator에서 가져오는 부분은 층마다 `equations`라는 폴더
 **크기.** 설정 List Width와 List Height는 `main.ts`가 넣는 style의 규칙 하나가 됩니다(`candidates.ts`의 `listCss`). 대상은 항목을 담은 Obsidian의 목록 창(`.suggestion-container:has(.latex-toolkit-suggestion)`)이므로, 다른 목록(링크, 태그)에는 닿지 않습니다. 너비를 비워 두면 Obsidian이 정한 너비의 한도를 없애 수식에 맞는 너비가 되게 하고, 숫자가 있으면 그 너비로 고정합니다. 넘치는 수식은 항목 안에서 가로로 스크롤됩니다(`styles.css`).
 
 **확인하지 못한 것.** Obsidian의 목록 창은 플러그인 밖에서 돌릴 수 없어, 시험 도구는 "글이 바뀔 때마다 묻고, 열려 있으면 커서가 움직일 때도 묻고, ↑ ↓ Enter Esc만 가져간다"고 가정한 흉내로 확인했습니다. 크기는 Obsidian이 목록 창의 크기를 `.suggestion-container`의 `max-width`와 `max-height`로 정한다고 가정했습니다.
+
+## 15. 인용 미리보기와 이동
+
+인용 위에 마우스를 올리면 뜨는 창, 그 창에서의 이동, 돌아가기 버튼입니다. 동작은 [features.md](features.md) 16장에 있습니다.
+
+| 층 | 파일 | 하는 일 |
+|---|---|---|
+| core | `equations/candidates.ts` | `Candidate`에 수식이 시작하는 줄(`line`)이 있습니다. `cited`는 인용의 번호들에서 그 수식들을 인용의 순서로 냅니다. 수식이 없는 번호와 두 번 적은 번호는 뺍니다. |
+| obsidian | `equations/entry.ts` | 항목 하나(번호와 수식, 흐린 행)를 그립니다. 번호를 고르는 목록과 미리보기가 같이 씁니다. |
+| obsidian | `equations/citations.ts` | 인용이 속한 노트와 그 글(`noteOf`), 인용이 있는 탭(`viewOf`)을 알려 줍니다. 포함된 노트의 인용은 그려질 때 적어 둔 경로로 구분합니다. |
+| obsidian | `equations/preview.ts` | 마우스를 따라 창을 열고 닫고, 클릭하면 이동하고, 버튼을 관리합니다. |
+
+**창.** Obsidian의 hover 창을 쓰지 않고 직접 만든 요소입니다. `document`의 `mouseover`와 `mouseout`으로 인용(`.latex-toolkit-citation[data-numbers]`)에 들어오고 나가는 것을 봅니다. 들어오면 0.3초 뒤에 열고, 인용과 창을 모두 벗어나면 0.15초 뒤에 닫습니다. 이 여유로 마우스가 인용과 창 사이의 틈을 건넙니다. `mousedown`, `keydown`, `scroll`은 capture 단계에서 받아 창 밖의 것이면 닫습니다. 창은 `document.body`에 `position: fixed`로 놓고, MathJax가 수식의 크기를 정한 뒤(`finishRenderMath`)에 자리를 잡아 보이게 합니다. 아래와 위 중 들어가는 쪽에 두고, 어느 쪽에도 들어가지 않으면 넓은 쪽의 높이로 잘라 창 안에서 스크롤되게 합니다.
+
+**이동.** 공개된 API인 `view.currentMode.getScroll()`과 `applyScroll(line)`만 씁니다. 두 값은 줄 번호이고 Live Preview와 읽기 모드에서 같은 뜻입니다. 커서는 옮기지 않습니다. 이동할 수 있는 것은 인용이 있는 탭의 노트가 인용이 속한 노트와 같을 때뿐입니다.
+
+**버튼.** 탭의 `contentEl`에 넣은 `button` 하나입니다. 이동하기 직전의 `getScroll()` 값을 기억했다가 클릭하면 `applyScroll`로 되돌립니다. `editor-change`(그 탭), `active-leaf-change`(다른 노트의 탭), `file-open`(그 탭의 노트가 바뀜)에서 없앱니다. 창과 버튼은 `mousedown`의 기본 동작을 막아 편집기가 포커스를 잃지 않게 합니다.
+
+**확인하지 못한 것.** Obsidian의 `applyScroll`이 줄을 화면의 어디에 놓는지, 실제 탭에서 버튼이 놓이는 자리. 시험 도구(`test-tools/toolkit/preview/pre.cjs`)는 편집기 탭과 읽기 화면 탭의 흉내에 진짜 마우스를 움직여 확인합니다.
+
