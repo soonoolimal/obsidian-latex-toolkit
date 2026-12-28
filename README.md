@@ -7,6 +7,7 @@
 | [features.md](features.md) | 작동 설명. 무엇을 누르면 무엇이 나오는지, 설정, `snippets.js`와 `snippets.css`의 구성 | 쓰는 법을 찾을 때 |
 | [editing-rules.md](editing-rules.md) | 편집 규칙. 수식을 어떤 모양으로 적는지와 그 이유 | 새 snippet이나 기능을 정할 때 |
 | [plugin-design.md](plugin-design.md) | 구현 설명. 코드의 구조와 원리, Obsidian에 기대는 곳 | 코드를 고칠 때 |
+| [equation-citator.md](equation-citator.md) | 작업 기록. Equation Citator에서 가져올 기능, 정한 것과 남은 일 | Equation Citator 작업을 할 때 |
 | [custom/latex-suite/](custom/latex-suite) | 직접 고쳐 쓰던 Latex Suite와 예전 snippet | 예전 동작과 비교할 때 |
 
 ## 진행 상황
@@ -14,15 +15,12 @@
 | 부분 | 상태 |
 |---|---|
 | Latex Suite에서 가져오는 기능 | 끝났습니다. 세 문서가 지금의 코드를 설명합니다. |
-| Equation Citator에서 가져오는 기능 | 시작 전입니다. 가져올 기능부터 정합니다. |
+| Equation Citator에서 가져오는 기능 | 가져올 기능을 정했고, 자동 번호의 규칙을 정할 차례입니다([작업 기록](equation-citator.md)). |
 | Excalidraw 지원 | 이후에 구현합니다. |
 
 ## 남은 일
 
-정할 것:
-
-- Equation Citator에서 가져올 기능.
-- 본문의 `Eq. `([features.md](features.md) 6장)가 Equation Citator의 기능과 겹치는지.
+Equation Citator에서 정할 것은 [equation-citator.md](equation-citator.md)에 있습니다.
 
 이후 할 것:
 
