@@ -17,8 +17,6 @@ interface Place {
 	cells: Cells;
 	/** The current row up to the position, without the `> ` marks of a callout. */
 	row: string;
-	/** Where the row starts, after the `\\` before it. */
-	rowStart: number;
 	/** The current line up to the position, without the marks. */
 	line: string;
 	/** What follows in the environment, with the marks. */
@@ -54,22 +52,17 @@ export function leaveEnvironment(state: EditorState): TransactionSpec | null {
 }
 
 /**
- * Shift+Enter: ends the row with `\\`, or leaves a matrix from an empty row.
+ * Shift+Enter: ends the row with `\\`.
  *
  * @param casesComma Whether a row of `cases` gets a comma.
  */
 export function startNewRow(state: EditorState, casesComma: boolean): TransactionSpec | null {
 	const cursor = placeAtCursor(state);
 	if (!cursor || cursor.tex.mode === 'name') return null;
-	const isInline = cursor.formula.kind === 'inline';
-	const hasMark = cursor.line.trimEnd().endsWith('\\\\');
-	if (cursor.cells === 'matrix' && cursor.row.trim() === '' && isBlank(cursor) && (isInline || !hasMark)) {
-		return leaveFromEmptyRow(state, cursor);
-	}
-
 	const place = outOfBraces(state, cursor);
 	if (!place) return null;
-	const lineBreak = isInline ? ' ' : `\n${startOfNextLine(state, place.pos, place.formula)}`;
+	const hasMark = cursor.line.trimEnd().endsWith('\\\\');
+	const lineBreak = cursor.formula.kind === 'inline' ? ' ' : `\n${startOfNextLine(state, place.pos, place.formula)}`;
 	if (hasMark) return replaceSpaces(place, lineBreak);
 	const mark = /^[ \t]*\\\\\*?(?:[ \t]*\[[^\]\n]*\])?/.exec(place.after);
 	if (mark) return insert(place.pos + mark[0].length, lineBreak);
@@ -95,15 +88,13 @@ function placeAt(state: EditorState, pos: number): Place | null {
 
 	const line = state.doc.lineAt(pos);
 	const lineStart = Math.max(formula.from, line.from + quotePrefixLength(line.text, formula.quoteDepth));
-	const rowStart = formula.from + tex.rowStart;
 	return {
 		pos,
 		formula,
 		tex,
 		environment,
 		cells: cellsOf(environment),
-		row: dropQuoteMarks(state.sliceDoc(rowStart, pos), formula.quoteDepth),
-		rowStart,
+		row: dropQuoteMarks(state.sliceDoc(formula.from + tex.rowStart, pos), formula.quoteDepth),
 		line: state.sliceDoc(Math.min(pos, lineStart), pos),
 		after: state.sliceDoc(pos, pos + end.from),
 		start: formula.from + tex.environmentStart,
@@ -123,16 +114,6 @@ function outOfBraces(state: EditorState, place: Place): Place | null {
 	// More arguments or scripts may follow, as in `\frac{a}{b}` and `x_{i}^{2}`.
 	const length = closingAfter(place.row, place.after, (open, next) => isOut(open) && !/^[{_^]$/.test(next));
 	return length === null ? null : placeAt(state, place.pos + length);
-}
-
-/** Takes the empty row away together with the `\\` before it. */
-function leaveFromEmptyRow(state: EditorState, { pos, formula, rowStart, after, end }: Place): TransactionSpec {
-	const before = state.sliceDoc(formula.from, rowStart);
-	const mark = /[ \t]*\\\\\*?(?:\s*\[[^\]]*\])?$/.exec(before);
-	if (!mark) return moveTo(end.to);
-	const from = formula.from + mark.index;
-	const to = pos + (/^[ \t]*/.exec(after)?.[0].length ?? 0);
-	return { ...moveTo(end.to - (to - from)), changes: { from, to }, userEvent: 'input' };
 }
 
 /** Whether a row of `cases` still needs its comma (docs/features.md 5.1). */
