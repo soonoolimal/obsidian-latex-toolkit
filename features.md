@@ -731,22 +731,23 @@ caption 안에서는 Enter가 줄을 바꾸는 대신 다른 일을 합니다. �
 | `` `<span class="caption">` a ‸b `` | Enter | `` `<span class="caption">` a  ``<br>`‸b` | 코드나 수식 안에 적힌 `<span>`은 caption을 열지 않습니다. |
 | `<span class="caption">a ‸b` | Shift+Enter | `<span class="caption">a `<br>`‸b` | Shift+Enter는 줄을 바꿉니다. |
 
-**`ITEM`의 class(`math-caption`)에서는 새 줄을 다음 번호로 시작합니다.** `(a).`, `(b).`처럼 번호를 붙여 한 줄에 하나씩 적는 설명입니다. 다음 번호는 커서 앞에서 마지막으로 나온 번호의 다음 글자나 숫자입니다.
+**`ITEM`의 class(`math-caption`)에서는 새 줄을 다음 번호로 시작합니다.** `(a).`, `(b).`처럼 번호를 붙여 한 줄에 하나씩 적는 설명입니다. 다음 번호는 커서 앞에서 마지막으로 나온 번호의 다음 글자나 숫자입니다. 무엇이 번호인지는 명령 `Format captions`와 같은 방법으로 읽습니다(18.3).
 
 | 처음 | 누르는 키 | 결과 | 설명 |
 |---|---|---|---|
 | `‸` | `css-math-caption` Tab `x.` Enter `y.` Tab | `<span class="math-caption">(a). x.`<br>`(b). y.`<br>`</span>‸` |  |
 | `<span class="math-caption">(a). x. (b). y.‸` | Enter | `<span class="math-caption">(a). x. (b). y.`<br>`(c). ‸` | 한 줄에 번호가 여럿이면 마지막 번호를 잇습니다. |
 | `<span class="math-caption">(1). x.‸` | Enter | `<span class="math-caption">(1). x.`<br>`(2). ‸` | 숫자 |
+| `<span class="math-caption">(a). the same as (b).‸` | Enter | `<span class="math-caption">(a). the same as (b).`<br>`(b). ‸` | 문장을 끝내는 `(b).`는 번호가 아니므로 세지 않습니다. |
 | `<span class="math-caption">(a). x ‸y.` | Enter | `<span class="math-caption">(a). x`<br>`(b). ‸y.` | 커서 뒤의 글은 새 줄로 갑니다. |
 | `> <span class="math-caption">(a). x.‸` | Enter | `> <span class="math-caption">(a). x.`<br>`> (b). ‸` | callout 안 |
 | `<span class="math-caption">(a). x.‸` | Enter Backspace | `<span class="math-caption">(a). x.‸` | 직후의 Backspace는 Enter를 누르기 전으로 돌아갑니다. |
 | `<span class="math-caption">x.‸` | Enter | `<span class="math-caption">x.`<br>`‸` | 번호가 없으면 줄만 바꿉니다. |
 
 - 두 경우 모두 커서가 있는 문단에서 그 class의 `<span>`이 열려 있고 아직 닫히지 않았을 때 동작합니다. 문단은 빈 줄에서 끝납니다.
-- caption을 읽는 방법은 명령 `Format captions`(18장)와 같습니다. 인라인 수식과 인라인 코드 안에 적힌 `<span>`과 번호는 세지 않습니다. `BR`과 `ITEM`의 class를 함께 가진 `<span>`은 번호가 있는 caption으로 봅니다.
+- caption을 읽는 방법은 명령 `Format captions`(18장)와 같습니다. 수식, 인라인 코드, 노트 링크 안에 적힌 `<span>`과 번호는 세지 않습니다(18.4). `BR`과 `ITEM`의 class를 함께 가진 `<span>`은 번호가 있는 caption으로 봅니다.
 - 글을 선택한 채로 누르면 선택한 글이 지워지고 같은 일을 합니다.
-- 번호는 `(a).`처럼 괄호 안의 글자 하나나 숫자에 `.`이 붙은 것입니다. 커서 앞에 번호가 없거나 `(z).` 다음이면 줄만 바꿉니다.
+- 커서 앞에 번호가 없거나 `(z).` 다음이면 줄만 바꿉니다.
 - `mk`와 `dm`이 연 수식 안에서 치는 글자는 수식의 규칙(2장)을 따릅니다.
 - 여러 줄로 된 틀은 callout 표시와 목록의 들여쓰기를 이어받습니다(4.6).
 - 한글을 조합하는 중에는 동작하지 않습니다.
@@ -1164,6 +1165,13 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 | `\begin{cases}`<br>`x‸, \\`<br>`\end{cases}` | Shift+Enter | `\begin{cases}`<br>`x, \\`<br>`‸, \\`<br>`\end{cases}` | 이미 있는 쉼표 앞에서 Shift+Enter를 누르면 쉼표가 다음 줄로 넘어갑니다. |
 
 - 구간 `[0,1)`의 괄호는 짝이 없는 것으로 보고 빨간색으로 칠합니다.
+
+노트를 읽어서 고치는 명령(`Autonumber equations`, `Format captions`)은 Markdown을 다음만큼만 읽습니다.
+
+- 코드 블록은 ```` ``` ````나 `~~~`로 감싼 것만 코드로 읽습니다. 네 칸 들여쓰기로 만든 코드 블록 안의 수식과 caption은 본문의 것으로 읽습니다.
+- 표의 행은 `|`로 시작하는 줄만 표로 읽습니다. `|` 없이 시작하는 행에 있는 caption은 본문의 caption으로 읽으므로, `</span>`이 새 줄로 내려가 그 표가 끊어집니다.
+- caption 안에서 줄 맨 앞의 `>`는 callout 표시로 읽습니다.
+- 수식을 열지 않는 `$`(금액 등)가 caption의 `<br>` 옆에 있으면, 공백이 지워진 뒤 그 `$`가 뒤에 오는 `$`와 짝을 이뤄 수식으로 읽힐 수 있습니다. 글자로 쓰는 `$`는 `\$`로 적습니다.
 
 ## 13. 수식 번호
 
@@ -1584,6 +1592,8 @@ Obsidian이 인라인 수식을 그리는 곳이면 어디서나 보입니다.
 
 대상은 `snippets.js`의 `exceptions`에 class로 적은 caption입니다: `BR`(`caption`)과 `ITEM`(`math-caption`).
 
+명령이 바꾸는 것은 공백과 줄바꿈, 항목 끝의 마침표, 항목의 번호뿐입니다. 한 번 맞춘 노트에서 다시 실행하면 바뀌는 것이 없습니다.
+
 ### 18.1 모양
 
 여는 `<span …>` 바로 뒤에 내용이 오고, 닫는 `</span>`은 새 줄에 혼자 옵니다. 틀 `css-caption`과 `css-math-caption`이 넣는 모양입니다. 닫는 자리가 한 가지여야 caption이 어디서 끝나는지 소스에서 바로 보입니다.
@@ -1594,24 +1604,34 @@ Obsidian이 인라인 수식을 그리는 곳이면 어디서나 보입니다.
 | `<span class="caption">첫 줄</span>` | `<span class="caption">첫 줄`<br>`</span>` | 닫는 `</span>`을 새 줄로 내립니다. |
 | `<span class="math-caption">`<br>`(a). x.`<br>`(b). y.</span>` | `<span class="math-caption">(a). x.`<br>`(b). y.`<br>`</span>` |  |
 | `> <span class="caption">첫 줄</span>` | `> <span class="caption">첫 줄`<br>`> </span>` | callout 안에서는 새 줄이 callout 표시를 이어받습니다. |
+| `- <span class="caption">첫 줄</span>` | `- <span class="caption">첫 줄`<br>`  </span>` | 목록 안에서는 새 줄이 들여쓰기를 이어받습니다. |
 | `<span class="caption">첫 줄</span> 뒤의 글` | `<span class="caption">첫 줄`<br>`</span> 뒤의 글` | `</span>` 뒤에 있는 글은 그대로 둡니다. |
+| `> <span class="caption">a</span> <span class="caption">b</span>` | `> <span class="caption">a`<br>`> </span> <span class="caption">b`<br>`> </span>` | 앞 caption이 닫히는 줄에서 열린 caption도 같은 표시를 이어받습니다. |
 | `<span class="caption">첫 줄`<br>`</span>` | *(그대로)* | 이미 맞는 것 |
 
 ### 18.2 `<br>`
 
 `BR`의 caption에서는 `<br>` 앞뒤의 공백을 지웁니다. Enter가 `<br>`을 넣을 때와 같습니다(6장).
 
-| 실행 전 | 실행 후 |
-|---|---|
-| `<span class="caption">첫 줄, <br> 둘째 줄`<br>`</span>` | `<span class="caption">첫 줄,<br>둘째 줄`<br>`</span>` |
+| 실행 전 | 실행 후 | 설명 |
+|---|---|---|
+| `<span class="caption">첫 줄, <br> 둘째 줄`<br>`</span>` | `<span class="caption">첫 줄,<br>둘째 줄`<br>`</span>` |  |
+| `- <span class="caption">첫 줄 <br>`<br>`  <br> 둘째 줄`<br>`  </span>` | `- <span class="caption">첫 줄<br>`<br>`  <br>둘째 줄`<br>`  </span>` | 줄 맨 앞의 공백은 그대로 둡니다. |
 
-- 수식(`$…$`)과 인라인 코드 안에 적은 `<br>`은 그대로 둡니다.
+- 줄 맨 앞의 공백은 `<br>` 앞의 공백이 아니라 그 줄의 들여쓰기입니다. 지우면 목록 안의 줄이 목록 밖으로 나갑니다.
 
 ### 18.3 항목
 
-`ITEM`의 caption에서는 항목마다 두 가지를 맞춥니다. 항목은 `(a).` 같은 번호에서 다음 번호 앞까지입니다.
+`ITEM`의 caption에서는 항목마다 두 가지를 맞춥니다. 항목은 번호에서 다음 번호 앞까지입니다.
 
-**마침표.** 항목은 문장이므로 마침표로 끝냅니다. 문장 부호(`.`, `?`, `!`, `:`, `,`, `;`)로 끝나지 않는 항목에 `.`을 넣습니다.
+**번호는 항목을 여는 것입니다.** `(a).`처럼 괄호 안의 글자 하나나 숫자에 `.`이 붙고 앞뒤가 띄어진 것 가운데, 다음 둘 중 하나인 것을 번호로 읽습니다.
+
+- 뒤에 그 항목의 글이 이어지는 것. 줄 끝, `<br>`, 공백은 글이 아닙니다.
+- 줄 맨 앞에 있는 것. Enter가 다음 번호를 넣는 자리이므로(6장), 아직 글이 없어도 번호입니다.
+
+그래서 `the same as (b).`처럼 문장을 끝내는 `(b).`는 번호가 아닙니다. 뒤에 글이 없고 줄 맨 앞도 아니기 때문입니다. Enter도 같은 방법으로 번호를 읽습니다.
+
+**마침표.** 항목은 문장이므로 마침표로 끝냅니다. 문장 부호(`.`, `?`, `!`, `:`, `,`, `;`)로 끝나지 않는 항목에 `.`을 넣습니다. 마침표는 항목의 글 바로 뒤에 옵니다.
 
 | 실행 전 | 실행 후 | 설명 |
 |---|---|---|
@@ -1620,9 +1640,13 @@ Obsidian이 인라인 수식을 그리는 곳이면 어디서나 보입니다.
 | `<span class="math-caption">(a). x ($y$)`<br>`</span>` | `<span class="math-caption">(a). x ($y$).`<br>`</span>` | 닫는 괄호 뒤에 넣습니다. |
 | `<span class="math-caption">(a). x (y.)`<br>`</span>` | *(그대로)* | 괄호 안에서 문장이 끝났으면 넣지 않습니다. |
 | `<span class="math-caption">(a). x <br>`<br>`(b). y`<br>`</span>` | `<span class="math-caption">(a). x. <br>`<br>`(b). y.`<br>`</span>` | 항목 끝의 `<br>` 앞에 넣습니다. |
+| `<span class="math-caption">(a). x`<br>`<br>`<br>`(b). y`<br>`</span>` | `<span class="math-caption">(a). x.`<br>`<br>`<br>`(b). y.`<br>`</span>` | `<br>`이 다음 줄에 혼자 있어도 글 뒤에 넣습니다. |
 | `<span class="math-caption">(a). x?`<br>`</span>` | *(그대로)* |  |
 | `<span class="math-caption">(a). `<br>`(b). y`<br>`</span>` | `<span class="math-caption">(a). `<br>`(b). y.`<br>`</span>` | 빈 항목은 그대로 둡니다. |
 | `<span class="math-caption">설명`<br>`</span>` | *(그대로)* | 번호가 없는 caption은 그대로 둡니다. |
+| `<span class="math-caption">(a). x. (b). the same as (a)`<br>`</span>` | `<span class="math-caption">(a). x. (b). the same as (a).`<br>`</span>` | 다른 항목을 가리키는 말로 끝나도 넣습니다. 그 `(a).`는 번호가 되지 않습니다. |
+| `<span class="math-caption">(a). as in`<br>`(b)`<br>`(b). y.`<br>`</span>` | *(그대로)* | 줄에 혼자 있는 `(b)` 뒤에는 넣지 않습니다. 넣으면 줄 맨 앞의 번호가 됩니다. |
+| `<span class="math-caption">(a). x:`<br>`$$`<br>`y`<br>`$$`<br>`(b). z`<br>`</span>` | `<span class="math-caption">(a). x:`<br>`$$`<br>`y`<br>`$$`<br>`(b). z.`<br>`</span>` | 별행 수식으로 끝나는 항목에는 넣지 않습니다. 마침표가 수식 아래에 따로 놓이기 때문입니다. |
 
 **번호의 순서.** 첫 번호에서 시작해 차례대로 다시 매깁니다. Enter가 다음 번호를 넣을 때와 같은 순서입니다(6장).
 
@@ -1633,12 +1657,32 @@ Obsidian이 인라인 수식을 그리는 곳이면 어디서나 보입니다.
 | `<span class="math-caption">(b). x. (d). y.`<br>`</span>` | `<span class="math-caption">(b). x. (c). y.`<br>`</span>` | 첫 번호는 바꾸지 않습니다. |
 | `<span class="math-caption">(1). x. (3). y.`<br>`</span>` | `<span class="math-caption">(1). x. (2). y.`<br>`</span>` | 숫자 |
 | `<span class="math-caption">(a). x. (1). y.`<br>`</span>` | *(그대로)* | 글자와 숫자가 섞여 있으면 번호를 바꾸지 않습니다. |
+| `<span class="math-caption">(a). x. (b). the same as (a). (d). z.`<br>`</span>` | `<span class="math-caption">(a). x. (b). the same as (a). (c). z.`<br>`</span>` | 문장을 끝내는 `(a).`는 번호가 아니므로 그대로 둡니다. |
 
-- 번호는 `(a).`처럼 괄호 안의 글자 하나나 숫자에 `.`이 붙고, 앞뒤가 띄어져 있는 것입니다. 문장 안에 그렇게 적은 것도 번호로 읽습니다.
-- 수식(`$…$`)과 인라인 코드 안에 있는 것은 번호로 읽지 않습니다.
+- 문장 안에 적은 `(b).` 뒤에 같은 줄에서 글이 이어지면(`see (b). Then …`) 번호로 읽습니다. 글만으로는 번호와 구별할 수 없기 때문입니다.
 - `z` 다음 번호가 필요해지면 번호를 바꾸지 않습니다.
 
-### 18.4 알림과 되돌리기
+### 18.4 읽지 않는 곳
+
+다음 안에 적힌 것은 읽지 않습니다. 그 안의 `<span>`, `<br>`, 번호는 caption의 것으로 세지 않고, 그 안은 바뀌지 않습니다.
+
+- 수식(`$…$`, `$$…$$`)과 인라인 코드. 적힌 그대로가 내용입니다.
+- 노트 링크(`[[…]]`). 링크의 이름은 노트의 이름이라, 바꾸면 링크가 끊어집니다.
+- 코드 블록과 properties.
+
+| 실행 전 | 실행 후 | 설명 |
+|---|---|---|
+| `` <span class="caption">a $x <br> y$ b `c <br> d` ``<br>`</span>` | *(그대로)* | 수식과 코드 안의 `<br>` |
+| `<span class="math-caption">(a). see [[Proof (c). First part]]. (c). y.`<br>`</span>` | `<span class="math-caption">(a). see [[Proof (c). First part]]. (b). y.`<br>`</span>` | 링크 이름 안의 `(c).`는 번호가 아닙니다. |
+| `<span class="math-caption">(a). x:`<br>`$$`<br>`f (c). g`<br>`$$`<br>`(c). z.`<br>`</span>` | `<span class="math-caption">(a). x:`<br>`$$`<br>`f (c). g`<br>`$$`<br>`(b). z.`<br>`</span>` | 별행 수식 안의 `(c).`도 번호가 아닙니다. |
+
+다음 caption은 그대로 둡니다.
+
+- 표의 행, 제목 줄, callout의 제목 줄에 있는 caption. 한 줄이어야 하는 곳이라 `</span>`을 새 줄로 내릴 수 없습니다.
+- 같은 문단 안에서 닫히지 않은 caption. 문단은 빈 줄에서 끝나고, 코드 블록이 시작하는 줄에서도 끝납니다.
+- 내용이 없는 caption.
+
+### 18.5 알림과 되돌리기
 
 | 실행 전 | 실행 후 | 알림 |
 |---|---|---|
@@ -1648,7 +1692,4 @@ Obsidian이 인라인 수식을 그리는 곳이면 어디서나 보입니다.
 
 - 알림은 고친 caption의 수를 알려 줍니다.
 - 편집 모드에서는 노트가 한 번에 바뀌므로 Ctrl+Z 한 번으로 돌아갑니다. 읽기 모드에서는 파일을 고치므로 되돌릴 수 없습니다.
-- 코드 블록, 인라인 코드, properties 안의 caption은 건드리지 않습니다.
-- 표의 칸과 제목 줄에 있는 caption도 건드리지 않습니다. 한 줄이어야 하는 곳이라 `</span>`을 새 줄로 내릴 수 없습니다.
 - 노트가 Windows 방식의 줄바꿈(CRLF)을 쓰면 새 줄도 그 방식으로 넣습니다.
-- 같은 문단 안에서 닫히지 않은 caption과 내용이 없는 caption도 그대로 둡니다. 문단은 빈 줄에서 끝납니다.
