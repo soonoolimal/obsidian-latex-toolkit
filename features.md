@@ -305,6 +305,7 @@ Latex Suite의 기능 중 가져오지 않은 것: `/` 자동 분수(분수는 `
 | `alix&=y` | `\begin{align*}`<br>`x &= y‸`<br>`\end{align*}` | 그 밖의 환경에서는 `&`와 연산자 뒤, 그리고 `&` 앞 |
 | `alixteqy` | `\begin{align*}`<br>`x &= y‸`<br>`\end{align*}` | `teq`는 `&=`입니다. |
 | `alix\\` | `\begin{align*}`<br>`x \\‸`<br>`\end{align*}` | 식 뒤의 `\\` 앞 |
+| `xquady` | `x \qquad y‸` | 식 뒤의 `\qquad` 앞. `quad`와 `qquad`는 둘 다 `\qquad`입니다([editing-rules.md](editing-rules.md) 3.7). |
 | `\\` | `\\‸` | 앞에 식이 없으면 넣지 않습니다. |
 | `alix=y` | `\begin{align*}`<br>`x=y‸`<br>`\end{align*}` | `&`가 없는 `=`에는 넣지 않습니다. |
 
