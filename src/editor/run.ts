@@ -13,11 +13,12 @@ import { symbolBefore } from '../core/engine/symbol';
 import type { NameTable, NameTables } from '../core/snippets/table';
 import { operatorClass } from '../core/tex/classes';
 import { dropQuoteMarks, quotePrefixLength } from '../core/tex/lines';
+import { rowAbove } from '../core/tex/rows';
 import { scanTex } from '../core/tex/scan';
 import { takesBracket, tokenize } from '../core/tex/tokens';
 import { beforeResizing, enlargeAround } from './brackets/resize';
 import { getCursorContext, startOfNextLine } from './context';
-import { type Edit, insertPlainly, replaceTexts } from './edit';
+import { type Around, type Edit, insertPlainly, replaceTexts } from './edit';
 import { getSession, insertAt, type Place, type Run, runAt } from './session';
 
 /**
@@ -50,7 +51,7 @@ export function typeCharacter(
 	return replaceTexts(state, resized.edits, {
 		userEvent: joins ? JOIN : 'input.type',
 		continues: runs.some((run) => run.kind === 'formula'),
-		around: resized.around,
+		around: [...resized.around, ...marksOf(edits)],
 	});
 }
 
@@ -87,6 +88,36 @@ const JOIN = 'input.type.compose';
 
 interface TypedEdit extends Edit {
 	joins: boolean;
+	/** The `&` that the row above gets or loses with this edit. */
+	mark: Around | null;
+}
+
+/** Two cursors may hang on the same row. */
+function marksOf(edits: readonly ({ mark: Around | null } | null)[]): Around[] {
+	const marks = new Map<number, Around>();
+	for (const edit of edits) if (edit?.mark) marks.set(edit.mark.from, edit.mark);
+	return [...marks.values()];
+}
+
+/**
+ * A row that hangs on the row above starts at the column, as `&\qquad\text{where }` does. The
+ * row above has to start there as well, so it gets an `&` in front when it has none
+ * (docs/features.md 5.3). The `&` goes away again when the run no longer needs it.
+ */
+function markRowAbove(state: EditorState, run: Run, hangs: boolean): { mark: Around | null; marksRowAbove: boolean } {
+	const unchanged = { mark: null, marksRowAbove: hangs && run.marksRowAbove };
+	if (!hangs && !run.marksRowAbove) return unchanged;
+	const { formula } = getCursorContext(state, run.from);
+	if (!formula) return unchanged;
+	const source = state.sliceDoc(formula.from, run.from);
+	const above = rowAbove(source, formula.quoteDepth);
+	if (!above) return unchanged;
+	const from = formula.from + above.start;
+	if (hangs && above.cells === 0) return { mark: { from, to: from, insert: '&', was: null }, marksRowAbove: true };
+	if (!hangs && above.cells === 1 && source[above.start] === '&') {
+		return { mark: { from, to: from + 1, insert: '', was: null }, marksRowAbove: false };
+	}
+	return unchanged;
 }
 
 function typeAt(
@@ -114,12 +145,14 @@ function typeAt(
 	// Signs may mean more to the editor, such as closing a pair. A `'` is a prime here, not half a pair.
 	if (isPlain && !/[A-Za-z0-9\\']/.test(char)) return null;
 
+	const { mark, marksRowAbove } = markRowAbove(state, run, rendered.hangsOnRowAbove);
 	return {
 		from: run.from,
 		to: end,
 		text: run.text,
-		...finishRun(next, rendered),
+		...finishRun({ ...next, marksRowAbove }, rendered),
 		joins: known !== null && known.growing && isUnsettled(known),
+		mark,
 	};
 }
 
@@ -130,19 +163,20 @@ function rewriteRuns(
 	change: (run: Run) => { pieces: Piece[]; next: Run | null } | null,
 ): TransactionSpec | null {
 	const { runs } = getSession(state);
-	const edits: Edit[] = [];
+	const edits: (Edit & { mark: Around | null })[] = [];
 	for (const run of runs) {
 		if (run.kind !== 'formula') return null;
 		const changed = change(run);
 		if (!changed) return null;
 		const end = run.from + run.text.length;
 		const rendered = renderRun(changed.pieces, run, state.sliceDoc(end, end + 1));
-		const finished = finishRun(changed.next ?? run, rendered);
-		edits.push({ from: run.from, to: end, text: run.text, ...finished, run: changed.next && finished.run });
+		const { mark, marksRowAbove } = markRowAbove(state, run, rendered.hangsOnRowAbove);
+		const finished = finishRun({ ...(changed.next ?? run), marksRowAbove }, rendered);
+		edits.push({ from: run.from, to: end, text: run.text, ...finished, run: changed.next && finished.run, mark });
 	}
 	if (edits.length === 0) return null;
 	const resized = enlargeAround(state, edits);
-	return replaceTexts(state, resized.edits, { userEvent, continues: true, around: resized.around });
+	return replaceTexts(state, resized.edits, { userEvent, continues: true, around: [...resized.around, ...marksOf(edits)] });
 }
 
 function getPlace(state: EditorState, pos: number, limit: number, tables: NameTables): Place | null {
@@ -205,6 +239,7 @@ function createRun(place: Place, pos: number, typed: string): Run {
 		others: [],
 		growing: false,
 		closed: false,
+		marksRowAbove: false,
 	};
 }
 

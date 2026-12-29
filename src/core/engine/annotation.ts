@@ -17,11 +17,15 @@ export interface Spot {
 const PAIRED = /^(?:align(?:ed|at|edat)?|flalign|xalignat)\*?$/;
 const CASES = /^[dr]*cases\*?$/;
 
-export function annotationPrefix({ environment, braceDepth, cellsBefore, row }: Spot): string {
-	const isPaired = environment !== null && braceDepth === 0 && PAIRED.test(environment);
+/** What a note on a row of its own starts with. The row above must start with `&` to stand in line with it. */
+export const ROW_INDENT = '&\\qquad';
+
+export function annotationPrefix(spot: Spot): string {
+	const { environment, braceDepth, cellsBefore, row } = spot;
+	const isPaired = hasPairs(spot);
 	const tokens = tokenize(row).filter((token) => token.trim() !== '');
 	const last = tokens[tokens.length - 1];
-	if (last === undefined) return isPaired ? '&\\qquad' : '';
+	if (last === undefined) return isPaired ? ROW_INDENT : '';
 	if (last === '&' && tokens.length === 1) return isPaired ? '\\qquad' : '';
 	// The column of the note is there already, or a gap in front of it, or there is no formula yet.
 	if (last === '&' || isGap(last) || /^\\?[{([]$/.test(last)) return '';
@@ -29,6 +33,15 @@ export function annotationPrefix({ environment, braceDepth, cellsBefore, row }: 
 	if (isPaired && cellsBefore <= 1) return '&&';
 	if (isCases(environment) && braceDepth === 0 && cellsBefore === 0) return '&';
 	return '\\qquad';
+}
+
+/** Whether the piece is the first thing in a row of an environment with pairs of columns. */
+export function opensRow(spot: Spot): boolean {
+	return hasPairs(spot) && spot.row.trim() === '';
+}
+
+function hasPairs({ environment, braceDepth }: Spot): boolean {
+	return environment !== null && braceDepth === 0 && PAIRED.test(environment);
 }
 
 export function isCases(environment: string | null): boolean {

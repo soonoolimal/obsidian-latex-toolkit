@@ -1,7 +1,7 @@
 /** Writes out the pieces of a run: names become commands, and spaces go where they are needed. */
 import type { NameTable } from '../snippets/table';
 import { scanTex } from '../tex/scan';
-import { annotationPrefix, type Spot } from './annotation';
+import { annotationPrefix, opensRow, ROW_INDENT, type Spot } from './annotation';
 import type { Piece } from './cut';
 import { attach } from './scripts';
 import { cellsOf, needsSpace, type Cells } from './space';
@@ -48,6 +48,11 @@ export interface Rendered {
 	stops: Stop[];
 	/** The last pieces that turned into something else, from `index` up to `end`. */
 	conversion: { index: number; end: number; isTemplate: boolean } | null;
+	/**
+	 * Whether the run opens a row that hangs on the row above, as `&\qquad\text{where }` and
+	 * `\Leftrightarrow\;&` do. That row then has to start with `&` as well (docs/features.md 5.3).
+	 */
+	hangsOnRowAbove: boolean;
 }
 
 /** What a piece adds to the text. */
@@ -58,6 +63,7 @@ interface Addition {
 	isConverted: boolean;
 	/** The part of the text that it replaces. Without it, it goes to the end. */
 	replaces?: { from: number; to: number };
+	hangsOnRowAbove?: boolean;
 }
 
 /** A template whose hole 0 is being written. */
@@ -72,6 +78,7 @@ export function render(pieces: Piece[], table: NameTable, around: Surroundings):
 	let text = around.lead;
 	let typed = 0;
 	let conversion: Rendered['conversion'] = null;
+	let hangsOnRowAbove = false;
 	const open: OpenTemplate[] = [];
 
 	for (let index = 0; index < pieces.length; ) {
@@ -81,6 +88,7 @@ export function render(pieces: Piece[], table: NameTable, around: Surroundings):
 		const spot = spotAt(around, text);
 		const added = add(pieces, index, table, left, around.before.length + floor, isNew, spot);
 		const { length, isConverted, replaces } = added;
+		if (added.hangsOnRowAbove) hangsOnRowAbove = true;
 		const parts = onOwnLine(indentLines(added.parts, around.lineStart), currentLine(around, text), around.lineStart);
 		const letters = pieces.slice(index, index + length).map((piece) => piece.typed);
 		const first = typeof parts[0] === 'string' ? parts[0] : '';
@@ -123,7 +131,7 @@ export function render(pieces: Piece[], table: NameTable, around: Surroundings):
 		text = text.slice(0, start) + filled.text;
 	}
 	if (/\\[A-Za-z]+$/.test(text) && /^[A-Za-z]/.test(around.after)) text += ' ';
-	return { text, cursor, anchor, stops, conversion };
+	return { text, cursor, anchor, stops, conversion, hangsOnRowAbove };
 }
 
 /**
@@ -185,14 +193,21 @@ function add(
 		return place?.isLetter && !place.hasScripts ? { ...plain, ...place, isConverted: true } : plain;
 	}
 
-	const output = piece.kind === 'name' ? table.outputOf(piece.typed) : null;
+	const named = piece.kind === 'name' ? table.outputOf(piece.typed) : null;
+	if (named?.kind === 'leading' && opensRow(spot)) {
+		// `&` cuts the symbol off from what follows, so the gap of a relation is written out.
+		return { ...plain, parts: [`${named.command}\\;&`], isConverted: true, hangsOnRowAbove: true };
+	}
+	const output = named?.kind === 'leading' ? named.otherwise : named;
 	switch (output?.kind) {
 		case 'text':
 			return { ...plain, parts: [output.text], isConverted: true };
 		case 'template':
 			return { ...plain, parts: output.parts, isConverted: true };
-		case 'annotation':
-			return { ...plain, parts: [annotationPrefix(spot), ...output.parts], isConverted: true };
+		case 'annotation': {
+			const prefix = annotationPrefix(spot);
+			return { ...plain, parts: [prefix, ...output.parts], isConverted: true, hangsOnRowAbove: prefix === ROW_INDENT };
+		}
 		case 'wrapper': {
 			const wrapped = wrap(pieces, index, table);
 			return wrapped ? { ...wrapped, isConverted: true } : plain;

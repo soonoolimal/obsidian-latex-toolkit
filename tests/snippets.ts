@@ -9,4 +9,5 @@ const text = readFileSync(new URL('../snippets.js', import.meta.url), 'utf8');
 
 export const data = validateSnippets(parseSnippetFile(text)).data;
 export const noteWords = readWords(DEFAULT_SETTINGS.noteWords);
-export const tables = buildTables(data, { noteWords });
+export const leadingSymbols = readWords(DEFAULT_SETTINGS.leadingSymbols);
+export const tables = buildTables(data, { noteWords, leadingSymbols });

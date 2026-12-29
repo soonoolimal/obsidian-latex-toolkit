@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildTables } from '../../src/core/snippets/table';
-import { data, noteWords } from '../snippets';
+import { data, leadingSymbols, noteWords } from '../snippets';
 import { Typist } from './typing';
 
 beforeEach(() => void vi.useFakeTimers());
@@ -24,8 +24,6 @@ describe('environments', () => {
 		['f(x)=case', 'f(x)=\\begin{cases}\n‸\n\\end{cases}'],
 		['mat', '\\begin{bmatrix}\n‸\n\\end{bmatrix}'],
 		['arrayc⇥1', '\\begin{array}{cc}\n1‸\n\\end{array}'],
-		['dalia⇥b⇥c', '\\begin{align*}\n&a \\\\\nb\\;&c‸\n\\end{align*}'],
-		['talia⇥where', '\\begin{align*}\n&a, \\\\\n&\\qquad\\text{where }‸\n\\end{align*}'],
 		['mat⌫', 'ma‸'],
 		['mat↶', 'mat‸'],
 	])('%s becomes %s', (keys, expected) => {
@@ -97,7 +95,7 @@ describe('notes', () => {
 	it.each([
 		['align*', 'xteqywhere', 'x &= y &&\\text{where }‸'],
 		['align*', 'x where y', 'x &&\\text{where } y‸'],
-		['align*', 'x⏎wherey', 'x \\\\\n&\\qquad\\text{where }y‸'],
+		['align*', 'x⏎wherey', '&x \\\\\n&\\qquad\\text{where }y‸'],
 		['align*', 'xcausey', 'x &&\\because y‸'],
 		['align*', 'xdescy', 'x &&(y‸)'],
 		['cases', 'x if', 'x &\\text{if }‸'],
@@ -115,6 +113,82 @@ describe('notes', () => {
 	it('works without an environment', () => {
 		expect(type('xwhere')).toBe('x \\qquad\\text{where }‸');
 		expect(type('where')).toBe('\\text{where }‸');
+	});
+});
+
+describe('rows that hang on the row above', () => {
+	it.each([
+		['x,⏎where', '&x, \\\\\n&\\qquad\\text{where }‸'],
+		['x⏎if', '&x \\\\\n&\\qquad\\text{if }‸'],
+		['x=y⏎s.t.', '&x=y \\\\\n&\\qquad\\text{s.t. }‸'],
+		['x,⏎wherey,⏎wherez', '&x, \\\\\n&\\qquad\\text{where }y, \\\\\n&\\qquad\\text{where }z‸'],
+	])('a note puts & in front of the row above: %s', (keys, expected) => {
+		expect(typeIn('align*', '‸', keys)).toBe(expected);
+	});
+
+	it.each([
+		['A⏎<>B', '&A \\\\\n\\Leftrightarrow\\;&B‸'],
+		['A⏎=>B', '&A \\\\\n\\Rightarrow\\;&B‸'],
+		['A⏎causeB', '&A \\\\\n\\because\\;&B‸'],
+		['A⏎thereforeB', '&A \\\\\n\\therefore\\;&B‸'],
+		['A⏎<>B⏎<>C', '&A \\\\\n\\Leftrightarrow\\;&B \\\\\n\\Leftrightarrow\\;&C‸'],
+		['<>B', '\\Leftrightarrow\\;&B‸'],
+	])('a leading symbol stands before the column: %s', (keys, expected) => {
+		expect(typeIn('align*', '‸', keys)).toBe(expected);
+	});
+
+	it.each([
+		['align*', 'xteqy⏎where', 'x &= y \\\\\n&\\qquad\\text{where }‸'],
+		['align*', 'xteqy⏎<>z', 'x &= y \\\\\n\\Leftrightarrow\\;&z‸'],
+		['align*', '&x⏎where', '&x \\\\\n&\\qquad\\text{where }‸'],
+	])('leaves a row above that has its & alone: %s, %s', (environment, keys, expected) => {
+		expect(typeIn(environment, '‸', keys)).toBe(expected);
+	});
+
+	it.each([
+		['align*', 'x<>y', 'x\\Leftrightarrow y‸'],
+		['align*', 'A⏎x<>y', 'A \\\\\nx\\Leftrightarrow y‸'],
+		['align*', 'A⏎<=B', 'A \\\\\n\\Leftarrow B‸'],
+		['gather*', 'A⏎<>B', 'A \\\\\n\\Leftrightarrow B‸'],
+		['cases', 'A⏎<>', 'A, \\\\\n\\Leftrightarrow‸'],
+	])('a symbol elsewhere stays a symbol in %s: %s', (environment, keys, expected) => {
+		expect(typeIn(environment, '‸', keys)).toBe(expected);
+	});
+
+	it('is not in a formula without an environment', () => {
+		expect(type('<>B')).toBe('\\Leftrightarrow B‸');
+	});
+
+	it('takes the & away again with what needed it', () => {
+		expect(typeIn('align*', '‸', 'x,⏎where⌫')).toBe('x, \\\\\nwher‸');
+		expect(typeIn('align*', '‸', 'x,⏎where↶')).toBe('x, \\\\\nwhere‸');
+		expect(typeIn('align*', '‸', 'A⏎<>⌫')).toBe('A \\\\\n<‸');
+		expect(typeIn('align*', '‸', 'A⏎<>↶')).toBe('A \\\\\n<>‸');
+		// An & that was there before stays.
+		expect(typeIn('align*', '&x, \\\\\n‸', 'where⌫')).toBe('&x, \\\\\nwher‸');
+	});
+
+	it('keeps the & once typing goes on', () => {
+		expect(typeIn('align*', '‸', 'x,⏎where y⌫')).toBe('&x, \\\\\n&\\qquad\\text{where } ‸');
+	});
+
+	it('finds the row above in a callout, after a gap and over several lines', () => {
+		const inCallout = new Typist('> $$\n> \\begin{align*}\n> x, \\\\\n> ‸\n> \\end{align*}\n> $$').type('where').text;
+		expect(inCallout).toBe('> $$\n> \\begin{align*}\n> &x, \\\\\n> &\\qquad\\text{where }‸\n> \\end{align*}\n> $$');
+		expect(typeIn('align*', 'x \\\\[0.5em]\n‸', 'where')).toBe('&x \\\\[0.5em]\n&\\qquad\\text{where }‸');
+		expect(typeIn('align*', 'x\n+ y, \\\\\n‸', 'where')).toBe('&x\n+ y, \\\\\n&\\qquad\\text{where }‸');
+	});
+
+	it('follows the settings', () => {
+		const typeWith = (options: Parameters<typeof buildTables>[1], keys: string): string => {
+			const typist = new Typist('$$\n\\begin{align*}\n‸\n\\end{align*}\n$$', 100, { tables: buildTables(data, options) });
+			return typist.type(keys).text.split('\n').slice(2, -2).join('\n');
+		};
+		expect(typeWith({ noteWords }, 'A⏎<>B')).toBe('A \\\\\n\\Leftrightarrow B‸');
+		expect(typeWith({ noteWords }, 'A⏎causeB')).toBe('&A \\\\\n&\\qquad\\because B‸');
+		expect(typeWith({ noteWords, leadingSymbols: ['\\Leftarrow'] }, 'A⏎<=B')).toBe('&A \\\\\n\\Leftarrow\\;&B‸');
+		expect(typeWith({ noteWords, leadingSymbols, annotationPrefix: false }, 'x⏎where')).toBe('x \\\\\n\\text{where }‸');
+		expect(typeWith({ noteWords, leadingSymbols, annotationPrefix: false }, 'A⏎causeB')).toBe('&A \\\\\n\\because\\;&B‸');
 	});
 });
 

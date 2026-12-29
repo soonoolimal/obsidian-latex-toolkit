@@ -11,7 +11,20 @@ import type { SnippetData, SnippetEntry } from './validate';
 export type FormulaKind = 'inline' | 'block';
 
 /** What a name turns into. */
-export type Output =
+export type Output = PlainOutput | LeadingOutput;
+
+/**
+ * A symbol that joins a row to the row above, such as `\Leftrightarrow`. At the start of a row
+ * of align it stands before the column, as in `\Leftrightarrow\;&` (docs/features.md 5.3).
+ */
+export interface LeadingOutput {
+	kind: 'leading';
+	command: string;
+	/** What the name turns into anywhere else. */
+	otherwise: PlainOutput;
+}
+
+export type PlainOutput =
 	| { kind: 'text'; text: string }
 	| { kind: 'template'; parts: TemplatePart[] }
 	/** Goes around the next symbol, or before it, as in `\,dx`. */
@@ -58,6 +71,8 @@ export interface TableOptions {
 	annotationPrefix?: boolean;
 	/** Words that turn into a note, such as `where` into `\text{where }`. Names in snippets.js go first. */
 	noteWords?: string[];
+	/** Commands that stand before the column at the start of a row, such as `\Leftrightarrow` (docs/features.md 5.3). */
+	leadingSymbols?: string[];
 	/** Whether the names in `text.custom` exist (docs/features.md 10.5). */
 	custom?: boolean;
 	/** Those of them that do not. */
@@ -84,7 +99,7 @@ function buildTable(
 	entries: SnippetEntry[],
 	split: [string, string][],
 	kind: FormulaKind,
-	{ annotationPrefix = true }: TableOptions,
+	{ annotationPrefix = true, leadingSymbols = [] }: TableOptions,
 ): NameTable {
 	const names = new Map<string, SnippetEntry>();
 	const outputs = new Map<string, Output>();
@@ -93,8 +108,10 @@ function buildTable(
 		const { name } = entry;
 		if (NOT_NAMES.includes(entry.group) || names.has(name)) continue;
 		names.set(name, entry);
-		const output = makeOutput(entry, kind);
-		if (output?.kind === 'annotation' && !annotationPrefix) outputs.set(name, { ...output, kind: 'template' });
+		const made = makeOutput(entry, kind);
+		const output: PlainOutput | null = made?.kind === 'annotation' && !annotationPrefix ? { ...made, kind: 'template' } : made;
+		const command = output && commandOf(output);
+		if (output && command !== null && leadingSymbols.includes(command)) outputs.set(name, { kind: 'leading', command, otherwise: output });
 		else if (output) outputs.set(name, output);
 		for (let length = 1; length < name.length; length++) beginnings.add(name.slice(0, length));
 	}
@@ -103,7 +120,8 @@ function buildTable(
 	const visuals = new Map<string, TemplatePart[]>();
 	for (const entry of entries) {
 		if (entry.group === 'math.visual') visuals.set(entry.name, parseTemplate(entry.result[kind]));
-		const output = outputs.get(entry.name);
+		const named = outputs.get(entry.name);
+		const output = named?.kind === 'leading' ? named.otherwise : named;
 		if (entry.group === 'math.expand' && output?.kind === 'text') {
 			expansions.set(output.text, parseTemplate(entry.result[kind]));
 		}
@@ -124,8 +142,17 @@ function buildTable(
 	};
 }
 
+/** The command that the name stands for and nothing else, as `\because` for `cause`. */
+function commandOf(output: PlainOutput): string | null {
+	const text = output.kind === 'text' ? output.text : output.kind === 'template' || output.kind === 'annotation' ? output.parts : null;
+	const whole = typeof text === 'string' ? text : text?.every((part) => typeof part === 'string') ? text.join('') : null;
+	return whole !== null && /^\\[A-Za-z]+$/.test(whole) ? whole : null;
+}
+
 function textsOf(output: Output): string[] {
 	switch (output.kind) {
+		case 'leading':
+			return textsOf(output.otherwise);
 		case 'text':
 			return [output.text];
 		case 'template':
@@ -141,7 +168,7 @@ function textsOf(output: Output): string[] {
 }
 
 /** `null` for the groups whose names are not read from what is typed. */
-function makeOutput({ name, group, category, result }: SnippetEntry, kind: FormulaKind): Output | null {
+function makeOutput({ name, group, category, result }: SnippetEntry, kind: FormulaKind): PlainOutput | null {
 	const text = result[kind];
 	switch (group) {
 		case 'math.names':

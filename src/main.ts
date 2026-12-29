@@ -35,6 +35,7 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 	private readonly snippets = new SnippetsFile(this, () => ({
 		annotationPrefix: this.settings.annotationPrefix,
 		noteWords: readWords(this.settings.noteWords),
+		leadingSymbols: readWords(this.settings.leadingSymbols),
 		custom: this.settings.custom,
 		customOff: this.settings.customOff,
 		colors: colorsOf(this.settings.palette).keys(),

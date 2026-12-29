@@ -28,6 +28,8 @@ export interface Settings {
 	annotationPrefix: boolean;
 	/** Words with spaces between them, because some of them contain a comma. */
 	noteWords: string;
+	/** Commands with spaces between them, such as `\Leftrightarrow`. Each stands before the column at the start of a row. */
+	leadingSymbols: string;
 	/** Whether the names in the group `custom` and their styles in custom.css are used. */
 	custom: boolean;
 	/** The names of that group that are turned off one by one. New names are on. */
@@ -69,6 +71,7 @@ export const DEFAULT_SETTINGS: Settings = {
 	casesComma: true,
 	annotationPrefix: true,
 	noteWords: 'where if s.t. i.e.,',
+	leadingSymbols: '\\Leftrightarrow \\Rightarrow \\because \\therefore',
 	custom: true,
 	customOff: [],
 	numberByHeadings: true,
@@ -89,7 +92,7 @@ export function readSettings(data: unknown): Settings {
 		const value = saved[key];
 		return typeof value === 'boolean' ? value : fallback;
 	};
-	const { rowGapSize, rowGapEnvironments, labelSizes, palette, noteWords, customOff, citationColor, otherColor, missingColor, flashColor } = saved;
+	const { rowGapSize, rowGapEnvironments, labelSizes, palette, noteWords, leadingSymbols, customOff, citationColor, otherColor, missingColor, flashColor } = saved;
 	const size = (value: unknown): string => (typeof value === 'string' && checkListSize(value.trim()) === null ? value.trim() : '');
 	return {
 		rowGap: flag('rowGap', DEFAULT_SETTINGS.rowGap),
@@ -106,6 +109,7 @@ export function readSettings(data: unknown): Settings {
 		casesComma: flag('casesComma', DEFAULT_SETTINGS.casesComma),
 		annotationPrefix: flag('annotationPrefix', DEFAULT_SETTINGS.annotationPrefix),
 		noteWords: typeof noteWords === 'string' ? noteWords : DEFAULT_SETTINGS.noteWords,
+		leadingSymbols: typeof leadingSymbols === 'string' ? leadingSymbols : DEFAULT_SETTINGS.leadingSymbols,
 		custom: flag('custom', DEFAULT_SETTINGS.custom),
 		customOff: Array.isArray(customOff) ? customOff.filter((name) => typeof name === 'string') : [],
 		numberByHeadings: flag('numberByHeadings', DEFAULT_SETTINGS.numberByHeadings),
@@ -160,6 +164,12 @@ export function checkNoteWords(list: string, isTaken: (word: string) => boolean)
 	if (wrong !== undefined) return `${wrong} cannot be used. A word has two letters or more, and no LaTeX.`;
 	const taken = words.find(isTaken);
 	return taken === undefined ? null : `${taken} is a name in snippets.js already.`;
+}
+
+/** What is wrong with the leading symbols, or `null`. */
+export function checkLeadingSymbols(list: string): string | null {
+	const wrong = readWords(list).find((command) => !/^\\[A-Za-z]+$/.test(command));
+	return wrong === undefined ? null : `${wrong} is not a command. Write commands such as \\Rightarrow, with spaces between them.`;
 }
 
 /** What is wrong with an entry of the label sizes, or `null`. Its command may still be empty. */
