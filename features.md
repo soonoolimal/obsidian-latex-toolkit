@@ -19,7 +19,7 @@ LaTeX Toolkit이 무엇을 하는지를, 누르는 키와 그 결과로 적은 �
 | 괄호 | 짝을 맞추고, 내용에 맞춰 크기를 정하고, 색으로 구분합니다. | 3장 |
 | 환경과 키 | 환경을 열고, Shift+Enter와 Tab으로 행과 칸을 옮깁니다. | 4장 |
 | LaTeX Convention | `cases`의 쉼표와, 조건과 설명의 앞부분을 넣습니다. 윗줄에 딸린 행은 두 행의 `&`를 맞추고, 명제를 잇는 기호는 열 앞에 겁니다. | 5장 |
-| 본문 | 본문에서 `mk`, `dm` 등의 이름이 동작합니다. | 6장 |
+| 본문 | 본문에서 `mk`, `dm` 등의 이름이 동작합니다. caption 안에서는 Enter가 `<br>`을 넣습니다. | 6장 |
 | 선택하고 감싸기 | 글을 선택하고 키 하나를 누르면 감쌉니다. | 7장 |
 | 표시 기능 | 노트는 그대로 두고, 줄 간격, 설명의 크기, 색, 별행 수식의 크기를 화면에서만 바꿉니다. | 8장 |
 | 설정 | | 9장 |
@@ -707,6 +707,19 @@ Leading Symbols를 비우면 기호만 넣습니다. `cause`는 다시 설명으
 | `` `‸` `` | `mk` | `` `mk‸` `` | 인라인 코드 |
 | ```` ``` ````<br>`‸`<br>```` ``` ```` | `mk` | ```` ``` ````<br>`mk‸`<br>```` ``` ```` | 코드 블록 |
 
+caption 안에서는 Enter가 `<br>`을 넣습니다. caption의 글은 줄을 강제로 바꿀 때 `<br>`을 쓰기 때문입니다. `<br>` 앞뒤의 공백은 화면에 그려지지 않으므로 함께 지웁니다.
+
+| 처음 | 누르는 키 | 결과 | 설명 |
+|---|---|---|---|
+| `<span class="caption">첫 줄, ‸둘째 줄` | Enter | `<span class="caption">첫 줄,<br>‸둘째 줄` |  |
+| `<span class="caption">첫 줄, ‸둘째 줄` | Enter Backspace | `<span class="caption">첫 줄, ‸둘째 줄` | 직후의 Backspace는 Enter를 누르기 전으로 돌아갑니다. |
+| `<span class="caption">a $x‸$ b` | Enter | `<span class="caption">a $x`<br>`‸$ b` | 수식과 코드 안에서는 줄을 바꿉니다. |
+| `<span class="caption">a</span> ‸b` | Enter | `<span class="caption">a</span> `<br>`‸b` | caption 밖 |
+| `<span class="math-caption">a ‸b` | Enter | `<span class="math-caption">a `<br>`‸b` | 대상이 아닌 class |
+| `<span class="caption">a ‸b` | Shift+Enter | `<span class="caption">a `<br>`‸b` | Shift+Enter는 줄을 바꿉니다. |
+
+- 대상은 `snippets.js`의 `exceptions.BR`에 적은 class입니다. 커서가 있는 줄에서, 그 class의 `<span>`이 열려 있고 아직 닫히지 않았을 때 동작합니다.
+- 글을 선택한 채로 누르면 선택한 글이 `<br>`로 바뀝니다.
 - `mk`와 `dm`이 연 수식 안에서 치는 글자는 수식의 규칙(2장)을 따릅니다.
 - 여러 줄로 된 틀은 callout 표시와 목록의 들여쓰기를 이어받습니다(4.6).
 - 한글을 조합하는 중에는 동작하지 않습니다.
@@ -979,7 +992,7 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 | `math` | 모든 수식 | `names`, `aliases`, `wrappers`, `scripts`, `templates`, `expand`, `visual` |
 | `env` | 별행 수식(`$$`) | `aliases`, `templates`, `annotations` |
 | `text` | 본문 | `aliases`, `templates`, `visual`, `custom` |
-| `exceptions` | 이름을 읽는 방법의 예외 | 분류만 있습니다. |
+| `exceptions` | 이름을 읽는 방법과 키의 예외 | 분류만 있습니다. |
 
 | 그룹 | 동작 | 예 |
 |---|---|---|
@@ -1008,6 +1021,7 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 | | `MAT` | 행렬 환경의 이름입니다. 인라인에서도 동작하고, 그때는 한 줄로 넣습니다. |
 | `exceptions` | `SPLIT` | 이어서 친 글자를 끊을 위치입니다. `x\|inn`은 `xinn`을 `x`와 `inn`으로 끊습니다. `x\|if`처럼 설정에 적은 단어도 쓸 수 있습니다. |
 | | `WORD` | 앞뒤가 공백, 문장 부호, 줄의 처음이나 끝일 때만 동작하는 본문의 이름입니다. `admin`의 `dm`은 그대로 둡니다. |
+| | `BR` | 안에서 Enter가 `<br>`을 넣는 `<span>`의 class입니다(6장). |
 
 - `env`는 환경 없이 `$$`만 있는 수식에서도 동작합니다. 행렬(`MAT`)만은 인라인에서도 동작합니다.
 - 같은 이름은 치는 곳마다 하나만 둘 수 있습니다. 수식의 이름끼리, 본문의 이름끼리 겹치면 알립니다.
