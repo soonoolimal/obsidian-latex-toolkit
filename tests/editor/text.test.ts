@@ -169,3 +169,45 @@ describe('holes', () => {
 		expect(type('callouta mkx⇥b⇥c')).toBe('> [!callout] a $x$b\n> \n> c‸');
 	});
 });
+
+describe('Enter in a caption', () => {
+	const open = '<span class="caption">';
+
+	it.each([
+		[`${open}a‸b`, `${open}a<br>‸b`],
+		[`${open}a, ‸b`, `${open}a,<br>‸b`],
+		[`${open}a ‸  b`, `${open}a<br>‸b`],
+		[`${open}a‸`, `${open}a<br>‸`],
+		[`> ${open}a ‸b`, `> ${open}a<br>‸b`],
+		[`x ${open}a <span style="color: red;">b</span> ‸c`, `x ${open}a <span style="color: red;">b</span><br>‸c`],
+		[`${open}a <span style="color: red;">b ‸c</span> d`, `${open}a <span style="color: red;">b<br>‸c</span> d`],
+		[`<span class='wide caption' id="x">a ‸b`, `<span class='wide caption' id="x">a<br>‸b`],
+		[`${open}a ‸b c‸ d`, `${open}a<br>‸d`],
+	])('writes <br> and takes the spaces around it: %s', (text, expected) => {
+		expect(type('↵', text)).toBe(expected);
+	});
+
+	it.each([
+		['a ‸b'],
+		[`${open}a</span> ‸b`],
+		['<span class="math-caption">a ‸b'],
+		['<span class="captions">a ‸b'],
+		[`${open}a\n‸b`],
+		[`${open}a $x ‸y$ b`],
+		[`${open}a \`x ‸y\` b`],
+		[`‸${open}a`],
+	])('leaves Enter alone elsewhere: %s', (text) => {
+		expect(type('↵', text)).toBe(text.replace('‸', '\n‸'));
+	});
+
+	it('gives back what was there on Backspace, and on Ctrl+Z', () => {
+		expect(type('↵⌫', `${open}a, ‸ b`)).toBe(`${open}a,  ‸b`);
+		expect(type('↵↶', `${open}a, ‸ b`)).toBe(`${open}a, ‸ b`);
+		expect(type('↵x⌫⌫', `${open}a ‸b`)).toBe(`${open}a<br‸b`);
+	});
+
+	it('goes on with names after it', () => {
+		expect(type('↵mkx', `${open}a ‸b`)).toBe(`${open}a<br>$x‸$b`);
+		expect(type('css-captionab↵c')).toBe(`${open}ab<br>c‸\n</span>`);
+	});
+});

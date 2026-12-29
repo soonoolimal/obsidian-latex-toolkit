@@ -4,7 +4,7 @@ import { EditorSelection, EditorState, type TransactionSpec } from '@codemirror/
 import { vi } from 'vitest';
 import type { FixedSize } from '../../src/core/engine/brackets';
 import type { NameTables } from '../../src/core/snippets/table';
-import { onBackspace, onCharacter, onShiftEnter, onShiftTab, onTab, onUndo, type Response } from '../../src/editor/keys';
+import { onBackspace, onCharacter, onEnter, onShiftEnter, onShiftTab, onTab, onUndo, type Response } from '../../src/editor/keys';
 import { bracketMeasure } from '../../src/editor/brackets/resize';
 import { session } from '../../src/editor/session';
 import { tables } from '../snippets';
@@ -18,6 +18,7 @@ const RIGHT = '→';
 const TAB = '⇥';
 const SHIFT_TAB = '⇤';
 const SHIFT_ENTER = '⏎';
+const ENTER = '↵';
 
 /** Stands in for MathJax, which tells the size of brackets. */
 const measureRoughly = (formula: string): FixedSize => {
@@ -94,6 +95,9 @@ export class Typist {
 		} else if (key === SHIFT_ENTER) {
 			if (this.follow(onShiftEnter(this.state, this.options.casesComma ?? true))) return;
 			this.apply({ ...this.state.replaceSelection('<enter>'), userEvent: 'input' });
+		} else if (key === ENTER) {
+			if (this.follow(onEnter(this.state, this.tables))) return;
+			this.apply({ ...this.state.replaceSelection('\n'), userEvent: 'input' });
 		} else if (key === BACKSPACE) {
 			if (this.follow(onBackspace(this.state))) return;
 			this.apply({

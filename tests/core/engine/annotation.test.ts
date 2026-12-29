@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { annotationPrefix } from '../../../src/core/engine/annotation';
+import { annotationPrefix, opensRow } from '../../../src/core/engine/annotation';
 
 function prefix(environment: string | null, row: string, braceDepth = 0): string {
 	return annotationPrefix({ environment, row, braceDepth, cellsBefore: row.split('&').length - 1 });
@@ -46,5 +46,27 @@ describe('annotationPrefix', () => {
 
 	it('uses no columns inside braces', () => {
 		expect(prefix('align*', 'x_{a', 1)).toBe('\\qquad');
+	});
+});
+
+describe('opensRow', () => {
+	const opens = (environment: string | null, row: string, braceDepth = 0): boolean =>
+		opensRow({ environment, row, braceDepth, cellsBefore: row.split('&').length - 1 });
+
+	it('holds at the start of a row of align and its variants', () => {
+		expect(opens('align*', '')).toBe(true);
+		expect(opens('aligned', '\n  ')).toBe(true);
+		expect(opens('flalign', '\n')).toBe(true);
+	});
+
+	it.each([
+		['align*', 'x', 0],
+		['align*', '&', 0],
+		['align*', '', 1],
+		['cases', '', 0],
+		['gather*', '', 0],
+		[null, '', 0],
+	])('does not hold in %s after %j at depth %i', (environment, row, braceDepth) => {
+		expect(opens(environment, row, braceDepth)).toBe(false);
 	});
 });

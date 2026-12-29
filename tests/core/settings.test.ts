@@ -4,6 +4,7 @@ import {
 	checkEnvironments,
 	checkListSize,
 	checkLabelSize,
+	checkLeadingSymbols,
 	checkNoteWords,
 	checkPaletteColor,
 	checkRowGapSize,
@@ -31,6 +32,7 @@ describe('readSettings', () => {
 			blockScroll: false,
 			annotationPrefix: false,
 			noteWords: 'where since',
+			leadingSymbols: '\\Leftarrow',
 			custom: false,
 			customOff: ['h4'],
 			numberByHeadings: false,
@@ -130,6 +132,15 @@ describe('checks', () => {
 		expect(check('where a')).toContain('a cannot be used');
 		expect(check('\\text{if}')).toContain('cannot be used');
 		expect(check('where in')).toBe('in is a name in snippets.js already.');
+	});
+
+	it('finds what is wrong with the leading symbols', () => {
+		expect(checkLeadingSymbols(DEFAULT_SETTINGS.leadingSymbols)).toBeNull();
+		expect(checkLeadingSymbols('  \\Leftarrow   \\to ')).toBeNull();
+		expect(checkLeadingSymbols('')).toBeNull();
+		expect(checkLeadingSymbols('\\Rightarrow, \\therefore')).toContain('\\Rightarrow, is not a command');
+		expect(checkLeadingSymbols('=>')).toContain('=> is not a command');
+		expect(checkLeadingSymbols('\\Rightarrow\\therefore')).toContain('is not a command');
 	});
 
 	it('finds what is wrong with a label size', () => {

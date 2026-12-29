@@ -55,6 +55,8 @@ export interface Run extends Typed {
 	growing: boolean;
 	/** Whether the cursor is where names stay as typed, as in the hole of `\text{}`. */
 	closed: boolean;
+	/** Whether the run put an `&` in front of the row above. It goes away with what needed it. */
+	marksRowAbove: boolean;
 }
 
 /** A name in text that has just been replaced, such as `mk`. */

@@ -19,7 +19,7 @@ import { CitationSuggest } from './obsidian/equations/completion';
 import { CitationPreview, markFormula } from './obsidian/equations/preview';
 import { numberEquations } from './obsidian/equations/numbering';
 import { type SettingsOwner, SettingsTab } from './obsidian/settings';
-import { SnippetsCss } from './obsidian/snippets-css';
+import { CustomCss } from './obsidian/custom-css';
 import { SnippetsFile } from './obsidian/snippets-file';
 import { statusBarExtension } from './obsidian/status-bar';
 
@@ -35,11 +35,12 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 	private readonly snippets = new SnippetsFile(this, () => ({
 		annotationPrefix: this.settings.annotationPrefix,
 		noteWords: readWords(this.settings.noteWords),
+		leadingSymbols: readWords(this.settings.leadingSymbols),
 		custom: this.settings.custom,
 		customOff: this.settings.customOff,
 		colors: colorsOf(this.settings.palette).keys(),
 	}));
-	private readonly snippetsCss = new SnippetsCss(this);
+	private readonly customCss = new CustomCss(this);
 	private readonly mathJax = new MathJaxHook(unchanged, drawCitation, markFormula);
 	private readonly citations = new CitationMarks(this.app);
 	private readonly suggest = new CitationSuggest(this.app);
@@ -57,7 +58,7 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 		this.register(() => this.style.remove());
 		this.settings = readSettings(await this.loadData());
 		this.applySettings();
-		await this.snippetsCss.load();
+		await this.customCss.load();
 		this.addSettingTab(new SettingsTab(this.app, this));
 
 		this.registerEditorExtension(
@@ -88,7 +89,7 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 			// Coming back from the editor where the files were changed.
 			this.registerDomEvent(window, 'focus', () => {
 				void this.snippets.reloadIfChanged();
-				void this.snippetsCss.reloadIfChanged();
+				void this.customCss.reloadIfChanged();
 			});
 
 			if (await this.mathJax.install()) {
@@ -129,7 +130,7 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 			listCss(listWidth, listHeight),
 			quoteResult ? '' : HIDE_RESULT_CSS,
 		].join('\n');
-		this.snippetsCss.toggle(this.settings.custom);
+		this.customCss.toggle(this.settings.custom);
 		this.statusBar?.toggle(this.settings.statusBar);
 	}
 

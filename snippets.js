@@ -6,7 +6,7 @@ export default {
 			FUNC: 'exp log ln sin cos tan tanh',
 			OPR: 'sum prod int iint iiint lim sup det',
 			BIN: 'pm cdot times otimes circ cap cup setminus land lor',
-			REL: 'coloneqq equiv neq simeq approx approxeq propto leq geq ll prec preceq succ succeq subset subseteq not notin mid perp to mapsto therefore because',
+			REL: 'coloneqq equiv neq simeq approx approxeq propto leq geq ll prec preceq succ succeq subset subseteq not notin mid perp to mapsto therefore because Leftarrow Rightarrow Leftrightarrow',
 		},
 
 		aliases: {
@@ -130,9 +130,6 @@ export default {
 			MAT: { 'mat bmat': 'bmatrix', pmat: 'pmatrix', Bmat: 'Bmatrix', vmat: 'vmatrix', Vmat: 'Vmatrix' },
 			env: '\\begin{$0}\n$1\n\\end{$0}',
 			array: '\\begin{array}{c$0}\n$1\n\\end{array}',
-			dali: '\\begin{align*}\n&$0 \\\\\n$1\\;&$2\n\\end{align*}',
-			tali: '\\begin{align*}\n&$0, \\\\\n&\\qquad$1\n\\end{align*}',
-			dab: '$0\\;&$1',
 			phan: '&${0:\\qquad}\\phantom{$1}$2',
 			tag: '\n\\tag{$0}',
 		},
@@ -181,5 +178,6 @@ export default {
 	exceptions: {
 		SPLIT: 'x|inn p|inn s|inn X|inn P|inn x|ii p|ii X|ii P|ii x|if p|if X|if P|if',
 		WORD: 'dm LINE',
+		BR: 'caption',
 	},
 };

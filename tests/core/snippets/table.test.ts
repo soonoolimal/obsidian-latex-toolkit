@@ -56,4 +56,19 @@ describe('buildTables', () => {
 		expect(text.find('h4', '')?.name).toBe('h4');
 		expect(text.find('mk', '')?.name).toBe('mk');
 	});
+
+	it('marks the names of the leading symbols', () => {
+		const { block } = buildTables(data, { leadingSymbols: ['\\Leftrightarrow', '\\because', '\\therefore', '\\nothing'] });
+		expect(block.outputOf('<>')).toEqual({ kind: 'leading', command: '\\Leftrightarrow', otherwise: { kind: 'text', text: '\\Leftrightarrow' } });
+		expect(block.outputOf('therefore')).toMatchObject({ kind: 'leading', command: '\\therefore' });
+		expect(block.outputOf('cause')).toMatchObject({ kind: 'leading', command: '\\because', otherwise: { kind: 'annotation' } });
+		expect(block.outputOf('=>')).toEqual({ kind: 'text', text: '\\Rightarrow' });
+		// A name that turns into more than the command is not one of them.
+		expect(buildTables(data, { leadingSymbols: ['\\frac'] }).block.outputOf('frac')?.kind).toBe('template');
+		expect(block.commands.has('\\Leftrightarrow')).toBe(true);
+	});
+
+	it('has no leading symbols unless they are given', () => {
+		expect(buildTables(data).block.outputOf('<>')).toEqual({ kind: 'text', text: '\\Leftrightarrow' });
+	});
 });

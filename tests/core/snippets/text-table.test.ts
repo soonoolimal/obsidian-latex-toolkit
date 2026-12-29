@@ -8,7 +8,7 @@ const source = `export default {
 		aliases: { '<-': '←', '<->': '↔', '->': '→', ok: 'OK' },
 		visual: { C: '==\${VISUAL}==' },
 	},
-	exceptions: { WORD: 'ok' },
+	exceptions: { WORD: 'ok', BR: 'caption note' },
 };`;
 
 const table = buildTextTable(validateSnippets(parseSnippetFile(source)).data);
@@ -40,6 +40,15 @@ describe('buildTextTable', () => {
 		expect(find('book')).toBeNull();
 		expect(find('값ok')).toBeNull();
 		expect(find('ok', 'ay')).toBeNull();
+	});
+
+	it('knows the spans that break with <br>', () => {
+		expect(table.breaksWithTag('<span class="caption">a')).toBe(true);
+		expect(table.breaksWithTag('a <span class="wide note">b <span style="color: red;">c</span> d')).toBe(true);
+		expect(table.breaksWithTag('<span class="caption">a</span> b')).toBe(false);
+		expect(table.breaksWithTag('<span class="captions">a')).toBe(false);
+		expect(table.breaksWithTag('<div class="caption">a')).toBe(false);
+		expect(table.breaksWithTag('caption')).toBe(false);
 	});
 
 	it('keeps the keys for a selection apart', () => {

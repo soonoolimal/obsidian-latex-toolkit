@@ -8,7 +8,7 @@ import { eraseCharacter, revertConversion, typeCharacter } from './run';
 import { goToNextCell, leaveEnvironment, matrixAround, startNewRow } from './rows';
 import { tabBack, tabOut } from './tabout';
 import { expandCommand, moveToHole } from './tabstops/move';
-import { eraseInText, typeInText } from './text';
+import { breakWithTag, eraseInText, typeInText } from './text';
 import { wrapSelection } from './visual';
 
 export type Response = readonly Transaction[] | null;
@@ -43,6 +43,10 @@ export function onTab(state: EditorState, tables: NameTables): Response {
 
 export function onShiftTab(state: EditorState): Response {
 	return respond(state, moveToHole(state, -1) ?? tabBack(state));
+}
+
+export function onEnter(state: EditorState, tables: NameTables): Response {
+	return respond(state, breakWithTag(state, tables.text));
 }
 
 export function onShiftEnter(state: EditorState, casesComma: boolean): Response {

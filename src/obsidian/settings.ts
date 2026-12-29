@@ -17,6 +17,7 @@ import {
 	checkEnvironments,
 	checkListSize,
 	checkLabelSize,
+	checkLeadingSymbols,
 	checkNoteWords,
 	checkPaletteColor,
 	checkRowGapSize,
@@ -61,7 +62,7 @@ export class SettingsTab extends PluginSettingTab {
 		return [
 			{
 				type: 'group',
-				...this.headingOf('LaTeX Conventions', ['casesComma', 'noteWords', 'annotationPrefix']),
+				...this.headingOf('LaTeX Conventions', ['casesComma', 'noteWords', 'annotationPrefix', 'leadingSymbols']),
 				items: [
 					{
 						name: 'Comma in Cases',
@@ -82,6 +83,16 @@ export class SettingsTab extends PluginSettingTab {
 						name: 'Column for Notes',
 						desc: `Puts && (align and its variants), & (cases) or \\qquad (elsewhere) before ${listOf([...notes, 'the words above'])}.`,
 						control: { type: 'toggle', key: 'annotationPrefix' },
+					},
+					{
+						name: 'Leading Symbols',
+						desc: 'Separate commands with spaces. At the start of a row in align, typing => gives \\Rightarrow\\;&. If empty, no symbols are used.',
+						control: {
+							type: 'text',
+							key: 'leadingSymbols',
+							placeholder: 'None',
+							validate: (value) => checkLeadingSymbols(value) ?? undefined,
+						},
 					},
 				],
 			},
@@ -174,7 +185,7 @@ export class SettingsTab extends PluginSettingTab {
 				items: [
 					{
 						name: 'Use Custom Names and Styles',
-						desc: 'Uses the names in the custom group of snippets.js and their styles in snippets.css. A name turned off below keeps its style.',
+						desc: 'Uses the names in the custom group of snippets.js and their styles in custom.css. A name turned off below keeps its style.',
 						control: { type: 'toggle', key: 'custom' },
 					},
 					...[...namesByResult(customNames)].map(([result, names]) => ({
