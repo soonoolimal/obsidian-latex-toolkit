@@ -131,6 +131,8 @@ describe('rows that hang on the row above', () => {
 		['A⏎=>B', '&A \\\\\n\\Rightarrow\\;&B‸'],
 		['A⏎causeB', '&A \\\\\n\\because\\;&B‸'],
 		['A⏎thereforeB', '&A \\\\\n\\therefore\\;&B‸'],
+		['A⏎LeftrightarrowB', '&A \\\\\n\\Leftrightarrow\\;&B‸'],
+		['A⏎RightarrowB', '&A \\\\\n\\Rightarrow\\;&B‸'],
 		['A⏎<>B⏎<>C', '&A \\\\\n\\Leftrightarrow\\;&B \\\\\n\\Leftrightarrow\\;&C‸'],
 		['<>B', '\\Leftrightarrow\\;&B‸'],
 	])('a leading symbol stands before the column: %s', (keys, expected) => {

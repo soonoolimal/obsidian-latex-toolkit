@@ -6,7 +6,7 @@ export default {
 			FUNC: 'exp log ln sin cos tan tanh',
 			OPR: 'sum prod int iint iiint lim sup det',
 			BIN: 'pm cdot times otimes circ cap cup setminus land lor',
-			REL: 'coloneqq equiv neq simeq approx approxeq propto leq geq ll prec preceq succ succeq subset subseteq not notin mid perp to mapsto therefore because',
+			REL: 'coloneqq equiv neq simeq approx approxeq propto leq geq ll prec preceq succ succeq subset subseteq not notin mid perp to mapsto therefore because Leftarrow Rightarrow Leftrightarrow',
 		},
 
 		aliases: {
