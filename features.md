@@ -905,6 +905,7 @@ Environments를 `align bmatrix`로, Gap을 `1ex`로 바꾸면:
 - `custom.css`에서는 `var(--latex-toolkit-gray)`처럼 이름으로 씁니다(10.5).
 - 이름에는 영문자, 숫자, `-`만 쓰고 영문자로 시작합니다. 색은 CSS의 색 이름이나 `#1e90ff` 같은 hex 값으로 적고, 색 선택기로 고를 수도 있습니다. `rgb(...)` 같은 표기는 LaTeX에서 다른 뜻인 기호가 들어 있어서 받지 않습니다.
 - 같은 이름을 두 번 적으면 먼저 적은 색을 씁니다.
+- 설정 화면에서 줄의 이름은 그 줄의 색으로 보입니다. 알림이 뜬 줄은 쓰이지 않으므로, 이름과 색 선택기에 색이 보이지 않습니다.
 
 ### 8.4 인용문과 callout 안의 별행 수식
 
@@ -957,7 +958,7 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 | | List Height | 400 | 목록의 가장 큰 높이(px)입니다. 비워 두면 Obsidian이 정하는 높이입니다(15.4). |
 | Editor | Show the Result in Quotes While Editing | 켜짐 | 인용문에서 편집 중인 수식의 결과를 보여 줍니다(8.4). |
 | | Show the Place of the Cursor in the Status Bar | 꺼짐 | 커서가 있는 곳을 플러그인이 어떻게 읽는지 보여 줍니다(11장). |
-| Snippets | View Snippets | 꺼짐 | 켜면 바로 아래에 `snippets.js`의 내용을 보여 줍니다. 켤 때마다 파일을 다시 읽으므로 지금의 파일과 같습니다. 여기서는 고칠 수 없습니다. 저장되는 설정이 아니어서, Obsidian을 다시 열면 꺼져 있습니다. |
+| Snippets | View Snippets | 꺼짐 | 켜면 바로 아래에 `snippets.js`의 내용을 보여 줍니다. 켤 때마다 파일을 다시 읽으므로 지금의 파일과 같습니다. 파일이 없거나 읽을 수 없으면 그 이유를 보여 줍니다. 여기서는 고칠 수 없습니다. 저장되는 설정이 아니어서, Obsidian을 다시 열면 꺼져 있습니다. |
 | Reset | Reset to Defaults | | `Reset`을 누르면 확인 창을 띄운 뒤, 위의 모든 설정을 기본값으로 되돌립니다. 직접 적은 색, 명령어, 환경, 단어도 사라지고 되살릴 수 없습니다. `snippets.js`는 바꾸지 않습니다. |
 
 비워 둔 칸의 흐린 글자는 비웠을 때의 뜻입니다. Words for Notes는 `None`(단어 없음), Leading Symbols는 `None`(기호 없음), Color는 `Accent`(Obsidian의 강조 색), Color of Missing Numbers는 `Error`(오류 색), List Width는 `Fit`(수식에 맞는 너비), List Height는 `Auto`(Obsidian이 정하는 높이)입니다. Color Palette에서는 기본 여섯 이름(`red`, `orange`, `green`, `blue`, `purple`, `gray`)의 색 칸을 비우면 그 이름의 기본 색이 흐리게 보이고, 그 색이 쓰입니다. 다른 이름의 줄과 새로 더한 줄에는 흐린 글자가 없고, 색 칸이 빈 줄은 쓰이지 않습니다. Highlight Color의 흐린 글자 `khaki`와 Color of Other Notes의 흐린 글자 `green`도 뜻이 아니라 기본 색이고, 비워 두면 그 색이 쓰입니다. `green`은 Color Palette에 그 이름이 있으면 팔레트의 색입니다. 흐린 기본 색이 보이는 빈 색 칸(Color Palette의 색 칸, Highlight Color, Color of Other Notes)에서 Tab을 누르면 그 색이 칸에 채워지고 커서는 그 칸에 남습니다. 한 번 더 누르면 평소처럼 다음 칸으로 넘어갑니다. 설명에는 기본값을 적지 않습니다. 기본값은 아래의 묶음 버튼으로 되돌립니다.
@@ -979,23 +980,29 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 | Gap | `Not a length. Write a number and a unit, such as 0.5em or 6pt.` | MathJax가 읽지 못하는 값입니다. |
 | Environments | `Not supported: ….` | 8.1의 목록에 없는 이름입니다. |
 | | `Write names with spaces between them, such as align gather.` | 이름이 없거나 다른 기호가 들어 있습니다. |
+| Size | `Write a number such as 1.1.` | 숫자가 아니거나 0입니다(8.5). |
+| List Width, List Height | `Write a number of pixels, such as 600.` | 단위 없이 적은 숫자가 아닙니다(15.4). |
 | Label Size | `… is not supported. Write underbrace, overbrace, or an arrow such as xrightarrow.` | 8.2의 명령어가 아닙니다. |
 | Color Palette | `A name has only letters, digits and hyphens, and starts with a letter.` | 이름에 쓸 수 없는 글자가 있습니다. |
 | | `Write the name of a CSS color, or a hex value such as #1e90ff.` | 색을 다른 표기로 적었습니다. |
 | | `… is not a CSS color.` | 브라우저가 모르는 색 이름입니다. |
-| Color, Color of Other Notes, Color of Missing Numbers, Highlight Color | `… is not a CSS color.` | 팔레트의 이름도 아니고 브라우저가 아는 색도 아닙니다. |
+| Color, Color of Other Notes, Color of Missing Numbers, Highlight Color | `… is not a CSS color.` | 팔레트의 이름도 아니고 브라우저가 아는 색도 아닙니다. `rgb(255, 0`처럼 괄호를 닫지 않은 값과, 색을 적는 데 쓰지 않는 기호가 든 값도 색이 아닙니다. |
 | Label Size, Color Palette | `… is in the list already. Only the first one counts.` | 같은 명령어나 이름을 두 번 적었습니다. |
 
-- Words for Notes, Leading Symbols, Gap, Environments는 잘못된 값을 저장하지 않습니다.
-- 목록의 줄은 잘못 적어도 저장하지만 쓰지 않습니다.
+- 글로 적는 설정(Words for Notes, Leading Symbols, Gap, Environments, Size, List Width, List Height)은 잘못된 값을 저장하지 않습니다.
+- 목록의 줄과 색 칸(Color, Color of Other Notes, Color of Missing Numbers, Highlight Color)은 잘못 적어도 저장하지만 쓰지 않습니다.
+- 잘못 적은 색은 비워 둔 것으로 칩니다. 그 칸을 비웠을 때의 색이 쓰이고, 색 선택기도 그 색을 보여 줍니다. `rgb(`까지만 친 순간도 잘못 적은 색입니다.
+- 색 칸에는 영문자, 숫자, 공백과 `#`, `%`, `.`, `,`, `(`, `)`, `/`, `+`, `-`, `_`만 쓸 수 있고, 괄호는 짝이 맞아야 합니다. 색은 플러그인이 만드는 CSS 규칙에 적은 그대로 들어가므로, 닫지 않은 괄호나 따옴표, 주석 기호가 있으면 뒤따르는 규칙(다른 칸의 색, 목록의 크기)까지 동작하지 않게 되기 때문입니다. 그래서 `calc(255 * 0.5)`처럼 `*`가 든 값은 받지 않습니다.
+- `data.json`을 직접 고쳐도 같은 검사를 거칩니다. 설정 화면이 받지 않는 값은 그 설정의 기본값으로 읽습니다.
 
 ## 10. snippets.js
 
 플러그인 폴더(`.obsidian/plugins/latex-toolkit/`)에 있는 파일 하나로 이름과 결과를 관리합니다.
 
-- 파일을 고치고 Obsidian 창으로 돌아오면 다시 읽습니다. build는 필요 없습니다. 명령 `Reload snippets.js`로도 읽습니다.
+- 파일을 고치고 Obsidian 창으로 돌아오면 다시 읽습니다. 내용이 그대로면 아무 일도 하지 않습니다. build는 필요 없습니다. 명령 `Reload snippets.js`는 내용이 그대로여도 다시 읽습니다.
 - 읽으면 `Loaded 300 names from snippets.js.`처럼 알립니다.
 - 잘못된 곳이 있으면 몇 행의 어느 항목인지 알리고(다섯 개까지), 마지막으로 읽은 정상 내용을 계속 씁니다. 처음부터 잘못되어 있으면 고칠 때까지 이름이 동작하지 않습니다.
+- 파일을 읽지 못하면(다른 프로그램이 쓰고 있는 중이거나 권한이 없을 때) 이유를 알리고, 마지막으로 읽은 정상 내용을 계속 씁니다. 창으로 돌아올 때마다 다시 읽어 봅니다. 플러그인의 나머지 기능은 그대로 동작합니다.
 
 ### 10.1 플러그인과 파일의 분담
 
@@ -1055,6 +1062,7 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 | | `ITEM` | 안에서 Enter가 새 줄을 다음 번호로 시작하는 `<span>`의 class입니다(6장). |
 
 - `env`는 환경 없이 `$$`만 있는 수식에서도 동작합니다. 행렬(`MAT`)만은 인라인에서도 동작합니다.
+- 플러그인이 자기 글자를 붙여서 쓰는 분류는 적는 모양이 정해져 있고, 다르게 적으면 알립니다. 이름을 한 줄에 모아 적는 분류(`names`의 분류와 `ACC`)에는 영문자로 된 이름만 적습니다. 앞에 `\`를 붙여 명령어로 쓰기 때문에, `'\\alpha'`나 `'alpha, beta'`처럼 적으면 그 이름이 동작하지 않습니다. `DOUBLE`에는 영문자를 한 글자씩 적습니다. `ENV`와 `MAT`의 결과는 `align*`처럼 환경의 이름만 적습니다. `OPEN`의 결과는 `_{$0}`나 `^{$0}`입니다.
 - 같은 이름은 치는 곳마다 하나만 둘 수 있습니다. 수식의 이름끼리, 본문의 이름끼리 겹치면 알립니다.
 
 ### 10.3 적는 방식
@@ -1064,8 +1072,10 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 - 결과가 같은 이름은 띄어쓰기로 구분해 함께 적습니다. 예: `'argmax amax'`
 - 공백으로 끝나는 이름은 나누지 않고 통째로 이름 하나로 읽습니다. 예: `'Eq. '`, `',  '`
 - 별행과 인라인의 결과가 다르면 `{ block: ..., inline: ... }`으로 나눠 적습니다. `math` 묶음에서만 쓸 수 있습니다.
-- `$0`, `$1`은 Tab으로 옮겨 가는 칸이고, `${1:x}`는 `x`가 미리 들어 있는 칸입니다. 번호는 `$0`부터 빠짐없이 매깁니다. `${VISUAL}`은 선택한 부분이고, `${EACH_LINE}`은 선택한 줄마다 하나씩 적용하라는 뜻입니다.
+- `$0`, `$1`은 Tab으로 옮겨 가는 칸이고, `${1:x}`는 `x`가 미리 들어 있는 칸입니다. 번호는 `$0`부터 빠짐없이 매깁니다. 미리 넣는 글자에는 `{`와 `}`를 쓸 수 없고, 글자 없이 `${1}`로 적은 것은 칸이 아닙니다. 이렇게 적으면 칸으로 읽히지 않고 `$`가 노트에 그대로 들어가므로 알립니다.
+- `${VISUAL}`은 선택한 부분이고, `${EACH_LINE}`은 선택한 줄마다 하나씩 적용하라는 뜻입니다. `visual`에서만 씁니다.
 - 백슬래시는 두 번 적습니다. 예: `'\\alpha'`. 한 번만 적으면 알립니다.
+- 줄바꿈은 `\n`입니다. 다만 바로 뒤에 `e`, `i`, `u`, `ot`, `eq`처럼 `n`과 합치면 명령어 이름(`\ne`, `\ni`, `\nu`, `\not`, `\neq`)이 되는 단어가 오면, 그 명령어의 백슬래시를 한 번만 적은 것으로 읽고 알립니다. 줄바꿈 뒤에 그런 단어를 두려면 `\n` 뒤에 한 칸을 띄웁니다.
 - `visual`의 키는 한 글자입니다.
 - 주석은 달지 않습니다. 이름으로 드러나지 않는 것은 이 문서에 적습니다.
 
@@ -1090,7 +1100,7 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 
 ### 10.5 custom.css
 
-`custom`의 이름이 쓰는 CSS입니다. `snippets.js`와 같은 폴더에 있고, 파일을 고친 뒤 Obsidian 창으로 돌아오면 다시 읽습니다.
+`custom`의 이름이 쓰는 CSS입니다. `snippets.js`와 같은 폴더에 있고, 파일을 고친 뒤 Obsidian 창으로 돌아오면 다시 읽습니다. 읽지 못하면 이유를 알리고, 적용하고 있던 규칙을 그대로 둡니다.
 
 | 이름 | selector | 모양 |
 |---|---|---|
@@ -1124,9 +1134,11 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 | `Loaded … names from snippets.js.` | 파일을 읽었습니다. |
 | `snippets.js has errors. Still using the last valid version.` | 잘못된 곳이 있어서 이전 내용을 씁니다. 아래에 행과 이유가 이어집니다. |
 | `snippets.js has errors. Snippets are off until it is fixed.` | 처음부터 잘못되어 이름이 동작하지 않습니다. |
-| `snippets.js not found.` | 플러그인 폴더에 파일이 없습니다. |
+| `snippets.js not found.` | 플러그인 폴더에 파일이 없습니다. 아래에 찾아본 경로가 이어집니다. |
+| `snippets.js could not be read.` | 파일은 있지만 읽지 못했습니다. 아래에 이유가 이어집니다. 이전 내용을 쓰고, 창으로 돌아오면 다시 읽어 봅니다. |
 | `Loaded custom.css.` | 고친 파일을 다시 읽었습니다. 시작할 때는 알리지 않습니다. |
 | `custom.css not found.` | 플러그인 폴더에 파일이 없습니다. |
+| `custom.css could not be read.` | 파일은 있지만 읽지 못했습니다. 적용하고 있던 규칙은 그대로입니다. |
 | `LaTeX Toolkit: could not connect to MathJax. Run "Copy diagnostics" and report it.` | 표시 기능(8장)을 연결하지 못했습니다. |
 | `Diagnostics copied. They contain no text of the note.` | `Copy diagnostics`가 끝났습니다. |
 | `Numbered … equations.` | 번호를 매겼습니다. 번호가 있는 수식의 수를 알려 줍니다. |
