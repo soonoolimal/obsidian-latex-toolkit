@@ -54,7 +54,7 @@ src/
 │  │  ├─ pairs.ts           괄호의 짝 찾기
 │  │  └─ tabout.ts          Tab이 넘어갈 괄호 찾기
 │  ├─ text/
-│  │  └─ spans.ts           본문의 열린 `<span>`, 다음 번호, 마침표
+│  │  └─ spans.ts           본문의 열린 `<span>`, 다음 번호
 │  ├─ display/
 │  │  ├─ transform.ts       아래 변환을 차례로 적용
 │  │  ├─ quote-marks.ts     callout의 `>` 떼기
@@ -177,7 +177,7 @@ $$r_t = r_{t-1}\,k_t, \qquad D_t = R(C(r_t);\ c)$$
 
 본문에서는 끊지 않습니다. 커서 앞의 글자와 맞는 이름 중 가장 긴 것 하나를 찾는 별도의 짧은 경로입니다(`editor/text.ts`). 한글을 조합하는 중에는 동작하지 않습니다.
 
-Enter는 한 곳에서만 받습니다(`enterInSpan`). 커서가 있는 문단을 빈 줄까지 거슬러 읽어, `exceptions.BR`이나 `exceptions.ITEM`의 class를 가진 `<span>`이 열려 있는지 봅니다(`core/text/spans.ts`의 `openSpans`, 안쪽 것이 우선). `BR`이면 `<br>`을 넣고, `ITEM`이면 끝내는 항목의 마침표, 줄바꿈, 줄 앞의 표시(callout, 목록), 다음 번호(`nextLabel`)를 한 번에 넣습니다. 새 항목에 마침표가 필요하면 커서 뒤의 글까지 바꾸는 범위에 넣어 그 끝에 찍습니다. 그 밖에서는 `null`을 돌려주어 Obsidian이 처리합니다. 바꾼 것은 본문의 이름과 같은 기록(`TextRun`)으로 남겨서, 직후의 Backspace가 지운 공백까지 되돌립니다. 기록의 `typed` 끝에 줄 끝 글자를 두므로 이 기록은 다른 이름으로 이어지지 않습니다. 두 설정(Number the Next Item, End Items with a Period)은 `casesComma`처럼 키를 누를 때마다 물어봅니다.
+Enter는 한 곳에서만 받습니다(`enterInSpan`). 커서가 있는 문단을 빈 줄까지 거슬러 읽어, `exceptions.BR`이나 `exceptions.ITEM`의 class를 가진 `<span>`이 열려 있는지 봅니다(`core/text/spans.ts`의 `openSpans`, 안쪽 것이 우선). `BR`이면 `<br>`을 넣고, `ITEM`이면 줄바꿈, 줄 앞의 표시(callout, 목록), 다음 번호(`nextLabel`)를 한 번에 넣습니다. 그 밖에서는 `null`을 돌려주어 Obsidian이 처리합니다. 바꾼 것은 본문의 이름과 같은 기록(`TextRun`)으로 남겨서, 직후의 Backspace가 지운 공백까지 되돌립니다. 기록의 `typed` 끝에 줄 끝 글자를 두므로 이 기록은 다른 이름으로 이어지지 않습니다.
 
 - 이름을 다 친 상태를 먼저 문서에 적고, 그다음 결과로 바꿉니다. 둘을 실행 취소 기록에 따로 남기므로, 나중에 Ctrl+Z로 돌아와도 `$$`의 바로 앞은 `mk`입니다.
 - 바꾼 이름은 커서를 옮기기 전까지 기억합니다. Backspace가 글자 하나를 되돌리는 데 쓰고, `<-` 다음에 `<->`처럼 더 긴 이름이 완성되는 경우에도 씁니다.
@@ -235,7 +235,7 @@ Obsidian 1.16.2에서 확인한 구조는 다음과 같습니다. 문서로 공�
 | Tab | 이름을 틀로 펼치기 → 다음 칸 → 행렬의 다음 칸 → 환경 밖으로 → 괄호나 수식 밖으로 |
 | Shift+Tab | 앞 칸 → 여는 괄호 앞으로 |
 | Shift+Enter | 새 행 |
-| Enter | caption 안의 `<br>`, 다음 항목 |
+| Enter | caption 안의 `<br>`, 다음 번호 |
 
 각 키가 하는 일은 [features.md](features.md) 4장에 있습니다.
 

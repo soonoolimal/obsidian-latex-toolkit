@@ -19,7 +19,7 @@ LaTeX Toolkit이 무엇을 하는지를, 누르는 키와 그 결과로 적은 �
 | 괄호 | 짝을 맞추고, 내용에 맞춰 크기를 정하고, 색으로 구분합니다. | 3장 |
 | 환경과 키 | 환경을 열고, Shift+Enter와 Tab으로 행과 칸을 옮깁니다. | 4장 |
 | LaTeX Convention | `cases`의 쉼표와, 조건과 설명의 앞부분을 넣습니다. 윗줄에 딸린 행은 두 행의 `&`를 맞추고, 명제를 잇는 기호는 열 앞에 겁니다. | 5장 |
-| 본문 | 본문에서 `mk`, `dm` 등의 이름이 동작합니다. caption 안에서는 Enter가 `<br>`을 넣거나 다음 항목을 시작합니다. | 6장 |
+| 본문 | 본문에서 `mk`, `dm` 등의 이름이 동작합니다. caption 안에서는 Enter가 `<br>`을 넣거나 새 줄을 다음 번호로 시작합니다. | 6장 |
 | 선택하고 감싸기 | 글을 선택하고 키 하나를 누르면 감쌉니다. | 7장 |
 | 표시 기능 | 노트는 그대로 두고, 줄 간격, 설명의 크기, 색, 별행 수식의 크기를 화면에서만 바꿉니다. | 8장 |
 | 설정 | | 9장 |
@@ -688,7 +688,7 @@ Leading Symbols를 비우면 기호만 넣습니다. `cause`는 다시 설명으
 | `callout` | `> [!callout] ‸`<br>`> `<br>`> ` |
 | `call-center` | `> [!center] `<br>`> ‸` |
 | `css-caption` | `<span class="caption">‸`<br>`</span>` |
-| `css-math-caption` | `<span class="math-caption">(«a»). .`<br>`</span>` |
+| `css-math-caption` | `<span class="math-caption">(«a»). `<br>`</span>` |
 
 되돌리기는 수식과 같습니다.
 
@@ -719,28 +719,21 @@ caption 안에서는 Enter가 줄을 바꾸는 대신 다른 일을 합니다. �
 | `<span class="caption">a</span> ‸b` | Enter | `<span class="caption">a</span> `<br>`‸b` | caption 밖 |
 | `<span class="caption">a ‸b` | Shift+Enter | `<span class="caption">a `<br>`‸b` | Shift+Enter는 줄을 바꿉니다. |
 
-**`ITEM`의 class(`math-caption`)에서는 다음 항목을 시작합니다.** `(a).`, `(b).`처럼 번호를 붙여 한 줄에 하나씩 적는 설명입니다. Enter는 두 가지를 하고, 각각 설정의 Captions에서 끌 수 있습니다.
-
-- **Number the Next Item.** 새 줄을 다음 번호로 시작합니다. 다음 번호는 커서 앞에서 마지막으로 나온 번호의 다음 글자나 숫자입니다.
-- **End Items with a Period.** 끝내는 항목이 `.`으로 끝나지 않으면 `.`을 찍고, 새 항목에는 커서 뒤에 `.`을 미리 둡니다. 그래서 모든 항목이 항상 `.`으로 끝납니다.
+**`ITEM`의 class(`math-caption`)에서는 새 줄을 다음 번호로 시작합니다.** `(a).`, `(b).`처럼 번호를 붙여 한 줄에 하나씩 적는 설명입니다. 다음 번호는 커서 앞에서 마지막으로 나온 번호의 다음 글자나 숫자입니다.
 
 | 처음 | 누르는 키 | 결과 | 설명 |
 |---|---|---|---|
-| `‸` | `css-math-caption` Tab `x` Enter `y` Tab Tab | `<span class="math-caption">(a). x.`<br>`(b). y.`<br>`</span>‸` | `css-math-caption`의 `.`이 새 항목으로 넘어갑니다. Tab은 `.` 뒤로, 그다음 `</span>` 뒤로 갑니다. |
-| `<span class="math-caption">(a). x.`<br>`(b). y‸` | Enter | `<span class="math-caption">(a). x.`<br>`(b). y.`<br>`(c). ‸.` | `.`이 없으면 찍습니다. |
-| `<span class="math-caption">(a). x. (b). y‸.` | Enter | `<span class="math-caption">(a). x. (b). y.`<br>`(c). ‸.` | 한 줄에 번호가 여럿이면 마지막 번호를 잇습니다. |
-| `<span class="math-caption">(1). x‸.` | Enter | `<span class="math-caption">(1). x.`<br>`(2). ‸.` | 숫자 |
-| `<span class="math-caption">(a). x ‸y.` | Enter | `<span class="math-caption">(a). x.`<br>`(b). ‸y.` | 커서 뒤의 글은 새 항목으로 갑니다. |
-| `<span class="math-caption">(a). x?‸.` | Enter | `<span class="math-caption">(a). x?`<br>`(b). ‸.` | `.`, `?`, `!`, `:` 뒤에는 `.`을 찍지 않습니다. |
-| `> <span class="math-caption">(a). x‸.` | Enter | `> <span class="math-caption">(a). x.`<br>`> (b). ‸.` | callout 안 |
-| `<span class="math-caption">(a). x‸.` | Enter Backspace | `<span class="math-caption">(a). x‸.` | 직후의 Backspace는 Enter를 누르기 전으로 돌아갑니다. |
-| `<span class="math-caption">(a). x‸` | Enter | `<span class="math-caption">(a). x`<br>`(b). ‸` | End Items with a Period를 끈 경우 |
-| `<span class="math-caption">(a). x‸` | Enter | `<span class="math-caption">(a). x.`<br>`‸.` | Number the Next Item을 끈 경우 |
+| `‸` | `css-math-caption` Tab `x.` Enter `y.` Tab | `<span class="math-caption">(a). x.`<br>`(b). y.`<br>`</span>‸` |  |
+| `<span class="math-caption">(a). x. (b). y.‸` | Enter | `<span class="math-caption">(a). x. (b). y.`<br>`(c). ‸` | 한 줄에 번호가 여럿이면 마지막 번호를 잇습니다. |
+| `<span class="math-caption">(1). x.‸` | Enter | `<span class="math-caption">(1). x.`<br>`(2). ‸` | 숫자 |
+| `<span class="math-caption">(a). x ‸y.` | Enter | `<span class="math-caption">(a). x`<br>`(b). ‸y.` | 커서 뒤의 글은 새 줄로 갑니다. |
+| `> <span class="math-caption">(a). x.‸` | Enter | `> <span class="math-caption">(a). x.`<br>`> (b). ‸` | callout 안 |
+| `<span class="math-caption">(a). x.‸` | Enter Backspace | `<span class="math-caption">(a). x.‸` | 직후의 Backspace는 Enter를 누르기 전으로 돌아갑니다. |
+| `<span class="math-caption">x.‸` | Enter | `<span class="math-caption">x.`<br>`‸` | 번호가 없으면 줄만 바꿉니다. |
 
 - 두 경우 모두 커서가 있는 문단에서 그 class의 `<span>`이 열려 있고 아직 닫히지 않았을 때 동작합니다. 문단은 빈 줄에서 끝납니다.
 - 글을 선택한 채로 누르면 선택한 글이 지워지고 같은 일을 합니다.
-- 번호는 `(a).`처럼 괄호 안의 글자 하나나 숫자에 `.`이 붙은 것입니다. 커서 앞에 번호가 없거나 `(z).` 다음이면 번호를 넣지 않습니다.
-- 두 설정을 모두 끄면 Enter는 줄만 바꿉니다.
+- 번호는 `(a).`처럼 괄호 안의 글자 하나나 숫자에 `.`이 붙은 것입니다. 커서 앞에 번호가 없거나 `(z).` 다음이면 줄만 바꿉니다.
 - `mk`와 `dm`이 연 수식 안에서 치는 글자는 수식의 규칙(2장)을 따릅니다.
 - 여러 줄로 된 틀은 callout 표시와 목록의 들여쓰기를 이어받습니다(4.6).
 - 한글을 조합하는 중에는 동작하지 않습니다.
@@ -940,8 +933,6 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 | | Scroll Wide Formulas | 켜짐 | 본문보다 넓은 별행 수식을 수식 안에서 스크롤합니다(8.5). |
 | Custom Names and Styles | Use Custom Names and Styles | 켜짐 | `snippets.js`의 `custom`에 있는 이름과 `custom.css`를 씁니다(10.5). |
 | | `custom`에 있는 이름마다 하나씩 | 켜짐 | 그 이름만 끕니다. `####`와 `h4`처럼 결과가 같은 이름은 함께 끕니다. 위 설정을 끄면 숨습니다. |
-| Captions | Number the Next Item | 켜짐 | `exceptions.ITEM`의 `<span>` 안에서 Enter가 새 줄을 다음 번호로 시작합니다(6장). |
-| | End Items with a Period | 켜짐 | 그 안에서 Enter가 끝내는 항목에 `.`을 찍고, 새 항목의 커서 뒤에 `.`을 둡니다(6장). |
 | Equation Citations | Number by Headings | 켜짐 | 수식의 번호를 위에 있는 제목의 번호로 시작합니다. 끄면 노트의 처음부터 끝까지 1, 2, 3으로 셉니다(13.1). |
 | | Color | 비어 있음 | 인용 `Eq. 1.1`의 색입니다. 비워 두면 Obsidian의 강조 색입니다(14.3). |
 | | Color of Other Notes | 비어 있음 | 인용 안에서 다른 노트의 수식을 가리키는 번호의 색입니다. 비워 두면 `green`입니다(17.2). |
@@ -1046,7 +1037,7 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 | `exceptions` | `SPLIT` | 이어서 친 글자를 끊을 위치입니다. `x\|inn`은 `xinn`을 `x`와 `inn`으로 끊습니다. `x\|if`처럼 설정에 적은 단어도 쓸 수 있습니다. |
 | | `WORD` | 앞뒤가 공백, 문장 부호, 줄의 처음이나 끝일 때만 동작하는 본문의 이름입니다. `admin`의 `dm`은 그대로 둡니다. |
 | | `BR` | 안에서 Enter가 `<br>`을 넣는 `<span>`의 class입니다(6장). |
-| | `ITEM` | 안에서 Enter가 다음 항목을 시작하는 `<span>`의 class입니다(6장). |
+| | `ITEM` | 안에서 Enter가 새 줄을 다음 번호로 시작하는 `<span>`의 class입니다(6장). |
 
 - `env`는 환경 없이 `$$`만 있는 수식에서도 동작합니다. 행렬(`MAT`)만은 인라인에서도 동작합니다.
 - 같은 이름은 치는 곳마다 하나만 둘 수 있습니다. 수식의 이름끼리, 본문의 이름끼리 겹치면 알립니다.
