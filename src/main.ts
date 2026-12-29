@@ -18,6 +18,7 @@ import { CitationMarks, drawCitation } from './obsidian/equations/citations';
 import { CitationSuggest } from './obsidian/equations/completion';
 import { CitationPreview, markFormula } from './obsidian/equations/preview';
 import { numberEquations } from './obsidian/equations/numbering';
+import { runFormatCaptions } from './obsidian/captions';
 import { type SettingsOwner, SettingsTab } from './obsidian/settings';
 import { CustomCss } from './obsidian/custom-css';
 import { SnippetsFile } from './obsidian/snippets-file';
@@ -166,6 +167,17 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 				const view = this.app.workspace.getActiveViewOfType(MarkdownView);
 				if (view && !checking) void numberEquations(this.app, view, this.settings.numberByHeadings);
 				return view !== null;
+			},
+		});
+		this.addCommand({
+			id: 'format-captions',
+			name: 'Format captions',
+			// In reading view too, so no editor command. The classes of the captions are in snippets.js.
+			checkCallback: (checking) => {
+				const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+				const { data } = this.snippets;
+				if (view && data && !checking) void runFormatCaptions(this.app, view, data);
+				return view !== null && data !== null;
 			},
 		});
 	}
