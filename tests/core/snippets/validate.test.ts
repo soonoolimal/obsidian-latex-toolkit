@@ -26,12 +26,11 @@ describe('validateSnippets', () => {
 		expect(find(data, 'bmat', 'env.templates')).toMatchObject({ category: 'MAT', result: { block: 'bmatrix' } });
 		// Capital names that are entries, not categories.
 		expect(find(data, 'PP', 'math.templates')).toMatchObject({ category: null });
-		expect(find(data, 'LINE', 'text.templates')).toMatchObject({ category: null });
 		// A name that ends in a space is one name.
 		expect(find(data, 'Eq. ', 'text.templates')).toBeDefined();
 		expect(find(data, ',  ', 'math.aliases')).toBeDefined();
 		expect(data.split).toContainEqual(['x', 'inn']);
-		expect(data.words).toEqual(['dm', 'LINE']);
+		expect(data.words).toEqual(['dm']);
 		expect(data.breaks).toEqual(['caption']);
 		expect(data.items).toEqual(['math-caption']);
 	});

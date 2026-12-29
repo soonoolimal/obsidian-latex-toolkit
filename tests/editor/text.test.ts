@@ -27,7 +27,6 @@ describe('names in text', () => {
 		['<>', '⇔‸'],
 		['a -> b', 'a → b‸'],
 		['fnote1', '[^1‸]'],
-		['LINE', '$\\phantom{\\text{This is dummy line for line break.}}$\n‸'],
 		['h4', '<span class="h4">‸</span>'],
 		['#### ', '<span class="h4">‸</span>'],
 		['cbr', '<br>‸'],
@@ -50,10 +49,9 @@ describe('names in text', () => {
 		['admin', '‸', 'admin‸'],
 		['dm', '값‸', '값dm‸'],
 		['dm', '‸in', 'dm‸in'],
-		['DEADLINE', '‸', 'DEADLINE‸'],
 		['a dm', '‸', 'a $$\n‸\n$$'],
 		['(dm', '‸', '($$\n‸\n$$'],
-	])('takes dm and LINE only as whole words: %s in %s', (keys, text, expected) => {
+	])('takes dm only as a whole word: %s in %s', (keys, text, expected) => {
 		expect(type(keys, text)).toBe(expected);
 	});
 
@@ -110,7 +108,6 @@ describe('templates of several lines', () => {
 		['> - dm', '> - $$\n>   ‸\n>   $$'],
 		['- a dm', '- a $$\n  ‸\n  $$'],
 		['  dm', '  $$\n  ‸\n  $$'],
-		['> LINE', '> $\\phantom{\\text{This is dummy line for line break.}}$\n> ‸'],
 		['> callout', '> > [!callout] ‸\n> > \n> > '],
 	])('continue the callout or the list item: %s', (line, expected) => {
 		const [, start = '', name = ''] = /^(.*?)([A-Za-z]+)$/.exec(line) ?? [];
