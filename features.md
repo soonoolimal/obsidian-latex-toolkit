@@ -29,6 +29,7 @@ LaTeX Toolkit이 무엇을 하는지를, 누르는 키와 그 결과로 적은 �
 | 인용 표시 | `$\ref{eq:1.1}$`을 `Eq. 1.1`로 보여 주고, 수식이 없는 번호는 `???`로 알립니다. | 14장 |
 | 번호 자동 완성 | 인용 안에서 번호를 치면 노트의 수식이 목록으로 나오고, 골라서 넣습니다. | 15장 |
 | 인용 미리보기와 이동 | 인용 위에 마우스를 올리면 인용한 수식이 작은 창에 뜨고, 수식을 클릭하면 그 수식으로 이동합니다. 이동한 뒤에는 돌아가는 버튼이 있습니다. | 16장 |
+| caption 정리 | 명령 하나로 노트의 caption을 칠 때 나오는 모양으로 맞춥니다. | 18장 |
 
 Latex Suite의 기능 중 가져오지 않은 것: `/` 자동 분수(분수는 `frac`, `div`로 입력), 수식 박스와 선택 명령, conceal, 수식 미리보기 popup, Vim, IME 전용 모드, debug, 중국어 UI. Excalidraw 지원은 이후에 구현합니다.
 
@@ -672,7 +673,6 @@ Leading Symbols를 비우면 기호만 넣습니다. `cause`는 다시 설명으
 | `Eq.` Space `1` Tab | `$\ref{eq:1}$‸` |  |
 | `(Eq.` Space `1` Tab | `($\ref{eq:1}$)‸` | 괄호 안에서는 마지막 Tab이 닫는 괄호 뒤로 갑니다. |
 | `fnote` | `[^‸]` |  |
-| `LINE` | `$\phantom{\text{This is dummy line for line break.}}$`<br>`‸` | 빈 줄을 만드는 수식 |
 | `->` | `→‸` | `<-`, `=>`, `<>`도 있습니다. |
 | `color-green` | `<span style="color: green;">‸</span>` | 색 팔레트의 이름마다 있습니다(8.3). |
 | `color-greenx` Tab | `<span style="color: green;">x</span>‸` |  |
@@ -702,7 +702,7 @@ Leading Symbols를 비우면 기호만 넣습니다. `cause`는 다시 설명으
 
 | 처음 | 누르는 키 | 결과 | 설명 |
 |---|---|---|---|
-| `a‸` | `dmin` | `admin‸` | `dm`과 `LINE`은 단어의 일부일 때 동작하지 않습니다(`exceptions.WORD`). |
+| `a‸` | `dmin` | `admin‸` | `dm`은 단어의 일부일 때 동작하지 않습니다(`exceptions.WORD`). |
 | `-‸` | `->` | `-->‸` | 기호로 된 이름은 같은 기호가 앞에 이어져 있으면 동작하지 않습니다. |
 | `‸` | `#####` Space | `##### ‸` |  |
 | `` `‸` `` | `mk` | `` `mk‸` `` | 인라인 코드 |
@@ -1022,7 +1022,7 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 | `annotations` | 상황에 맞는 앞부분이 붙습니다(5.2). `where`처럼 글자만 넣는 단어는 설정에 적습니다. | `cause` → `&&\because` |
 | `custom` | `templates`와 같지만, 모양을 정하는 CSS가 `custom.css`에 있습니다(10.5). | `h4` → `<span class="h4">‸</span>` |
 
-대문자로 쓴 이름은 그룹 안의 분류입니다. 분류는 아래가 전부이고, 그 밖의 대문자 이름(`PP`, `LINE` 등)은 보통 항목입니다.
+대문자로 쓴 이름은 그룹 안의 분류입니다. 분류는 아래가 전부이고, 그 밖의 대문자 이름(`PP` 등)은 보통 항목입니다.
 
 | 그룹 | 분류 | 뜻 |
 |---|---|---|
@@ -1103,6 +1103,7 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 | `Reload snippets.js` | `snippets.js`를 다시 읽습니다. |
 | `Copy diagnostics` | Obsidian과 MathJax의 버전, 커서 주변의 구조를 복사합니다. 노트의 글은 들어가지 않습니다. Obsidian을 올린 뒤 동작이 이상할 때 씁니다. |
 | `Autonumber equations` | 노트의 수식에 번호를 매기고(13장), 수식이 없는 번호를 인용한 줄을 알려 줍니다(14.2). 노트가 열려 있으면 편집 모드와 읽기 모드 모두에서 나옵니다. |
+| `Format captions` | 노트의 caption을 칠 때 나오는 모양으로 맞춥니다(18장). 노트가 열려 있고 `snippets.js`를 읽었으면 편집 모드와 읽기 모드 모두에서 나옵니다. |
 
 | 알림 | 뜻 |
 |---|---|
@@ -1123,6 +1124,8 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 | `The $$ on line … is never closed. No equation was numbered.` | 닫히지 않은 `$$`가 있어서 아무것도 바꾸지 않았습니다. |
 | `Could not update the citations in ….` | 그 노트의 파일을 고치지 못했습니다. |
 | `A citation on line … names a number that no equation has.` | 수식이 없는 번호를 인용한 줄입니다(14.2). 여러 줄이면 `Citations on lines …, … name numbers that no equation has.`입니다. |
+| `Fixed … captions.` | `Format captions`가 caption을 고쳤습니다. 고친 caption의 수를 알려 줍니다. |
+| `No captions to fix.` | 고칠 것이 없었습니다. |
 
 상태 표시줄은 설정에서 켰을 때만 보입니다. 커서가 있는 곳을 플러그인이 어떻게 읽는지 보여 주므로, 이름이 바뀌지 않을 때 이유를 찾는 데 씁니다.
 
@@ -1536,3 +1539,72 @@ Obsidian이 인라인 수식을 그리는 곳이면 어디서나 보입니다.
 - 각주가 그 노트 자신을 가리키면 노트를 다시 열지 않고 그 안에서 이동합니다.
 - 다른 노트를 포함(embed)한 곳에 있는 인용에서도 다른 노트의 수식은 클릭하면 열립니다.
 
+## 18. caption 정리
+
+명령 `Format captions`는 노트의 caption을 칠 때 나오는 모양으로 맞춥니다. 수식 안은 칠 때의 규칙이 모두 맡으므로, 이 명령은 수식 밖만 다룹니다. caption은 틀과 Enter(6장)를 거치지 않고 적거나 붙여 넣은 것이 있을 수 있고, 항목 끝의 마침표는 칠 때 넣지 않기 때문에 따로 맞춥니다.
+
+대상은 `snippets.js`의 `exceptions`에 class로 적은 caption입니다: `BR`(`caption`)과 `ITEM`(`math-caption`).
+
+### 18.1 모양
+
+여는 `<span …>` 바로 뒤에 내용이 오고, 닫는 `</span>`은 새 줄에 혼자 옵니다. 틀 `css-caption`과 `css-math-caption`이 넣는 모양입니다. 닫는 자리가 한 가지여야 caption이 어디서 끝나는지 소스에서 바로 보입니다.
+
+| 실행 전 | 실행 후 | 설명 |
+|---|---|---|
+| `<span class="caption">`<br>`첫 줄`<br>`</span>` | `<span class="caption">첫 줄`<br>`</span>` | 내용을 여는 `<span>`의 줄로 올립니다. |
+| `<span class="caption">첫 줄</span>` | `<span class="caption">첫 줄`<br>`</span>` | 닫는 `</span>`을 새 줄로 내립니다. |
+| `<span class="math-caption">`<br>`(a). x.`<br>`(b). y.</span>` | `<span class="math-caption">(a). x.`<br>`(b). y.`<br>`</span>` |  |
+| `> <span class="caption">첫 줄</span>` | `> <span class="caption">첫 줄`<br>`> </span>` | callout 안에서는 새 줄이 callout 표시를 이어받습니다. |
+| `<span class="caption">첫 줄</span> 뒤의 글` | `<span class="caption">첫 줄`<br>`</span> 뒤의 글` | `</span>` 뒤에 있는 글은 그대로 둡니다. |
+| `<span class="caption">첫 줄`<br>`</span>` | *(그대로)* | 이미 맞는 것 |
+
+### 18.2 `<br>`
+
+`BR`의 caption에서는 `<br>` 앞뒤의 공백을 지웁니다. Enter가 `<br>`을 넣을 때와 같습니다(6장).
+
+| 실행 전 | 실행 후 |
+|---|---|
+| `<span class="caption">첫 줄, <br> 둘째 줄`<br>`</span>` | `<span class="caption">첫 줄,<br>둘째 줄`<br>`</span>` |
+
+### 18.3 항목
+
+`ITEM`의 caption에서는 항목마다 두 가지를 맞춥니다. 항목은 `(a).` 같은 번호에서 다음 번호 앞까지입니다.
+
+**마침표.** 항목은 문장이므로 마침표로 끝냅니다. 문장 부호(`.`, `?`, `!`, `:`, `,`, `;`)로 끝나지 않는 항목에 `.`을 넣습니다.
+
+| 실행 전 | 실행 후 | 설명 |
+|---|---|---|
+| `<span class="math-caption">(a). 첫 설명`<br>`(b). 둘째 설명.`<br>`</span>` | `<span class="math-caption">(a). 첫 설명.`<br>`(b). 둘째 설명.`<br>`</span>` |  |
+| `<span class="math-caption">(a). x. (b). $y$ (c). z`<br>`</span>` | `<span class="math-caption">(a). x. (b). $y$. (c). z.`<br>`</span>` | 수식으로 끝나면 `$` 밖에 넣습니다. |
+| `<span class="math-caption">(a). x ($y$)`<br>`</span>` | `<span class="math-caption">(a). x ($y$).`<br>`</span>` | 닫는 괄호 뒤에 넣습니다. |
+| `<span class="math-caption">(a). x (y.)`<br>`</span>` | *(그대로)* | 괄호 안에서 문장이 끝났으면 넣지 않습니다. |
+| `<span class="math-caption">(a). x?`<br>`</span>` | *(그대로)* |  |
+| `<span class="math-caption">(a). `<br>`(b). y`<br>`</span>` | `<span class="math-caption">(a). `<br>`(b). y.`<br>`</span>` | 빈 항목은 그대로 둡니다. |
+| `<span class="math-caption">설명`<br>`</span>` | *(그대로)* | 번호가 없는 caption은 그대로 둡니다. |
+
+**번호의 순서.** 첫 번호에서 시작해 차례대로 다시 매깁니다. Enter가 다음 번호를 넣을 때와 같은 순서입니다(6장).
+
+| 실행 전 | 실행 후 | 설명 |
+|---|---|---|
+| `<span class="math-caption">(a). x. (c). y.`<br>`</span>` | `<span class="math-caption">(a). x. (b). y.`<br>`</span>` |  |
+| `<span class="math-caption">(a). x.`<br>`(a). y.`<br>`(a). z.`<br>`</span>` | `<span class="math-caption">(a). x.`<br>`(b). y.`<br>`(c). z.`<br>`</span>` |  |
+| `<span class="math-caption">(b). x. (d). y.`<br>`</span>` | `<span class="math-caption">(b). x. (c). y.`<br>`</span>` | 첫 번호는 바꾸지 않습니다. |
+| `<span class="math-caption">(1). x. (3). y.`<br>`</span>` | `<span class="math-caption">(1). x. (2). y.`<br>`</span>` | 숫자 |
+| `<span class="math-caption">(a). x. (1). y.`<br>`</span>` | *(그대로)* | 글자와 숫자가 섞여 있으면 번호를 바꾸지 않습니다. |
+
+- 번호는 `(a).`처럼 괄호 안의 글자 하나나 숫자에 `.`이 붙고, 앞뒤가 띄어져 있는 것입니다. 문장 안에 그렇게 적은 것도 번호로 읽습니다.
+- 수식(`$…$`)과 인라인 코드 안에 있는 것은 번호로 읽지 않습니다.
+- `z` 다음 번호가 필요해지면 번호를 바꾸지 않습니다.
+
+### 18.4 알림과 되돌리기
+
+| 실행 전 | 실행 후 | 알림 |
+|---|---|---|
+| `<span class="caption">a <br> b</span>`<br>*(빈 줄)*<br>`<span class="math-caption">(a). x`<br>`</span>` | `<span class="caption">a<br>b`<br>`</span>`<br>*(빈 줄)*<br>`<span class="math-caption">(a). x.`<br>`</span>` | `Fixed 2 captions.` |
+| `<span class="math-caption">(a). x</span>` | `<span class="math-caption">(a). x.`<br>`</span>` | `Fixed 1 caption.` |
+| `<span class="caption">a`<br>`</span>` | *(그대로)* | `No captions to fix.` |
+
+- 알림은 고친 caption의 수를 알려 줍니다.
+- 편집 모드에서는 노트가 한 번에 바뀌므로 Ctrl+Z 한 번으로 돌아갑니다. 읽기 모드에서는 파일을 고치므로 되돌릴 수 없습니다.
+- 코드 블록, 인라인 코드, properties 안의 caption은 건드리지 않습니다.
+- 같은 문단 안에서 닫히지 않은 caption과 내용이 없는 caption도 그대로 둡니다. 문단은 빈 줄에서 끝납니다.

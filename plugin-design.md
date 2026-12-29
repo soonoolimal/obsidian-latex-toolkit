@@ -54,7 +54,8 @@ src/
 │  │  ├─ pairs.ts           괄호의 짝 찾기
 │  │  └─ tabout.ts          Tab이 넘어갈 괄호 찾기
 │  ├─ text/
-│  │  └─ spans.ts           본문의 열린 `<span>`, 다음 번호
+│  │  ├─ spans.ts           본문의 열린 `<span>`, 다음 번호
+│  │  └─ captions.ts        caption을 칠 때의 모양으로 맞추기
 │  ├─ display/
 │  │  ├─ transform.ts       아래 변환을 차례로 적용
 │  │  ├─ quote-marks.ts     callout의 `>` 떼기
@@ -95,6 +96,7 @@ src/
    ├─ mathjax.ts            표시 기능 연결, 노트 다시 그리기
    ├─ bracket-size.ts       MathJax로 괄호의 크기 재기
    ├─ status-bar.ts         커서의 상황 표시
+   ├─ captions.ts           명령 "Format captions": 노트의 caption 고치기
    ├─ equations/
    │  ├─ numbering.ts       명령 "Autonumber equations": 노트와 다른 노트의 인용 고치기
    │  ├─ citations.ts       인용을 `Eq. 1.1`로 그리기, 수식이 없는 번호 표시하기
@@ -411,3 +413,11 @@ Equation Citator에서 가져오는 부분은 층마다 `equations`라는 폴더
 
 **확인하지 못한 것.** 가운데로 맞추기와 강조가 Obsidian에서 그대로 되는지(이동과 버튼은 Obsidian에서 확인했습니다). 시험 도구(`test-tools/toolkit/preview/pre.cjs`)는 편집기 탭과 읽기 화면 탭의 흉내에 진짜 마우스를 움직여 확인합니다. 다른 노트로의 이동(`preo.cjs`)은 `leaf.openFile`과 `getLeaf`의 흉내로만 확인했습니다. 다른 노트가 열리고 `Back`으로 돌아오는 것은 Obsidian에서 확인했습니다(PR 44). `state.mode`로 읽기 모드가 되는지, 새 탭의 `Back`은 Obsidian에서의 확인을 기다립니다.
 
+## 16. caption 정리
+
+명령 `Format captions`는 `Autonumber equations`와 같은 구조입니다. 노트 전체의 글을 받아 "고칠 곳의 목록"을 내는 함수 하나(`core/text/captions.ts`의 `formatCaptions`)를 부르고, `obsidian/captions.ts`가 그 목록을 편집기에 한 번에 넣거나(읽기 모드에서는 파일에 적고) 알림을 띄웁니다. 동작은 [features.md](features.md) 18장에 있습니다.
+
+- **찾기.** `<span …>`을 차례로 보고, class가 `exceptions.BR`이나 `exceptions.ITEM`에 있는 것만 다룹니다. 닫는 `</span>`은 같은 문단 안에서 찾고, 안에 든 다른 `<span>`의 짝은 세어서 건너뜁니다. 코드 블록, 인라인 코드, properties 안에서 열린 것은 뺍니다(`core/equations/note.ts`의 `fenceAt`, `codeEnd`, `propertiesEnd`를 같이 씁니다).
+- **고치기.** caption 하나의 내용 전체를 새로 만들어, 원래와 다를 때만 변경 하나로 냅니다. 그래서 변경의 수가 고친 caption의 수입니다. 앞뒤의 공백과 줄바꿈을 떼고, `BR`이면 `<br>` 옆의 공백을 지우고, `ITEM`이면 번호를 다시 매기고 항목마다 마침표를 넣은 다음, 줄바꿈과 줄 앞의 표시(`nextLineStart`)를 붙여 `</span>`이 새 줄에 오게 합니다.
+- **번호.** 번호를 찾을 때는 수식과 인라인 코드를 같은 길이의 글자로 가린 글에서 찾습니다. 찾은 자리는 원래 글에 그대로 씁니다.
+- **Enter와의 관계.** 번호를 읽는 규칙은 Enter의 것(`core/text/spans.ts`)과 같습니다. Enter는 커서 앞의 마지막 번호만 보고, 이 명령은 caption 전체를 봅니다.
