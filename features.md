@@ -308,6 +308,8 @@ Latex Suite의 기능 중 가져오지 않은 것: `/` 자동 분수(분수는 `
 | `alix\\` | `\begin{align*}`<br>`x \\‸`<br>`\end{align*}` | 식 뒤의 `\\` 앞 |
 | `xquady` | `x \qquad y‸` | 식 뒤의 `\qquad` 앞. `quad`와 `qquad`는 둘 다 `\qquad`입니다([editing-rules.md](editing-rules.md) 3.7). |
 | `\\` | `\\‸` | 앞에 식이 없으면 넣지 않습니다. |
+| `(quad` | `(\qquad‸)` | 여는 괄호 바로 뒤도 앞에 식이 없는 자리입니다. `&`와 `\\`도 같습니다. |
+| `a,` Space Space `)` | `a,\ )‸` | `\ `는 공백까지가 명령어이므로, 뒤에 공백을 더 넣지 않습니다. |
 | `alix=y` | `\begin{align*}`<br>`x=y‸`<br>`\end{align*}` | `&`가 없는 `=`에는 넣지 않습니다. |
 
 필요 없는 공백은 명령어가 들어갈 때 한 칸 지우고, 직접 더 띄운 공백과 필요한 공백은 지킵니다.
@@ -356,7 +358,8 @@ Latex Suite의 기능 중 가져오지 않은 것: `/` 자동 분수(분수는 `
 | `(frac` Backspace | `(fra‸)` | 명령어가 되돌아가면 괄호도 되돌아갑니다. |
 | `(frac` Ctrl+Z | `(frac‸)` |  |
 
-- 커지는 괄호는 `()`, `[]`, `\{\}`, `\langle\rangle`, `\lvert\rvert`, `\lVert\rVert`, `\lfloor\rfloor`, `\lceil\rceil`입니다.
+- 괄호는 `()`, `[]`, `\{\}`, `\lbrack\rbrack`, `\lbrace\rbrace`, `\langle\rangle`, `\lvert\rvert`, `\lVert\rVert`, `\lfloor\rfloor`, `\lceil\rceil`, `\ulcorner\urcorner`입니다. 짝의 색(3.4), 자동 확대, Tab으로 넘어가기(4.5)가 모두 이 목록 하나를 씁니다.
+- 괄호의 크기는 글자든 기호든 키를 누를 때마다 다시 정합니다. 그래서 어떤 순서로 쳤는지와 무관하고, 친 것을 Backspace로 지우면 괄호도 바로 전의 모양으로 돌아갑니다.
 - `\middle|`은 양옆 간격이 없으므로 `\;`를 넣어 `\mid`와 간격을 맞춥니다.
 - 지금 치고 있는 명령어를 둘러싼 괄호만 바꿉니다. 직접 `(...)`로 되돌려 둔 다른 괄호는 건드리지 않습니다.
 
@@ -367,6 +370,9 @@ Latex Suite의 기능 중 가져오지 않은 것: `/` 자동 분수(분수는 `
 | `\big(‸\big)` | `frac` | `\big(\frac{‸}{}\big)` | 크기를 정한 괄호는 바꾸지 않습니다. |
 | `\sqrt[‸]{x}` | `frac` | `\sqrt[\frac{‸}{}]{x}` | 옵션의 `[]`는 바꾸지 않습니다. |
 | `\begin{bmatrix}`<br>`(a & ‸)`<br>`\end{bmatrix}` | `frac` | `\begin{bmatrix}`<br>`(a & \frac{‸}{})`<br>`\end{bmatrix}` | 사이에 `&`나 `\\`가 있으면 바꾸지 않습니다. `\left...\right`로 쓰면 오류이기 때문입니다. |
+| `\begin{align*}`<br>`(‸)`<br>`\end{align*}` | `sum&` | `\begin{align*}`<br>`(\sum &‸)`<br>`\end{align*}` | 키운 뒤에 `&`를 쳐도 같습니다. 괄호가 보통 크기로 돌아갑니다. |
+| `\begin{align*}`<br>`(‸)`<br>`\end{align*}` | `sum&` Backspace | `\begin{align*}`<br>`\left(\sum‸\right)`<br>`\end{align*}` | `&`를 지우면 다시 커집니다. |
+| `\begin{align*}`<br>`x \\`<br>`‸`<br>`\end{align*}` | `[frac` | `\begin{align*}`<br>`x \\`<br>`\left[\frac{‸}{}\right]`<br>`\end{align*}` | 행 맨 앞의 `[`는 괄호입니다. 윗줄 `\\`의 간격은 `\\[0.5em]`처럼 바로 붙여 쓴 길이뿐입니다(8.1). |
 
 - 안쪽 괄호, `{}` 그룹, 환경, 첨자에 속한 `\mid`는 바꾸지 않습니다.
 - 처음부터 `\left...\right`로 쓰려면 `lr(`, `lr[`, `lr{`, `lr<`, `lrabs`, `lrnorm`을 칩니다.
@@ -475,6 +481,7 @@ Tab의 순서:
 |---|---|---|---|
 | `\begin{align*}`<br>`x \\‸`<br>`\end{align*}` | Shift+Enter | `\begin{align*}`<br>`x \\`<br>`‸`<br>`\end{align*}` | 줄 끝에 이미 `\\`가 있으면 줄만 바꿉니다. |
 | `\begin{align*}`<br>`x‸ \\`<br>`y`<br>`\end{align*}` | Shift+Enter | `\begin{align*}`<br>`x \\`<br>`‸`<br>`y`<br>`\end{align*}` | 커서 뒤에 있어도 같습니다. |
+| `\begin{align*}`<br>`x \\[1em]‸`<br>`\end{align*}` | Shift+Enter | `\begin{align*}`<br>`x \\[1em]`<br>`‸`<br>`\end{align*}` | 간격을 붙여 쓴 `\\[1em]`도 같습니다. |
 | `\begin{align*}`<br>`\frac{x‸}{y}`<br>`\end{align*}` | Shift+Enter | `\begin{align*}`<br>`\frac{x}{y} \\`<br>`‸`<br>`\end{align*}` | `{}` 안에서는 그 밖으로 나간 다음 넣습니다. 안에 넣으면 수식이 깨집니다. |
 | `\begin{align*}`<br>`\left(x‸\right)`<br>`\end{align*}` | Shift+Enter | `\begin{align*}`<br>`\left(x\right) \\`<br>`‸`<br>`\end{align*}` | `\left...\right`도 같습니다. |
 | `\begin{align*}`<br>`f(x‸)`<br>`\end{align*}` | Shift+Enter | `\begin{align*}`<br>`f(x \\`<br>`‸)`<br>`\end{align*}` | 짝이 없어도 되는 `()`, `[]`에서는 나가지 않습니다. |
@@ -515,7 +522,7 @@ Tab의 순서:
 
 - Tab이 넘어가는 닫는 괄호는 `)`, `]`, `}`, `\}`, `\rbrack`, `\rbrace`, `\rangle`, `\rvert`, `\rVert`, `\rfloor`, `\rceil`, `\urcorner`와, `\right` 뒤의 모든 기호입니다. `\begin{...}`, `\end{...}`의 중괄호는 세지 않습니다.
 - 뒤에 내용이 남았는데 닫는 괄호가 없으면 Tab은 Obsidian의 동작 그대로입니다.
-- 별행 수식에서 나갈 때, 떠나는 줄 끝의 공백은 지웁니다.
+- 별행 수식에서 나갈 때, 떠나는 줄 끝의 공백은 지웁니다. 내용이 없는 줄의 들여쓰기와 `\ `의 공백은 남깁니다.
 - Shift+Tab은 돌아갈 칸이 있으면 그 칸부터 갑니다(2.5).
 
 ### 4.6 callout과 목록 안
@@ -577,6 +584,7 @@ Tab의 순서:
 | `xif` | `x \qquad\text{if }‸` | 그 밖의 곳에서 식 뒤 |
 | `gatherxwhere` | `\begin{gather*}`<br>`x \qquad\text{where }‸`<br>`\end{gather*}` |  |
 | `if` | `\text{if }‸` | 앞에 식이 없을 때 |
+| `(where` | `(\text{where }‸)` | 여는 괄호 바로 뒤도 같습니다. |
 | `alix&&where` | `\begin{align*}`<br>`x &&\text{where }‸`<br>`\end{align*}` | 칸이 이미 있을 때 |
 | `alix` Space `\qquad` Space `where` | `\begin{align*}`<br>`x \qquad\text{where }‸`<br>`\end{align*}` | 간격이 이미 있을 때 |
 | `casex&yif` | `\begin{cases}`<br>`x &y \qquad\text{if }‸`<br>`\end{cases}` | `cases`에서 `&`를 이미 쓴 줄 |
@@ -783,6 +791,7 @@ caption 안에서는 Enter가 줄을 바꾸는 대신 다른 일을 합니다. �
 | `\begin{align*}`<br>`a \\`<br>`b \\`<br>`\end{align*}` | `\begin{align*}`<br>`a \\[0.5em]`<br>`b \\`<br>`\end{align*}` | `\end{...}` 바로 앞의 `\\`에는 적용하지 않습니다. |
 | `\begin{align*}`<br>`a \\ % x \\ y`<br>`b`<br>`\end{align*}` | `\begin{align*}`<br>`a \\[0.5em] % x \\ y`<br>`b`<br>`\end{align*}` | `%` 뒤의 주석은 건드리지 않습니다. |
 | `\begin{align*}`<br>`a \\`<br>`[x] + b`<br>`\end{align*}` | `\begin{align*}`<br>`a \\[0.5em]`<br>`[x] + b`<br>`\end{align*}` | 다음 줄이 `[`로 시작해도 간격 값으로 오해하지 않습니다. |
+| `\begin{align*}`<br>`a \\ [1em]`<br>`b`<br>`\end{align*}` | `\begin{align*}`<br>`a \\[0.5em] [1em]`<br>`b`<br>`\end{align*}` | 띄어 쓴 `[1em]`도 간격이 아닙니다. MathJax는 `\\`에 바로 붙은 길이만 간격으로 읽고, 플러그인도 똑같이 읽습니다. |
 | `\begin{bmatrix}1 \\ 2\end{bmatrix}` | `\begin{bmatrix}1 \\ 2\end{bmatrix}` | 목록에 없는 환경은 그대로입니다. |
 | `a \\ b` | `a \\ b` | 환경 밖도 그대로입니다. |
 
