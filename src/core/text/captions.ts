@@ -1,5 +1,5 @@
 /** Brings the captions of a note into the shape that typing gives them (docs/features.md 6). */
-import { closesFence, codeEnd, fenceAt, propertiesEnd } from '../equations/note';
+import { closesFence, fenceAt, propertiesEnd } from '../equations/note';
 import type { Change } from '../equations/number';
 import { nextLineStart } from '../tex/lines';
 
@@ -20,21 +20,26 @@ const TAG = /<span\b[^>]*>|<\/span>/g;
 const CLASSES = /\bclass\s*=\s*(?:"([^"]*)"|'([^']*)')/;
 const CLOSE = '</span>';
 /** A paragraph ends at a line that holds nothing but the marks of a callout. */
-const GAP = /\n[ \t>]*(?=\n)/;
+const GAP = /\r?\n[ \t>]*(?=\r?\n)/;
 /** Spaces after the opening tag, and the line ends there with the marks of a callout behind them. */
-const LEADING = /^[ \t]*(?:\n[ \t>]*)*/;
-const TRAILING = /[ \t]*(?:\n[ \t>]*)*$/;
+const LEADING = /^[ \t]*(?:\r?\n[ \t>]*)*/;
+const TRAILING = /[ \t]*(?:\r?\n[ \t>]*)*$/;
 const BREAK = /[ \t]*(<br\s*\/?>)[ \t]*/g;
+/** A row of a table and a heading are one line each, so a caption in them cannot be put on two. */
+const ONE_LINE = /^[\s>]*(?:\||#{1,6}[ \t])/;
 const LABEL = /(?:^|\s)\((\d+|[A-Za-z])\)\.(?=\s|$)/g;
-/** What may stand behind the last word of a sentence: quotes, brackets, emphasis and closing tags. */
-const CLOSERS = /(?:["'”’)\]*_]|<\/\w+>|<br\s*\/?>)+$/;
+/** What may stand behind the last word of a sentence: quotes, brackets, emphasis, the end of a formula or of code, and closing tags. */
+const CLOSERS = /(?:["'”’)\]*_$`]|<\/\w+>|[ \t]*<br\s*\/?>)+$/;
 const SENTENCE_END = /[.?!:,;。！？…]$/;
 
 export function formatCaptions(text: string, classes: CaptionClasses): CaptionChanges {
 	const changes: Change[] = [];
 	const skipped = codeLines(text);
+	// Tags, labels and line breaks are looked for here, so that none is found in a formula or in code.
+	const plain = masked(text);
+	const lineEnd = text.includes('\r\n') ? '\r\n' : '\n';
 	let done = 0;
-	for (const open of text.matchAll(OPEN)) {
+	for (const open of plain.matchAll(OPEN)) {
 		const start = open.index + open[0].length;
 		if (open.index < done || skipped(open.index)) continue;
 		const names = classNames(open[1] ?? '');
@@ -43,19 +48,34 @@ export function formatCaptions(text: string, classes: CaptionClasses): CaptionCh
 			: names.some((name) => classes.breaks.includes(name))
 				? 'breaks'
 				: null;
-		const end = kind && closeOf(text, start);
+		const end = kind && closeOf(plain, start);
 		if (!kind || end === null) continue;
 		done = end;
 
 		const lineStart = text.lastIndexOf('\n', open.index) + 1;
+		if (ONE_LINE.test(text.slice(lineStart, open.index))) continue;
 		const prefix = nextLineStart(text.slice(lineStart, open.index));
 		const content = text.slice(start, end);
-		const body = content.replace(LEADING, '').replace(TRAILING, '');
-		if (body === '') continue;
-		const fixed = `${kind === 'items' ? formatItems(body) : body.replace(BREAK, '$1')}\n${prefix}`;
+		const from = start + (LEADING.exec(content)?.[0].length ?? 0);
+		const to = end - (TRAILING.exec(content)?.[0].length ?? 0);
+		if (from >= to) continue;
+		const body = text.slice(from, to);
+		const plainBody = plain.slice(from, to);
+		const fixed = `${kind === 'items' ? formatItems(body, plainBody) : withoutSpaces(body, plainBody)}${lineEnd}${prefix}`;
 		if (fixed !== content) changes.push({ from: start, to: end, insert: fixed });
 	}
 	return { changes };
+}
+
+/** The caption without the spaces around its `<br>`s. */
+function withoutSpaces(body: string, plain: string): string {
+	let fixed = '';
+	let at = 0;
+	for (const found of plain.matchAll(BREAK)) {
+		fixed += body.slice(at, found.index) + (found[1] ?? '');
+		at = found.index + found[0].length;
+	}
+	return fixed + body.slice(at);
 }
 
 function classNames(attributes: string): string[] {
@@ -75,7 +95,7 @@ function closeOf(text: string, start: number): number | null {
 	return null;
 }
 
-/** Tells whether a place of the text is in the properties, in a code block or in inline code. */
+/** Tells whether a place of the text is in the properties or in a code block. */
 function codeLines(text: string): (offset: number) => boolean {
 	const lines = text.split('\n');
 	const ranges: [number, number][] = [];
@@ -92,26 +112,15 @@ function codeLines(text: string): (offset: number) => boolean {
 		} else {
 			fence = fenceAt(line);
 			if (fence) ranges.push([offset, end]);
-			else for (const [from, to] of inlineCode(line)) ranges.push([offset + from, offset + to]);
 		}
 		offset = end + 1;
 	});
 	return (place) => ranges.some(([from, to]) => from <= place && place < to);
 }
 
-function inlineCode(line: string): [number, number][] {
-	const found: [number, number][] = [];
-	for (let at = line.indexOf('`'); at >= 0; ) {
-		const end = codeEnd(line, at);
-		found.push([at, end]);
-		at = line.indexOf('`', end);
-	}
-	return found;
-}
-
 /** Counts the labels on from the first one, and ends each item with a period. */
-function formatItems(body: string): string {
-	const labels = [...masked(body).matchAll(LABEL)].map((label) => ({
+function formatItems(body: string, plain: string): string {
+	const labels = [...plain.matchAll(LABEL)].map((label) => ({
 		name: label[1] ?? '',
 		// The match starts at the space in front of the label.
 		from: label.index + label[0].indexOf('('),
@@ -128,9 +137,10 @@ function formatItems(body: string): string {
 	return fixed + body.slice(at);
 }
 
-/** The text with its inline formulas and its code blanked, so that nothing in them reads as a label. */
+/** The text with its inline formulas and its inline code blanked, at the same length. */
 function masked(text: string): string {
-	return text.replace(/\$[^$\n]+\$|`[^`\n]+`/g, (found) => 'x'.repeat(found.length));
+	// A formula starts and ends without a space, so two prices in a line are no formula.
+	return text.replace(/`+[^`\n]+`+|\$(?=\S)[^$\n]*?(?<=[^\s\\])\$/g, (found) => 'x'.repeat(found.length));
 }
 
 /** The names counted on from the first. They stay as they are when they are of several kinds, or run past `z`. */
@@ -150,8 +160,8 @@ function withPeriod(item: string): string {
 	const words = item.slice(0, item.length - space.length);
 	const sentence = words.replace(CLOSERS, '');
 	if (sentence.trim() === '' || SENTENCE_END.test(sentence)) return item;
-	// Behind a closing bracket or tag, but in front of a `<br>` that ends the line.
-	const tail = /(?:<br\s*\/?>)+$/.exec(words)?.[0] ?? '';
+	// Behind a closing bracket or tag, but in front of a `<br>` that ends the line and of the spaces before it.
+	const tail = /[ \t]*(?:<br\s*\/?>)+$/.exec(words)?.[0] ?? '';
 	return `${words.slice(0, words.length - tail.length)}.${tail}${space}`;
 }
 

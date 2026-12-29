@@ -25,6 +25,11 @@ describe('the shape of a caption', () => {
 		[`text ${C}a</span> text`, `text ${C}a\n</span> text`],
 		[`${C}a <span style="color: red;">b</span></span>`, `${C}a <span style="color: red;">b</span>\n</span>`],
 		[`${C}a</span>\n${C}b</span>`, `${C}a\n</span>\n${C}b\n</span>`],
+		[`${C}a \`</span>\` b</span>`, `${C}a \`</span>\` b\n</span>`],
+		[`${C}a</span>\r\n\r\n${C}b\r\n</span>`, `${C}a\r\n</span>\r\n\r\n${C}b\r\n</span>`],
+		[`1. ${C}a</span>`, `1. ${C}a\n   </span>`],
+		[`> - ${C}a</span>`, `> - ${C}a\n>   </span>`],
+		[`<span id="x" class='caption big'>a</span>`, `<span id="x" class='caption big'>a\n</span>`],
 	])('%j becomes %j', (text, expected) => {
 		expect(format(text)).toBe(expected);
 	});
@@ -40,6 +45,12 @@ describe('the shape of a caption', () => {
 		`\`${C}a</span>\``,
 		`\`\`\`\n${C}a</span>\n\`\`\``,
 		`---\nx: ${C}a</span>\n---`,
+		`$${C}a</span>$`,
+		`| x | ${C}a</span> |\n|---|---|`,
+		`> | x | ${M}(a). y</span> |`,
+		`# Title ${C}a</span>`,
+		`<SPAN class="caption">a</SPAN>`,
+		`<span class="captions">a</span>`,
 	])('leaves %j alone', (text) => {
 		expect(formatCaptions(text, CLASSES).changes).toEqual([]);
 	});
@@ -55,6 +66,8 @@ describe('line breaks in a caption', () => {
 		[`${C}a <br>b<br> c\n</span>`, `${C}a<br>b<br>c\n</span>`],
 		[`${C}a <br/> b\n</span>`, `${C}a<br/>b\n</span>`],
 		[`${C}a <br>\nb\n</span>`, `${C}a<br>\nb\n</span>`],
+		[`${C}a $x <br> y$ b\n</span>`, `${C}a $x <br> y$ b\n</span>`],
+		[`${C}a \`x <br> y\` b\n</span>`, `${C}a \`x <br> y\` b\n</span>`],
 		[`${M}(a). x. <br> y.\n</span>`, `${M}(a). x. <br> y.\n</span>`],
 	])('%j becomes %j', (text, expected) => {
 		expect(format(text)).toBe(expected);
@@ -84,6 +97,13 @@ describe('the items of a caption', () => {
 		['(a).', '(a).'],
 		['x', 'x'],
 		['x (a). y', 'x (a). y.'],
+		['(a). x <br>', '(a). x. <br>'],
+		['(a). x. <br>', '(a). x. <br>'],
+		['(a). x $y.$', '(a). x $y.$'],
+		['(a). x `y`', '(a). x `y`.'],
+		['(a). "x"', '(a). "x".'],
+		['(a). "x."', '(a). "x."'],
+		['(a). x…', '(a). x…'],
 	])('end with a period: %j becomes %j', (body, expected) => {
 		expect(format(`${M}${body}\n</span>`)).toBe(`${M}${expected}\n</span>`);
 	});
@@ -102,6 +122,8 @@ describe('the items of a caption', () => {
 		['(a). $f (c). g$. (c). y.', '(a). $f (c). g$. (b). y.'],
 		['(a). `(c). ` x. (c). y.', '(a). `(c). ` x. (b). y.'],
 		['(a). see f(c). (c). y.', '(a). see f(c). (b). y.'],
+		['(a). costs $5. (c). costs $6.', '(a). costs $5. (b). costs $6.'],
+		['(c). x. (a). y.', '(c). x. (d). y.'],
 	])('are counted on from the first: %j becomes %j', (body, expected) => {
 		expect(format(`${M}${body}\n</span>`)).toBe(`${M}${expected}\n</span>`);
 	});
@@ -118,5 +140,20 @@ describe('the notice', () => {
 		[3, 'Fixed 3 captions.'],
 	])('for %i captions is %s', (count, expected) => {
 		expect(captionsNotice(count)).toBe(expected);
+	});
+});
+
+describe('running it again', () => {
+	it.each([
+		`${C}a <br> b</span>`,
+		`${M}(a). x <br> (c). y</span>`,
+		`> ${M}\n> (a). x\n> (a). $y$</span>`,
+		`- ${C}\n  a\n  </span>`,
+		`${M}(a). "x" (b). **y** (c). <span style="color: red;">z</span></span>`,
+		`${C}a</span>\r\n${M}(1). x\r\n(1). y</span>`,
+	])('changes nothing more: %j', (text) => {
+		const once = format(text);
+		expect(once).not.toBe(text);
+		expect(format(once)).toBe(once);
 	});
 });
