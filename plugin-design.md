@@ -348,7 +348,7 @@ Equation Citator에서 가져오는 부분은 층마다 `equations`라는 폴더
 | 1 | `note.ts` | 노트를 줄 단위로 읽어 제목과 별행 수식을 차례로 냅니다. frontmatter, 코드 블록, 인라인 코드, `%%`와 `<!-- -->` 주석, 인라인 수식을 건너뛰고, 각주(`[^이름]:` 줄부터 다음 빈 줄까지, 그 뒤로는 들여 쓴 줄)의 수식은 내지 않습니다. 수식마다 줄 앞에 이어 갈 글자(`> `, 들여쓰기)와, 글과 같은 줄에 있는지를 함께 냅니다. |
 | 2 | `tags.ts` | 수식 하나를 받아 번호를 넣은 수식을 냅니다. 수식을 "번호를 하나씩 갖는 단위"로 나누고, `\tag`를 단위마다 모은 뒤, 단위의 끝에 줄을 바꿔 다시 적습니다. |
 | 3 | `number.ts` | 제목을 세어 다음 번호를 만들고, 수식마다 2단계를 불러 결과를 모읍니다. 바뀐 번호의 표(옛 번호 → 새 번호)도 만듭니다. 설정 Number by Headings를 끄면 제목을 세지 않으므로 번호가 1, 2, 3이 됩니다. |
-| 4 | `citations.ts` | 그 표로 `$\ref{eq:…}$`를 고칩니다. 묶음은 쉼표로 나누고, 범위는 풀어서 고친 뒤 다시 묶습니다. 번호가 하나도 바뀌지 않는 항목은 적힌 대로 둡니다. 이 노트에서는 인용의 공백도 고쳐 적습니다(`tidy`: 쉼표 뒤에 한 칸, 그 밖에는 없음). |
+| 4 | `citations.ts` | 그 표로 인용을 고칩니다. 무엇이 인용인지는 13장의 정의 하나(`citationOf`)가 정합니다. 묶음은 쉼표로 나누고, 범위는 풀어서 고친 뒤 다시 묶습니다. 번호가 하나도 바뀌지 않는 항목은 적힌 대로 둡니다. 이 노트에서는 인용의 공백도 고쳐 적습니다(`tidy`: 쉼표 뒤에 한 칸, 그 밖에는 없음). |
 | 5 | `plan.ts` | 3과 4를 차례로 불러 변경을 노트의 순서로 모으고, 알림이 알려 줄 줄을 찾습니다: 고친 뒤에도 수식이 없는 번호를 가리키는 인용, 그리고 수식이 없던 번호를 가리켰는데 이제 그 번호의 수식이 생긴 인용. 뒤의 것은 고치기 전과 후의 번호 목록을 비교해 "새로 생긴 번호"를 구하고, 고치기 전의 글에서 그 번호를 가리키는 인용을 찾습니다. |
 | 6 | `obsidian/equations/numbering.ts` | 5의 변경을 편집기에 한 번에 넣고(읽기 모드에서는 파일에 적고), 이 노트를 링크한 노트의 파일을 고치고, 알림을 띄웁니다. |
 
@@ -366,7 +366,7 @@ Equation Citator에서 가져오는 부분은 층마다 `equations`라는 폴더
 
 **다른 노트.** Obsidian이 가진 링크 표(`metadataCache.resolvedLinks`)에서 이 노트를 링크한 노트만 엽니다. 각주 `[^1]: [[노트]]`가 이 노트를 가리키는지는 Obsidian의 링크 찾기로 확인합니다. 파일은 읽고 쓰는 사이에 바뀔 수 있으므로, 쓸 때(`vault.process`) 받은 글로 다시 계산합니다.
 
-**파일의 줄 끝.** `core`는 줄 끝이 `\n`인 글만 읽습니다. 편집기가 가진 글이 그렇습니다. 파일에는 `\r\n`이 있을 수 있으므로, 노트의 파일을 읽고 쓰는 곳을 하나로 두고(`obsidian/note-file.ts`) 거기서 `\r\n`을 `\n`으로 바꿔 읽고, 고친 뒤 되돌립니다(`core/text/line-ends.ts`). 번호 매기기, caption 정리, 다른 노트의 인용, 번호 목록과 미리보기가 모두 이 문으로 파일을 읽으므로, 다른 코드는 `\r`을 모릅니다.
+**파일의 줄 끝.** `core`는 줄 끝이 `\n`인 글만 읽습니다. 편집기가 가진 글이 그렇습니다. 파일에는 `\r\n`이 있을 수 있으므로, 노트의 글을 Obsidian에서 받는 곳을 하나로 두고(`obsidian/note-file.ts`) 거기서 `\r\n`을 `\n`으로 바꿔 읽고, 고친 뒤 되돌립니다(`core/text/line-ends.ts`). 문은 셋입니다: 파일을 읽는 `readNoteFile`, 파일을 고쳐 쓰는 `changeNoteFile`, 그리고 노트가 지금 가진 글을 내는 `readNoteNow`(열린 탭이 있으면 그 탭의 글, 없으면 파일)입니다. Obsidian이 `metadataCache`의 `changed`로 건네는 글도 같은 함수(`withLineFeeds`)를 지나서 들어옵니다. 탭의 글에 `\r\n`이 있는지는 그 탭의 모드에 달린 일이어서, 묻지 않고 언제나 문을 지나게 했습니다. 번호 매기기, caption 정리, 다른 노트의 인용, 인용 표시, 번호 목록과 미리보기가 모두 이 문으로 글을 받으므로, 다른 코드는 `\r`을 모릅니다.
 
 **한 줄 읽기.** 한 줄에서 인라인 코드와 인라인 수식을 읽는 곳은 `core/text/inline.ts` 하나입니다. 노트 읽기(`note.ts`), 인용 고치기(`citations.ts`), caption의 가린 글(`spans.ts`의 `masked`)이 모두 이것을 쓰므로, 한쪽이 수식으로 본 것을 다른 쪽이 코드로 보지 않습니다. 줄을 앞에서부터 읽고, 먼저 시작한 쪽이 그 안의 글자를 가집니다. `\` 뒤의 글자는 글자이고, `$$`는 별행 수식의 표시이며, 닫히지 않은 표시는 글자입니다. 인라인 수식은 공백 없이 시작하고 끝나므로, 한 줄의 가격 둘(`$5 and $6`)은 수식이 아닙니다. 수식 안의 `\$`는 달러 기호입니다.
 
@@ -376,7 +376,9 @@ Equation Citator에서 가져오는 부분은 층마다 `equations`라는 폴더
 
 `$\ref{eq:1.1}$`을 `Eq. 1.1`로 보여 주는 부분입니다. 동작은 [features.md](features.md) 14장에 있습니다.
 
-**그리는 자리.** Obsidian은 모든 수식을 `MathJax.tex2chtml`로 그리고, 플러그인은 표시 기능(8장) 때문에 이미 그 함수 앞에 서 있습니다(`obsidian/mathjax.ts`). 인라인 수식의 내용이 `\ref{eq:…}` 하나뿐이면 MathJax에 넘기지 않고, 글자가 든 `span`을 대신 돌려줍니다. Obsidian은 그것을 수식의 자리에 그대로 넣습니다. 그래서 인용은 Obsidian이 인라인 수식을 그리는 모든 곳(읽기 모드, Live Preview, 인용문, callout, 표)에서 따로 손대지 않아도 보이고, 커서가 들어가면 원문이 보이는 것 같은 동작도 인라인 수식과 같습니다. Equation Citator는 편집기에는 장식을, 읽기 모드에는 그려진 `???`를 찾아 바꾸는 처리를 따로 두었는데, 이 방식에는 둘 다 필요 없습니다.
+**인용의 정의.** 인용은 내용이 `\ref{eq:…}` 하나뿐인 인라인 수식입니다. 앞뒤의 공백을 빼면 `\ref{`로 시작하고, 그 중괄호를 닫는 `}`가 수식의 마지막 글자이며, 중괄호 안은 `eq:`로 시작합니다. 이것을 읽는 곳은 `core/equations/citations.ts`의 `citationOf` 하나입니다. 표시(`readCitation`), 번호 목록과 인용 안의 키(`openCitation`), 번호 고치기(`renameCitations`), 알림(`missingCitations`)이 모두 이 함수를 거치므로, 화면에 인용으로 보이는 것과 목록이 열리는 것과 번호가 고쳐지는 것이 언제나 같은 수식입니다. 다른 것이 섞인 수식의 `\ref`는 MathJax가 `???`로 그리는 것이어서 인용으로 다루지 않습니다. 닫는 중괄호가 없는 `\ref{eq:1.1`도 인용이 아닙니다. 어디까지가 번호인지 정할 수 없어서, 목록에서 고른 번호가 그 뒤의 글을 덮어쓸 수 있기 때문입니다. 쉼표로 나눌 때는 글자의 자리를 UTF-16 단위로 세어(`splitList`), 각주의 이름에 emoji 같은 글자가 있어도 자르는 자리가 어긋나지 않습니다.
+
+**그리는 자리.** Obsidian은 모든 수식을 `MathJax.tex2chtml`로 그리고, 플러그인은 표시 기능(8장) 때문에 이미 그 함수 앞에 서 있습니다(`obsidian/mathjax.ts`). 인라인 수식이 인용이면 MathJax에 넘기지 않고, 글자가 든 `span`을 대신 돌려줍니다. Obsidian은 그것을 수식의 자리에 그대로 넣습니다. 그래서 인용은 Obsidian이 인라인 수식을 그리는 모든 곳(읽기 모드, Live Preview, 인용문, callout, 표)에서 따로 손대지 않아도 보이고, 커서가 들어가면 원문이 보이는 것 같은 동작도 인라인 수식과 같습니다. Equation Citator는 편집기에는 장식을, 읽기 모드에는 그려진 `???`를 찾아 바꾸는 처리를 따로 두었는데, 이 방식에는 둘 다 필요 없습니다.
 
 **모양.** `span` 안은 보통 글자이고 상자도 여백도 없습니다. 글꼴은 물려받고, CSS는 색과 "번호 안에서 줄을 바꾸지 않기" 두 가지뿐입니다(`styles.css`). 번호 하나(또는 범위 하나)마다 안쪽 `span`으로 감싸서 그 안에서만 줄바꿈을 막으므로, 쉼표 뒤에서는 줄이 바뀝니다. 설정의 색은 `main.ts`가 넣는 style에 규칙으로 들어갑니다.
 
@@ -386,15 +388,15 @@ Equation Citator에서 가져오는 부분은 층마다 `equations`라는 폴더
 
 | 곳 | 누가 | 노트의 번호를 얻는 곳 |
 |---|---|---|
-| 읽기 모드, Live Preview가 Markdown으로 그리는 callout과 표, 끼워 넣은 노트 | Markdown post processor | 그 조각이 속한 노트(`sourcePath`)의 글. 열려 있으면 화면의 글, 아니면 파일 |
+| 읽기 모드, Live Preview가 Markdown으로 그리는 callout과 표, 끼워 넣은 노트 | Markdown post processor | 그 조각이 속한 노트(`sourcePath`)의 글. 열려 있으면 탭의 글, 아니면 파일(`readNoteNow`) |
 | Live Preview의 줄에 있는 인용 | 편집기 extension. 화면이 바뀔 때마다 다음 그리기 직전에 한 번 | 편집기의 글 |
 | 노트가 다른 곳에서 바뀐 뒤 | `metadataCache`의 `changed` | 바뀐 글 |
 
-끼워 넣은 노트(`![[노트]]`)의 인용은 그 노트의 번호로 판단해야 하므로, post processor가 인용마다 노트의 경로를 기억해 두고 편집기 extension은 다른 노트의 인용을 건드리지 않습니다. 노트의 번호는 `noteLabels`가 12장의 `note.ts`와 `tags.ts`로 읽습니다.
+끼워 넣은 노트(`![[노트]]`)의 인용은 그 노트의 번호로 판단해야 하므로, post processor가 인용마다 노트의 경로를 기억해 두고 편집기 extension은 다른 노트의 인용을 건드리지 않습니다. 노트의 번호는 `noteLabels`가 12장의 `note.ts`와 `tags.ts`로 읽습니다. 수식의 글은 번호 목록의 `candidates`와 같은 함수(`formulaTex`)로 꺼내므로, 있다고 보는 번호와 목록에 나오는 번호가 같습니다.
 
 **알림.** `Autonumber equations`는 변경을 적용한 뒤의 글에서 `missingCitations`로 수식이 없는 인용의 줄을 찾아 알림에 더합니다.
 
-**다른 노트의 번호.** `readCitation`은 `b^{2.1.3}`을 `b^2.1.3`이라는 번호 하나로 냅니다(`NOTE_MARK`, `splitNumber`). 각주의 이름이 번호의 일부이므로 범위 묶기와 없는 번호 찾기는 그대로 동작하고, 한 범위가 두 노트에 걸치지 않습니다. `citationPieces`는 조각마다 `isOther`를 내고, 그 조각의 span에 class `latex-toolkit-other`가 붙습니다. 색은 `citationCss`가 만드는 규칙이며 설정이 비어 있으면 `OTHER_DEFAULT`(`green`, 팔레트에 그 이름이 있으면 팔레트의 색)입니다. 번호가 있는지는 `CitationMarks.known`이 답합니다. 노트의 글에서 노트를 가리키는 각주(`noteFootnotes`)를 읽고, `metadataCache.getFirstLinkpathDest`로 파일을 찾고, 그 파일의 번호(`noteLabels`)를 `others`에 기억합니다. 아직 읽지 않은 노트의 번호는 있는 것으로 보고, 읽은 뒤 `fillAll`이 그려진 인용을 모두 다시 채웁니다. `metadataCache`의 `changed`(노트의 내용)와 `resolved`(링크가 가리키는 곳)에서도 `fillAll`을 부릅니다.
+**다른 노트의 번호.** `readCitation`은 `b^{2.1.3}`을 `b^2.1.3`이라는 번호 하나로 냅니다(`NOTE_MARK`, `splitNumber`). 각주의 이름이 번호의 일부이므로 범위 묶기와 없는 번호 찾기는 그대로 동작하고, 한 범위가 두 노트에 걸치지 않습니다. `citationPieces`는 조각마다 `isOther`를 내고, 그 조각의 span에 class `latex-toolkit-other`가 붙습니다. 색은 `citationCss`가 만드는 규칙이며 설정이 비어 있으면 `OTHER_DEFAULT`(`green`, 팔레트에 그 이름이 있으면 팔레트의 색)입니다. 번호가 있는지는 `CitationMarks.known`이 답합니다. 노트의 글에서 노트를 가리키는 각주(`noteFootnotes`: 내용이 노트 링크 하나뿐인 `[^이름]:` 줄)를 읽고, `metadataCache.getFirstLinkpathDest`로 파일을 찾고, 그 파일의 번호(`noteLabels`)를 `others`에 기억합니다. 아직 읽지 않은 노트의 번호는 있는 것으로 보고, 읽은 뒤 `fillAll`이 그려진 인용을 모두 다시 채웁니다. `metadataCache`의 `changed`(노트의 내용)와 `resolved`(링크가 가리키는 곳)에서도 `fillAll`을 부릅니다.
 
 ## 14. 번호 자동 완성
 
@@ -403,12 +405,12 @@ Equation Citator에서 가져오는 부분은 층마다 `equations`라는 폴더
 | 층 | 파일 | 하는 일 |
 |---|---|---|
 | core | `equations/candidates.ts` | 노트의 글에서 번호마다 "번호, `\tag`를 뺀 수식, 가리키는 행"을 냅니다(`candidates`). 친 글자와 이미 적은 번호로 거릅니다(`matching`). |
-| core | `equations/citations.ts`의 `openCitation` | 한 줄과 커서의 자리를 받아, 커서가 있는 번호의 범위와 커서 앞에 친 글자, 인용의 다른 번호를 냅니다. |
+| core | `equations/citations.ts`의 `openCitation` | 인라인 수식의 내용과 그 안의 커서 자리를 받습니다. 수식이 인용(13장)이고 커서가 번호를 적는 곳에 있으면, 커서가 있는 번호의 범위와 커서 앞에 친 글자, 인용의 다른 번호를 냅니다. 번호는 맨 바깥의 쉼표와 쉼표 사이에서 앞뒤 공백을 뺀 것이므로, 범위는 인용의 중괄호를 벗어나지 않습니다. |
 | core | `equations/tags.ts`의 `placeTags` | 수식에서 `\tag`를 빼고, 각 `\tag`가 몇 번째 행의 것인지 냅니다. 행을 나누는 방법은 번호 매기기(12장)와 같은 함수를 씁니다. |
-| editor | `equations/citation.ts` | 커서가 인라인 수식의 인용 안에 있는지 보고(`citationAt`), 그 안의 `,`와 Space를 처리합니다(`typeInCitation`). `, ` 뒤의 Backspace는 둘을 함께 지웁니다(`eraseInCitation`). `keys.ts`가 글자와 Backspace마다 가장 먼저 묻습니다. |
+| editor | `equations/citation.ts` | 커서가 있는 인라인 수식의 내용을 `openCitation`에 넘겨 커서가 인용 안에 있는지 보고(`citationAt`), 그 안의 `,`와 Space를 처리합니다(`typeInCitation`). `, ` 뒤의 Backspace는 둘을 함께 지웁니다(`eraseInCitation`). `keys.ts`가 글자와 Backspace마다 가장 먼저 묻습니다. |
 | obsidian | `equations/completion.ts` | Obsidian의 `EditorSuggest`입니다. 목록을 열지 정하고, 항목을 그리고, 고른 번호를 넣습니다. |
 
-**다른 노트의 수식.** `candidates.ts`의 `askedFootnotes`가 친 글자에서 어느 각주를 묻는지 정합니다(`^` 앞은 이름 전체, `^`가 없으면 글자로 시작할 때만 이름의 앞부분). `completion.ts`는 그 각주의 링크를 `metadataCache.getFirstLinkpathDest`로 파일로 바꾸고, `vault.cachedRead`로 읽어 `candidates`를 냅니다. 읽은 결과는 경로와 파일의 `stat.mtime`으로 기억하며, 모두 기억에 있으면 `getSuggestions`는 배열을, 아니면 `Promise`를 돌려줍니다. `matchingOther`가 `^` 뒤의 글자로 거르고 항목에 `from`(각주, 노트의 제목)을 붙입니다. `writtenNumber`가 고른 항목을 `b^{2.1.3}`으로 적습니다. `openCitation`의 `others`는 다른 노트의 번호를 `b^2.1.3` 꼴로 내므로 이미 적은 번호가 목록에서 빠집니다. 그린 항목은 "노트의 제목, 번호, 수식"으로 기억하고, 노트를 다시 읽을 때 없어진 것을 버립니다.
+**다른 노트의 수식.** `candidates.ts`의 `askedFootnotes`가 친 글자에서 어느 각주를 묻는지 정합니다(`^` 앞은 이름 전체, `^`가 없으면 글자로 시작할 때만 이름의 앞부분). `completion.ts`는 그 각주의 링크를 `metadataCache.getFirstLinkpathDest`로 파일로 바꾸고, `readNoteFile`로 읽어 `candidates`를 냅니다. 읽은 결과는 경로와 파일의 `stat.mtime`으로 기억하며, 모두 기억에 있으면 `getSuggestions`는 배열을, 아니면 `Promise`를 돌려줍니다. `matchingOther`가 `^` 뒤의 글자로 거르고 항목에 `from`(각주, 노트의 제목)을 붙입니다. `writtenNumber`가 고른 항목을 `b^{2.1.3}`으로 적습니다. `openCitation`의 `others`는 다른 노트의 번호를 `b^2.1.3` 꼴로 내므로 이미 적은 번호가 목록에서 빠집니다. 그린 항목은 "노트의 제목, 번호, 수식"으로 기억하고, 노트를 다시 읽을 때 없어진 것을 버립니다.
 
 **목록을 여는 때.** Obsidian은 글이 바뀔 때마다 `onTrigger`를 부릅니다. 여기서 `citationAt`이 번호를 찾으면 목록이 열립니다. 번호를 고르면 글이 바뀌므로 목록이 곧바로 다시 열리게 되는데, 고른 자리(줄, 칸, 그 줄의 글)를 기억해 두고 그 상태 그대로인 동안에는 열지 않습니다. 무엇이든 다시 치면 기억은 지워집니다.
 
@@ -437,13 +439,13 @@ Equation Citator에서 가져오는 부분은 층마다 `equations`라는 폴더
 
 **이동.** 두 단계입니다. 먼저 수식의 줄로 스크롤해 Obsidian이 그 수식을 그리게 합니다. 편집 모드에서는 `editor.scrollIntoView(range, true)`로 줄을 가운데에, 읽기 모드에서는 `view.currentMode.applyScroll(line)`으로 줄을 맨 위에 둡니다. 그다음 그려진 수식을 찾아, 노트를 스크롤하는 요소(편집기의 `.cm-scroller`, 읽기 화면)의 `scrollTop`을 고쳐 수식의 가운데가 화면의 가운데에 오게 합니다. 화면보다 높은 수식은 위에서 2/3 지점을 가운데에 둡니다. 요소의 `scrollIntoView`는 Obsidian의 바깥 틀까지 움직일 수 있어 쓰지 않습니다. 그려진 수식은 번호로 찾습니다. MathJax 연결(`obsidian/mathjax.ts`)이 별행 수식을 그릴 때마다 그 `\tag`의 번호들을 그려진 요소의 `data-tags`에 적어 둡니다(`markFormula`). Obsidian이 스크롤한 뒤에 수식을 그리는 경우가 있어 두 frame을 기다린 뒤 최대 1초 동안 찾고, 찾으면 0.1초 뒤에 한 번 더 가운데로 맞춥니다. 같은 번호의 요소가 여럿이면 첫 스크롤이 놓은 자리에 가장 가까운 것을 고릅니다. 강조는 그 요소에 class `latex-toolkit-flash`를 잠깐 붙이는 CSS animation입니다. 색은 그 요소의 변수 `--latex-toolkit-flash-color`이고, `main.ts`가 넣는 style의 규칙(`core/equations/citations.ts`의 `flashCss`)이 설정 Highlight Color를 `color-mix`로 40%만 남긴 색으로 정합니다. 설정이 비어 있으면 `FLASH_DEFAULT`(`khaki`)입니다. Obsidian의 `--text-highlight-bg`는 쓰지 않습니다. 테마에 따라 `body`에서 비어 있어 설정 화면의 색 상자가 읽을 수 없었기 때문입니다. 변수를 요소에 두는 것은 팔레트의 색 이름이 만드는 `--latex-toolkit-이름` 변수와 겹치지 않게 하기 위해서입니다. 되돌아갈 자리는 `getScroll()`로 기억하고 `applyScroll`로 되돌립니다. 커서는 옮기지 않습니다. 이동할 수 있는 것은 인용이 있는 탭의 노트가 인용이 속한 노트와 같을 때뿐입니다.
 
-**다른 노트의 수식.** `show`는 인용의 번호에서 각주를 모으고(`citedFootnotes`), 노트의 글에서 각주의 링크를 읽어(`footnoteLinks`) `metadataCache.getFirstLinkpathDest`로 파일을 찾은 뒤 `vault.cachedRead`로 읽습니다. `cited`가 이 노트의 수식과 다른 노트의 수식을 인용의 순서로 내고, 다른 노트의 것에는 `from`이 붙습니다. 클릭하면 `jumpToNote`가 `leaf.openFile(file, { state: { mode: 'preview' }, eState: { scroll: line } })`로 같은 탭에 읽기 모드로 열고(Ctrl 또는 Cmd를 누르고 있으면 `workspace.getLeaf('tab')`의 새 탭), 열린 `leaf.view`에서 위의 이동을 그대로 합니다. 방금 연 노트는 그리는 데 더 걸리므로 수식을 찾는 횟수를 두 배로 둡니다. 같은 탭의 버튼은 `leaf.openFile(원래 파일, { state: { mode: 원래 모드 }, eState: { scroll } })` 뒤에 `applyScroll`을 한 번 더 부르고, 새 탭의 버튼은 `workspace.setActiveLeaf(원래 leaf, { focus: true })`를 부릅니다. 미리보기를 닫는 `keydown`은 Ctrl, Meta, Shift, Alt만 누른 것을 넘깁니다.
+**다른 노트의 수식.** `show`는 인용의 번호에서 각주를 모으고(`citedFootnotes`), 노트의 글에서 각주의 링크를 읽어(`footnoteLinks`) `metadataCache.getFirstLinkpathDest`로 파일을 찾은 뒤 `readNoteFile`로 읽습니다. `cited`가 이 노트의 수식과 다른 노트의 수식을 인용의 순서로 내고, 다른 노트의 것에는 `from`이 붙습니다. 클릭하면 `jumpToNote`가 `leaf.openFile(file, { state: { mode: 'preview' }, eState: { scroll: line } })`로 같은 탭에 읽기 모드로 열고(Ctrl 또는 Cmd를 누르고 있으면 `workspace.getLeaf('tab')`의 새 탭), 열린 `leaf.view`에서 위의 이동을 그대로 합니다. 방금 연 노트는 그리는 데 더 걸리므로 수식을 찾는 횟수를 두 배로 둡니다. 같은 탭의 버튼은 `leaf.openFile(원래 파일, { state: { mode: 원래 모드 }, eState: { scroll } })` 뒤에 `applyScroll`을 한 번 더 부르고, 새 탭의 버튼은 `workspace.setActiveLeaf(원래 leaf, { focus: true })`를 부릅니다. 미리보기를 닫는 `keydown`은 Ctrl, Meta, Shift, Alt만 누른 것을 넘깁니다.
 
-**보이는 수식만.** 탭은 보이지 않는 다른 모드가 그린 것도 DOM에 갖고 있습니다. 읽기 모드로 연 노트의 수식을 숨은 편집기도 그리므로, `drawnFormula`는 화면에 있는 것(`getClientRects()`가 비어 있지 않은 것)만 고릅니다. PR 44에서는 숨은 쪽을 골라 강조가 보이지 않았고, 편집 모드로 바꾸는 순간에 켜졌습니다(사용자가 Obsidian에서 확인). 강조한 수식이 0.1초 뒤에 화면에 없으면 다시 찾습니다.
+**보이는 수식만.** 탭은 보이지 않는 다른 모드가 그린 것도 DOM에 갖고 있습니다. 읽기 모드로 연 노트의 수식을 숨은 편집기도 그리므로, `drawnFormula`는 화면에 있는 것(`getClientRects()`가 비어 있지 않은 것)만 고릅니다. 숨은 쪽을 고르면 강조가 보이지 않다가, 편집 모드로 바꾸는 순간에야 켜집니다. 강조한 수식이 0.1초 뒤에 화면에 없으면 다시 찾습니다.
 
 **버튼.** 탭의 `contentEl`에 넣은 `button` 하나입니다. 이동하기 직전의 `getScroll()` 값을 기억했다가 클릭하면 `applyScroll`로 되돌립니다. Esc 키(`window`의 `keydown`, capture), `editor-change`(그 탭), `active-leaf-change`(다른 노트의 탭), `file-open`(그 탭의 노트가 바뀜)에서 없앱니다. 창과 버튼은 `mousedown`의 기본 동작을 막아 편집기가 포커스를 잃지 않게 합니다.
 
-**확인하지 못한 것.** 가운데로 맞추기와 강조가 Obsidian에서 그대로 되는지(이동과 버튼은 Obsidian에서 확인했습니다). 시험 도구(`test-tools/toolkit/preview/pre.cjs`)는 편집기 탭과 읽기 화면 탭의 흉내에 진짜 마우스를 움직여 확인합니다. 다른 노트로의 이동(`preo.cjs`)은 `leaf.openFile`과 `getLeaf`의 흉내로만 확인했습니다. 다른 노트가 열리고 `Back`으로 돌아오는 것은 Obsidian에서 확인했습니다(PR 44). `state.mode`로 읽기 모드가 되는지, 새 탭의 `Back`은 Obsidian에서의 확인을 기다립니다.
+**확인하는 방법.** 시험 도구(`test-tools/toolkit/preview/pre.cjs`)는 편집기 탭과 읽기 화면 탭의 흉내에 진짜 마우스를 움직여 확인합니다. 다른 노트로의 이동(`preo.cjs`)은 `leaf.openFile`과 `getLeaf`를 흉내 낸 것입니다. Obsidian이 노트를 여는 방식(모드, 스크롤, 그리는 때)은 흉내가 보장하지 못하므로, 이 부분을 고치면 Obsidian에서 확인합니다.
 
 ## 16. caption 정리
 
