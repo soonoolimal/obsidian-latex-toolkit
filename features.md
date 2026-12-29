@@ -24,7 +24,7 @@ LaTeX Toolkit이 무엇을 하는지를, 누르는 키와 그 결과로 적은 �
 | 표시 기능 | 노트는 그대로 두고, 줄 간격, 설명의 크기, 색, 별행 수식의 크기를 화면에서만 바꿉니다. | 8장 |
 | 설정 | | 9장 |
 | `snippets.js` | 이름과 결과의 목록입니다. 고치면 바로 반영됩니다. | 10장 |
-| `snippets.css` | `custom`에 있는 이름의 모양입니다. 고치면 바로 반영됩니다. | 10.5 |
+| `custom.css` | `custom`에 있는 이름의 모양입니다. 고치면 바로 반영됩니다. | 10.5 |
 | 수식 번호 | 명령 하나로 노트의 수식에 번호를 매기고, `\tag`의 자리와 인용을 맞춥니다. | 13장 |
 | 인용 표시 | `$\ref{eq:1.1}$`을 `Eq. 1.1`로 보여 주고, 수식이 없는 번호는 `???`로 알립니다. | 14장 |
 | 번호 자동 완성 | 인용 안에서 번호를 치면 노트의 수식이 목록으로 나오고, 골라서 넣습니다. | 15장 |
@@ -634,7 +634,7 @@ Column for Notes를 끄면 앞부분 없이 단어만 넣습니다.
 | `css-colorgreen` Tab `x` Tab | `<span style="color: green;">x</span>‸` |  |
 | `cbr` | `<br>‸` | 줄바꿈 |
 
-`custom`의 이름은 모양을 정하는 CSS가 함께 있어야 합니다. 그 CSS는 `snippets.css`에 있습니다(10.5).
+`custom`의 이름은 모양을 정하는 CSS가 함께 있어야 합니다. 그 CSS는 `custom.css`에 있습니다(10.5).
 
 | 치는 것 | 결과 |
 |---|---|
@@ -815,7 +815,7 @@ Environments를 `align bmatrix`로, Gap을 `1ex`로 바꾸면:
 
 - `color-이름`은 팔레트에 있는 이름마다 만들어집니다.
 - 팔레트를 바꾸면 이미 쓴 노트에도 바로 적용됩니다.
-- `snippets.css`에서는 `var(--latex-toolkit-gray)`처럼 이름으로 씁니다(10.5).
+- `custom.css`에서는 `var(--latex-toolkit-gray)`처럼 이름으로 씁니다(10.5).
 - 이름에는 영문자, 숫자, `-`만 쓰고 영문자로 시작합니다. 색은 CSS의 색 이름이나 `#1e90ff` 같은 hex 값으로 적고, 색 선택기로 고를 수도 있습니다. `rgb(...)` 같은 표기는 LaTeX에서 다른 뜻인 기호가 들어 있어서 받지 않습니다.
 - 같은 이름을 두 번 적으면 먼저 적은 색을 씁니다.
 
@@ -858,7 +858,7 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 | Color Palette | 이름과 색의 목록 | 8.3의 표 | 색 팔레트입니다. 줄을 더하고 지우는 방법은 위와 같습니다. |
 | Block Formulas | Size | `1.1` | 별행 수식의 크기입니다. `1`은 본문 글자와 같은 크기입니다(8.5). |
 | | Scroll Wide Formulas | 켜짐 | 본문보다 넓은 별행 수식을 수식 안에서 스크롤합니다(8.5). |
-| Custom Names and Styles | Use Custom Names and Styles | 켜짐 | `snippets.js`의 `custom`에 있는 이름과 `snippets.css`를 씁니다(10.5). |
+| Custom Names and Styles | Use Custom Names and Styles | 켜짐 | `snippets.js`의 `custom`에 있는 이름과 `custom.css`를 씁니다(10.5). |
 | | `custom`에 있는 이름마다 하나씩 | 켜짐 | 그 이름만 끕니다. `####`와 `h4`처럼 결과가 같은 이름은 함께 끕니다. 위 설정을 끄면 숨습니다. |
 | Equation Citations | Number by Headings | 켜짐 | 수식의 번호를 위에 있는 제목의 번호로 시작합니다. 끄면 노트의 처음부터 끝까지 1, 2, 3으로 셉니다(13.1). |
 | | Color | 비어 있음 | 인용 `Eq. 1.1`의 색입니다. 비워 두면 Obsidian의 강조 색입니다(14.3). |
@@ -944,7 +944,7 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 | `expand` | 이름 뒤에서 Tab을 누르면 틀로 펼쳐집니다. | `sum` Tab → `\sum_{i=1}^{N}` |
 | `visual` | 선택하고 키를 누르면 감쌉니다. | `U` → `\underbrace{...}_{‸}` |
 | `annotations` | 상황에 맞는 앞부분이 붙습니다(5.2). `where`처럼 글자만 넣는 단어는 설정에 적습니다. | `cause` → `&&\because` |
-| `custom` | `templates`와 같지만, 모양을 정하는 CSS가 `snippets.css`에 있습니다(10.5). | `h4` → `<span class="h4">‸</span>` |
+| `custom` | `templates`와 같지만, 모양을 정하는 CSS가 `custom.css`에 있습니다(10.5). | `h4` → `<span class="h4">‸</span>` |
 
 대문자로 쓴 이름은 그룹 안의 분류입니다. 분류는 아래가 전부이고, 그 밖의 대문자 이름(`PP`, `LINE` 등)은 보통 항목입니다.
 
@@ -996,7 +996,7 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 
 항목 하나만 동작을 바꾸려면 옵션을 고치는 대신 그 항목을 맞는 그룹으로 옮깁니다.
 
-### 10.5 snippets.css
+### 10.5 custom.css
 
 `custom`의 이름이 쓰는 CSS입니다. `snippets.js`와 같은 폴더에 있고, 파일을 고친 뒤 Obsidian 창으로 돌아오면 다시 읽습니다.
 
@@ -1008,7 +1008,7 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 | `css-caption` | `.caption` | 작은 회색 글씨, 가운데 정렬 |
 | `css-math-caption` | `.math-caption` | 작은 회색 글씨, 왼쪽 들여쓰기 |
 
-- 설정의 Use Custom Names and Styles를 끄면 `custom`의 이름이 동작하지 않고, `snippets.css`도 적용하지 않습니다. 이미 쓴 제목과 캡션은 일반 글자로 보입니다. 노트의 내용은 바뀌지 않습니다.
+- 설정의 Use Custom Names and Styles를 끄면 `custom`의 이름이 동작하지 않고, `custom.css`도 적용하지 않습니다. 이미 쓴 제목과 캡션은 일반 글자로 보입니다. 노트의 내용은 바뀌지 않습니다.
 - 그 아래에서 이름을 하나씩 끄면 그 이름만 동작하지 않습니다. CSS는 그대로라서 이미 쓴 노트의 모양은 바뀌지 않습니다.
 - `.h4`의 마침표와 공백은 CSS가 붙이므로 노트에는 적지 않습니다. `?`로 끝나는 제목은 `**Why?**`처럼 굵은 글씨로 씁니다.
 - `.caption`은 새 줄에서 시작해야 가운데에 옵니다.
@@ -1032,8 +1032,8 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 | `snippets.js has errors. Still using the last valid version.` | 잘못된 곳이 있어서 이전 내용을 씁니다. 아래에 행과 이유가 이어집니다. |
 | `snippets.js has errors. Snippets are off until it is fixed.` | 처음부터 잘못되어 이름이 동작하지 않습니다. |
 | `snippets.js not found.` | 플러그인 폴더에 파일이 없습니다. |
-| `Loaded snippets.css.` | 고친 파일을 다시 읽었습니다. 시작할 때는 알리지 않습니다. |
-| `snippets.css not found.` | 플러그인 폴더에 파일이 없습니다. |
+| `Loaded custom.css.` | 고친 파일을 다시 읽었습니다. 시작할 때는 알리지 않습니다. |
+| `custom.css not found.` | 플러그인 폴더에 파일이 없습니다. |
 | `LaTeX Toolkit: could not connect to MathJax. Run "Copy diagnostics" and report it.` | 표시 기능(8장)을 연결하지 못했습니다. |
 | `Diagnostics copied. They contain no text of the note.` | `Copy diagnostics`가 끝났습니다. |
 | `Numbered … equations.` | 번호를 매겼습니다. 번호가 있는 수식의 수를 알려 줍니다. |

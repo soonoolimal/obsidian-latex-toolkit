@@ -4,7 +4,7 @@
 
 | 파일 | 내용 | 볼 때 |
 |---|---|---|
-| [features.md](features.md) | 작동 설명. 무엇을 누르면 무엇이 나오는지, 설정, `snippets.js`와 `snippets.css`의 구성 | 쓰는 법을 찾을 때 |
+| [features.md](features.md) | 작동 설명. 무엇을 누르면 무엇이 나오는지, 설정, `snippets.js`와 `custom.css`의 구성 | 쓰는 법을 찾을 때 |
 | [editing-rules.md](editing-rules.md) | 편집 규칙. 수식을 어떤 모양으로 적는지와 그 이유 | 새 snippet이나 기능을 정할 때 |
 | [plugin-design.md](plugin-design.md) | 구현 설명. 코드의 구조와 원리, Obsidian에 기대는 곳 | 코드를 고칠 때 |
 | [custom/latex-suite/](custom/latex-suite) | 직접 고쳐 쓰던 Latex Suite와 예전 snippet | 예전 동작과 비교할 때 |
@@ -35,7 +35,7 @@ Obsidian에서 아직 확인하지 않은 것:
 
 | 브랜치 | 담는 것 | 바꾸는 방법 |
 |---|---|---|
-| `main` | 플러그인을 만들고 쓰는 데 필요한 것 (코드, `snippets.js`, `snippets.css`, license, README) | PR |
+| `main` | 플러그인을 만들고 쓰는 데 필요한 것 (코드, `snippets.js`, `custom.css`, license, README) | PR |
 | `docs` | 작업할 때만 보는 것 (이 브랜치) | PR 없이 바로 push |
 | 작업 브랜치 | PR 하나에 들어갈 변경 | `main`에서 만들고, PR로 `main`에 합칩니다. |
 
