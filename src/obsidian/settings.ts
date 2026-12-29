@@ -174,7 +174,7 @@ export class SettingsTab extends PluginSettingTab {
 				items: [
 					{
 						name: 'Use Custom Names and Styles',
-						desc: 'Uses the names in the custom group of snippets.js and their styles in snippets.css. A name turned off below keeps its style.',
+						desc: 'Uses the names in the custom group of snippets.js and their styles in custom.css. A name turned off below keeps its style.',
 						control: { type: 'toggle', key: 'custom' },
 					},
 					...[...namesByResult(customNames)].map(([result, names]) => ({

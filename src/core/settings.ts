@@ -28,7 +28,7 @@ export interface Settings {
 	annotationPrefix: boolean;
 	/** Words with spaces between them, because some of them contain a comma. */
 	noteWords: string;
-	/** Whether the names in the group `custom` and their styles in snippets.css are used. */
+	/** Whether the names in the group `custom` and their styles in custom.css are used. */
 	custom: boolean;
 	/** The names of that group that are turned off one by one. New names are on. */
 	customOff: string[];

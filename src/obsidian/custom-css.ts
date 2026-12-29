@@ -1,10 +1,10 @@
-/** Puts the rules of snippets.css from the plugin folder into the page. */
+/** Puts the rules of custom.css from the plugin folder into the page. */
 import { Notice, type Plugin } from 'obsidian';
 import { pathInPluginFolder } from './plugin-folder';
 
-const FILE_NAME = 'snippets.css';
+const FILE_NAME = 'custom.css';
 
-export class SnippetsCss {
+export class CustomCss {
 	/** Of its own, so that a mistake in the file does not reach the rules of the plugin. */
 	private readonly style = document.createElement('style');
 	private text = '';
