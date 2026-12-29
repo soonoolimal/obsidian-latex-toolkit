@@ -928,13 +928,14 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 | | List Height | 400 | 목록의 가장 큰 높이(px)입니다. 비워 두면 Obsidian이 정하는 높이입니다(15.4). |
 | Editor | Show the Result in Quotes While Editing | 켜짐 | 인용문에서 편집 중인 수식의 결과를 보여 줍니다(8.4). |
 | | Show the Place of the Cursor in the Status Bar | 꺼짐 | 커서가 있는 곳을 플러그인이 어떻게 읽는지 보여 줍니다(11장). |
+| Snippets | View Snippets | 꺼짐 | 켜면 바로 아래에 `snippets.js`의 내용을 보여 줍니다. 켤 때마다 파일을 다시 읽으므로 지금의 파일과 같습니다. 여기서는 고칠 수 없습니다. 저장되는 설정이 아니어서, Obsidian을 다시 열면 꺼져 있습니다. |
 | Reset | Reset to Defaults | | `Reset`을 누르면 확인 창을 띄운 뒤, 위의 모든 설정을 기본값으로 되돌립니다. 직접 적은 색, 명령어, 환경, 단어도 사라지고 되살릴 수 없습니다. `snippets.js`는 바꾸지 않습니다. |
 
 비워 둔 칸의 흐린 글자는 비웠을 때의 뜻입니다. Words for Notes는 `None`(단어 없음), Leading Symbols는 `None`(기호 없음), Color는 `Accent`(Obsidian의 강조 색), Color of Missing Numbers는 `Error`(오류 색), List Width는 `Fit`(수식에 맞는 너비), List Height는 `Auto`(Obsidian이 정하는 높이)입니다. Color Palette에서는 기본 여섯 이름(`red`, `orange`, `green`, `blue`, `purple`, `gray`)의 색 칸을 비우면 그 이름의 기본 색이 흐리게 보이고, 그 색이 쓰입니다. 다른 이름의 줄과 새로 더한 줄에는 흐린 글자가 없고, 색 칸이 빈 줄은 쓰이지 않습니다. Highlight Color의 흐린 글자 `khaki`와 Color of Other Notes의 흐린 글자 `green`도 뜻이 아니라 기본 색이고, 비워 두면 그 색이 쓰입니다. `green`은 Color Palette에 그 이름이 있으면 팔레트의 색입니다. 흐린 기본 색이 보이는 빈 색 칸(Color Palette의 색 칸, Highlight Color, Color of Other Notes)에서 Tab을 누르면 그 색이 칸에 채워지고 커서는 그 칸에 남습니다. 한 번 더 누르면 평소처럼 다음 칸으로 넘어갑니다. 설명에는 기본값을 적지 않습니다. 기본값은 아래의 묶음 버튼으로 되돌립니다.
 
 설명과 그 뒤의 스위치나 입력칸 사이에는 모든 묶음에서 같은 간격이 있고, 긴 설명은 그 간격 앞에서 줄이 바뀝니다.
 
-묶음마다 제목 옆에 그 묶음의 설정만 기본값으로 되돌리는 버튼이 있습니다. 목록인 묶음에서는 `+` 옆에 있습니다. 누르면 묻지 않고 바로 되돌립니다. 맨 아래의 Reset to Defaults는 모든 묶음을 한 번에 되돌리고, 먼저 묻습니다.
+설정이 있는 묶음마다 제목 옆에 그 묶음의 설정만 기본값으로 되돌리는 버튼이 있습니다. 목록인 묶음에서는 `+` 옆에 있습니다. 누르면 묻지 않고 바로 되돌립니다. 맨 아래의 Reset to Defaults는 모든 묶음을 한 번에 되돌리고, 먼저 묻습니다.
 
 노트에 들어가는 글자를 바꾸는 LaTeX Conventions가 맨 위에 있고, 수식의 모양만 바꾸는 묶음, `custom`의 이름과 모양에 관한 묶음, 수식 번호에 관한 묶음, 인용에 관한 묶음, 편집 화면에 관한 묶음이 차례로 이어집니다.
 

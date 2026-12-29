@@ -265,6 +265,8 @@ Obsidian 1.16.2에서 확인한 구조는 다음과 같습니다. 문서로 공�
 
 설정 화면은 Obsidian 1.13부터 있는 방식(항목의 목록을 넘기면 Obsidian이 그리는 방식)으로 만들었습니다. 그래서 지원하는 최소 버전은 1.13.0입니다. 모든 묶음에는 class `latex-toolkit-settings`를 붙이고, 설명과 그 뒤의 스위치나 입력칸 사이의 간격은 `styles.css`의 규칙 하나로 정합니다. 목록 묶음에서는 Obsidian이 이 간격을 두지 않아, 긴 설명이 스위치에 닿았기 때문입니다. Color Palette에서 기본 이름의 색 칸이 비어 있을 때 쓰는 기본 색은 `core/settings.ts`의 `defaultColorOf`가 정하고, 설정 화면의 흐린 글자와 `colorsOf`가 같이 씁니다.
 
+View Snippets의 스위치는 설정이 아니라 화면의 상태입니다(`SettingsTab.showsSnippets`). 그래서 `Settings`에 없고, 묶음에 되돌리기 버튼도 없습니다. 파일의 내용은 스위치를 켤 때와 화면을 다시 그릴 때 `SnippetsFile.read()`로 새로 읽습니다.
+
 ## 8. 새로 쓴 것과 옮긴 것
 
 | | 대상 |
