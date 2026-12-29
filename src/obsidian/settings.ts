@@ -210,6 +210,22 @@ export class SettingsTab extends PluginSettingTab {
 			},
 			{
 				type: 'group',
+				...this.headingOf('Captions', ['itemLabel', 'itemPeriod']),
+				items: [
+					{
+						name: 'Number the Next Item',
+						desc: 'In a span whose class is listed in exceptions.ITEM of snippets.js, Enter starts a new line with the next label, such as (b). after (a).',
+						control: { type: 'toggle', key: 'itemLabel' },
+					},
+					{
+						name: 'End Items with a Period',
+						desc: 'In such a span, Enter puts a period behind the item if it has none, and one behind the cursor in the new item.',
+						control: { type: 'toggle', key: 'itemPeriod' },
+					},
+				],
+			},
+			{
+				type: 'group',
 				...this.headingOf('Equation Citations', ['numberByHeadings', 'citationColor', 'otherColor', 'missingColor', 'flashColor', 'listWidth', 'listHeight']),
 				items: [
 					{

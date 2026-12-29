@@ -1,10 +1,18 @@
 /** The names that act in text, outside formulas. They are never cut (docs/features.md 6). */
 import { parseTemplate, type TemplatePart } from '../engine/template';
+import { openSpans } from '../text/spans';
 import type { SnippetData } from './validate';
 
 export interface TextName {
 	name: string;
 	parts: TemplatePart[];
+}
+
+export interface SpecialSpan {
+	/** `break`: Enter writes `<br>`. `item`: Enter starts the next item. */
+	kind: 'break' | 'item';
+	/** Where its content starts in the text. */
+	start: number;
 }
 
 export interface TextTable {
@@ -13,17 +21,15 @@ export interface TextTable {
 	/** What a key puts around the selection. */
 	visualOf(key: string): TemplatePart[] | null;
 	/**
-	 * Whether a line breaks with `<br>` at the cursor: in a span of a class in `exceptions.BR`,
-	 * a line of the note would end the span (docs/features.md 6).
-	 * @param before The line up to the cursor.
+	 * The innermost span that is open at the cursor and has a class in `exceptions.BR` or
+	 * `exceptions.ITEM`. Enter does not just end the line there (docs/features.md 6).
+	 * @param before The paragraph up to the cursor.
 	 */
-	breaksWithTag(before: string): boolean;
+	spanAt(before: string): SpecialSpan | null;
 }
 
 const ENDS_IN_LETTER = /[\p{L}\p{N}_]$/u;
 const STARTS_WITH_LETTER = /^[\p{L}\p{N}_]/u;
-const SPAN = /<span\b([^>]*)>|<\/span>/g;
-const CLASSES = /\bclass\s*=\s*(?:"([^"]*)"|'([^']*)')/;
 
 /** @param colors Names of colours. Each gets a name such as `color-green`. */
 export function buildTextTable(data: SnippetData, colors: Iterable<string> = []): TextTable {
@@ -50,19 +56,12 @@ export function buildTextTable(data: SnippetData, colors: Iterable<string> = [])
 		find: (before, after) =>
 			names.find(({ name }) => before.endsWith(name) && isFree(name, before.slice(0, -name.length), after)) ?? null,
 		visualOf: (key) => visuals.get(key) ?? null,
-		breaksWithTag: (before) => openSpans(before).some((classes) => classes.some((name) => data.breaks.includes(name))),
+		spanAt: (before) => {
+			for (const { classes, start } of openSpans(before).reverse()) {
+				if (classes.some((name) => data.breaks.includes(name))) return { kind: 'break', start };
+				if (classes.some((name) => data.items.includes(name))) return { kind: 'item', start };
+			}
+			return null;
+		},
 	};
-}
-
-/** The classes of each span that is still open at the end of the text. */
-function openSpans(text: string): string[][] {
-	const open: string[][] = [];
-	for (const [, attributes] of text.matchAll(SPAN)) {
-		if (attributes === undefined) open.pop();
-		else {
-			const [, double, single] = CLASSES.exec(attributes) ?? [];
-			open.push((double ?? single ?? '').split(/\s+/));
-		}
-	}
-	return open;
 }

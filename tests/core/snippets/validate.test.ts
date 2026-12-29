@@ -33,6 +33,7 @@ describe('validateSnippets', () => {
 		expect(data.split).toContainEqual(['x', 'inn']);
 		expect(data.words).toEqual(['dm', 'LINE']);
 		expect(data.breaks).toEqual(['caption']);
+		expect(data.items).toEqual(['math-caption']);
 	});
 
 	it.each([
@@ -49,6 +50,7 @@ describe('validateSnippets', () => {
 		['expand of an unknown name', "math: {\n\texpand: {\n\t\tsun: 'x$0',\n\t},\n},", 4, 'sun'],
 		['unknown whole word', "exceptions: {\n\tWORD: 'dm',\n},", 3, 'dm'],
 		['class that is not one', "exceptions: {\n\tBR: 'caption .note',\n},", 3, '.note'],
+		['item class that is not one', "exceptions: {\n\tITEM: 'a b#c',\n},", 3, 'b#c'],
 	])('reports: %s', (_, body, line, message) => {
 		const { issues } = check(body);
 		expect(issues).toHaveLength(1);
