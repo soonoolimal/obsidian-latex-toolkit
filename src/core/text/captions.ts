@@ -11,10 +11,10 @@ export interface CaptionChanges {
 
 const CLOSE = '</span>';
 /** A paragraph ends at a line that holds nothing but the marks of a callout. */
-const GAP = /\r?\n[ \t>]*(?=\r?\n)/;
+const GAP = /\n[ \t>]*(?=\n)/;
 /** Spaces after the opening tag, and the line ends there with the marks of a callout behind them. */
-const LEADING = /^[ \t]*(?:\r?\n[ \t>]*)*/;
-const TRAILING = /[ \t]*(?:\r?\n[ \t>]*)*$/;
+const LEADING = /^[ \t]*(?:\n[ \t>]*)*/;
+const TRAILING = /[ \t]*(?:\n[ \t>]*)*$/;
 const BREAK = /[ \t]*(<br\s*\/?>)[ \t]*/g;
 /** A row of a table and a heading are one line each, so a caption in them cannot be put on two. */
 const ONE_LINE = /^[\s>]*(?:\||#{1,6}[ \t])/;
@@ -26,7 +26,6 @@ export function formatCaptions(text: string, classes: CaptionClasses): CaptionCh
 	const changes: Change[] = [];
 	const skipped = codeLines(text);
 	const plain = masked(text);
-	const lineEnd = text.includes('\r\n') ? '\r\n' : '\n';
 	let done = 0;
 	for (const open of plain.matchAll(SPAN_TAG)) {
 		const attributes = open[1];
@@ -46,7 +45,7 @@ export function formatCaptions(text: string, classes: CaptionClasses): CaptionCh
 		if (from >= to) continue;
 		const body = text.slice(from, to);
 		const plainBody = plain.slice(from, to);
-		const fixed = `${kind === 'item' ? formatItems(body, plainBody) : withoutSpaces(body, plainBody)}${lineEnd}${prefix}`;
+		const fixed = `${kind === 'item' ? formatItems(body, plainBody) : withoutSpaces(body, plainBody)}\n${prefix}`;
 		if (fixed !== content) changes.push({ from: start, to: end, insert: fixed });
 	}
 	return { changes };

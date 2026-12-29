@@ -3,6 +3,8 @@
  * `Format captions` both read them here, so they agree on what a caption is (docs/features.md 6, 18).
  */
 
+import { withoutInlines } from './inline';
+
 export interface CaptionClasses {
 	/** Classes of the captions in which a line ends with `<br>`. */
 	breaks: readonly string[];
@@ -19,17 +21,11 @@ const CLASSES = /\bclass\s*=\s*(?:"([^"]*)"|'([^']*)')/;
 export const LABEL = /(?:^|\s)\((\d+|[A-Za-z])\)\.(?=\s|$)/g;
 
 /**
- * Inline code, which ends with as many backticks as it starts with, or an inline formula, which
- * starts and ends without a space. So two prices in a line are no formula.
- */
-const CODE_OR_FORMULA = /(?<!`)(`+)(?!`)[^\n]*?(?<!`)\1(?!`)|\$(?=\S)[^$\n]*?(?<=[^\s\\])\$/g;
-
-/**
  * The text with its inline formulas and its inline code blanked, at the same length. Tags, labels
  * and line breaks are looked for in it, so that none is found in a formula or in code.
  */
 export function masked(text: string): string {
-	return text.replace(CODE_OR_FORMULA, (found) => 'x'.repeat(found.length));
+	return text.split('\n').map(withoutInlines).join('\n');
 }
 
 /** The kind of caption that a `<span>` with these attributes is. With classes of both kinds, it has items. */

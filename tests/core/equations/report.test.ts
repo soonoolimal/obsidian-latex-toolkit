@@ -11,6 +11,8 @@ const NOTHING: NumberingReport = {
 	repeated: [],
 	failed: [],
 	missing: [],
+	stale: [],
+	staleNotes: [],
 };
 
 describe('numberingNotice', () => {
@@ -41,7 +43,20 @@ describe('numberingNotice', () => {
 			{ count: 3, shared: [12, 30] },
 			'All 3 equations have their numbers already.\nSkipped 2 equations that share a line with text: lines 12, 30.',
 		],
+		[
+			{ count: 3, shared: [12, 12] },
+			'All 3 equations have their numbers already.\nSkipped 2 equations that share a line with text: line 12.',
+		],
 		[{ count: 3, changed: true, failed: ['a/b.md'] }, 'Numbered 3 equations.\nCould not update the citations in a/b.md.'],
+		[{ count: 3, changed: true, stale: [7] }, 'Numbered 3 equations.\nA citation on line 7 named a number that no equation had. An equation has it now.'],
+		[
+			{ count: 3, changed: true, stale: [7, 9] },
+			'Numbered 3 equations.\nCitations on lines 7, 9 named numbers that no equation had. Equations have them now.',
+		],
+		[
+			{ count: 3, changed: true, staleNotes: ['a/b.md'] },
+			'Numbered 3 equations.\nA citation in a/b.md named a number that no equation had. An equation has it now.',
+		],
 	])('says what happened for %j', (report, expected) => {
 		expect(numberingNotice({ ...NOTHING, ...report })).toBe(expected);
 	});

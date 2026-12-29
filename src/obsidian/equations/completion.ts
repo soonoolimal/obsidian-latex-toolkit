@@ -27,6 +27,7 @@ import {
 } from '../../core/equations/candidates';
 import { footnoteLinks } from '../../core/equations/citations';
 import { citationAt } from '../../editor/equations/citation';
+import { readNoteFile } from '../note-file';
 import { drawEntry } from './entry';
 
 export class CitationSuggest extends EditorSuggest<Candidate> {
@@ -93,7 +94,7 @@ export class CitationSuggest extends EditorSuggest<Candidate> {
 	private async read(file: TFile): Promise<Candidate[]> {
 		const known = this.known(file);
 		if (known) return known;
-		const note = { mtime: file.stat.mtime, candidates: candidates(await this.app.vault.cachedRead(file)) };
+		const note = { mtime: file.stat.mtime, candidates: candidates(await readNoteFile(this.app, file)) };
 		this.notes.set(file.path, note);
 		this.keep(file.basename, note.candidates);
 		return note.candidates;

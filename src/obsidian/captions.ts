@@ -4,6 +4,7 @@ import { type App, type MarkdownView, Notice } from 'obsidian';
 import { applyChanges } from '../core/equations/number';
 import { captionsNotice, formatCaptions } from '../core/text/captions';
 import type { CaptionClasses } from '../core/text/spans';
+import { changeNoteFile, readNoteFile } from './note-file';
 
 /**
  * While a note is edited, it changes in the editor in one step, so one undo takes it back. In
@@ -18,14 +19,12 @@ export async function runFormatCaptions(app: App, view: MarkdownView, classes: C
 		if (changes.length > 0) editor.dispatch({ changes, userEvent: 'input' });
 		count = changes.length;
 	} else if (file) {
-		const read = formatCaptions(await app.vault.cachedRead(file), classes);
-		count = read.changes.length;
-		// The file may have changed since it was read.
+		count = formatCaptions(await readNoteFile(app, file), classes).changes.length;
 		if (count > 0) {
-			await app.vault.process(file, (text) => {
-				const { changes } = formatCaptions(text, classes);
+			await changeNoteFile(app, file, (note) => {
+				const { changes } = formatCaptions(note, classes);
 				count = changes.length;
-				return applyChanges(text, changes);
+				return applyChanges(note, changes);
 			});
 		}
 	} else {

@@ -28,6 +28,7 @@ import {
 	readCitation,
 	splitNumber,
 } from '../../core/equations/citations';
+import { readNoteFile } from '../note-file';
 
 /** Holds the numbers that a citation names, so that it can be drawn again. */
 const NUMBERS = 'data-numbers';
@@ -230,6 +231,6 @@ export class CitationMarks {
 			if (leaf.view instanceof MarkdownView && leaf.view.file?.path === path) return leaf.view.getViewData();
 		}
 		const file = this.app.vault.getAbstractFileByPath(path);
-		return file instanceof TFile ? this.app.vault.cachedRead(file) : '';
+		return file instanceof TFile ? readNoteFile(this.app, file) : '';
 	}
 }

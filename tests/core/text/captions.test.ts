@@ -26,7 +26,6 @@ describe('the shape of a caption', () => {
 		[`${C}a <span style="color: red;">b</span></span>`, `${C}a <span style="color: red;">b</span>\n</span>`],
 		[`${C}a</span>\n${C}b</span>`, `${C}a\n</span>\n${C}b\n</span>`],
 		[`${C}a \`</span>\` b</span>`, `${C}a \`</span>\` b\n</span>`],
-		[`${C}a</span>\r\n\r\n${C}b\r\n</span>`, `${C}a\r\n</span>\r\n\r\n${C}b\r\n</span>`],
 		[`1. ${C}a</span>`, `1. ${C}a\n   </span>`],
 		[`> - ${C}a</span>`, `> - ${C}a\n>   </span>`],
 		[`<span id="x" class='caption big'>a</span>`, `<span id="x" class='caption big'>a\n</span>`],
@@ -150,7 +149,6 @@ describe('running it again', () => {
 		`> ${M}\n> (a). x\n> (a). $y$</span>`,
 		`- ${C}\n  a\n  </span>`,
 		`${M}(a). "x" (b). **y** (c). <span style="color: red;">z</span></span>`,
-		`${C}a</span>\r\n${M}(1). x\r\n(1). y</span>`,
 	])('changes nothing more: %j', (text) => {
 		const once = format(text);
 		expect(once).not.toBe(text);

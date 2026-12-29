@@ -13,6 +13,7 @@ describe('masked', () => {
 		['5$ and 6$', '5$ and 6$'],
 		['a $x\\$ b', 'a $x\\$ b'],
 		['a\n`b\nc`', 'a\n`b\nc`'],
+		['a\n$x$\n`c`', 'a\nxxx\nxxx'],
 	])('blanks code and formulas in %j', (text, expected) => {
 		expect(masked(text)).toBe(expected);
 	});

@@ -1,6 +1,9 @@
 /**
  * Numbers the `\tag`s of a block formula and puts each one where it belongs: on a line of its
  * own at the end of what it numbers, with the `\\` of that row behind it.
+ *
+ * What takes a number is a row, or the formula as a whole, and it takes one: MathJax refuses a
+ * second `\tag` there. Several tags of one row become one number.
  */
 import { rowBreakAtStart } from '../tex/tokens';
 
@@ -18,7 +21,7 @@ const TAGGED_ENVIRONMENTS = new Set([
 const ONE_NUMBER = /^(?:multline|equation)\*?$/;
 
 interface Token {
-	kind: 'tag' | 'notag' | 'row' | 'begin' | 'end' | 'other';
+	kind: 'tag' | 'notag' | 'comment' | 'row' | 'begin' | 'end' | 'other';
 	from: number;
 	to: number;
 	/** Number of environments around it. */
@@ -43,13 +46,18 @@ interface Unit {
 	/** Where its text ends, before the `\\` that ends the row. */
 	to: number;
 	mark: Token | null;
+	/**
+	 * Where what belongs to it ends. The empty row behind a last `\\` belongs to the row above:
+	 * MathJax does not draw it, nor a tag in it.
+	 */
+	end: number;
 	tags: Tag[];
 }
 
 export interface NumberedTags {
 	/** The formula with its tags numbered and in place. */
 	tex: string;
-	/** The old and the new label of each tag that had one. */
+	/** The old label of each tag that had one, and the number of its row now. */
 	renamed: [before: string, after: string][];
 }
 
@@ -76,21 +84,18 @@ export interface PlacedTags {
 /** Takes the tags out of a formula and tells which row each one names. */
 export function placeTags(tex: string): PlacedTags {
 	const tokens = readTokens(tex);
-	const solid = tokens.filter((token) => token.kind !== 'tag' && token.kind !== 'notag');
+	const solid = solidOf(tokens);
 	const { units, isRows } = unitsOf(tex, solid);
 	const found = tokens.flatMap((at) => (at.kind === 'tag' ? [readTag(tex, at)] : []));
-	const rows = isRows && !ONE_NUMBER.test(solid[0]?.name ?? '') ? units.slice(0, -1) : [];
-	// MathJax does not draw the empty row behind the last `\\`. A tag in it numbers the row before.
-	const last = rows[rows.length - 1];
-	if (last && rows.length > 1 && !solid.some((token) => token.from >= last.from && token.to <= last.to)) rows.pop();
+	// The last unit is what stands behind the environment.
+	const rows = isRows && !ONE_NUMBER.test(solid[0]?.name ?? '') ? units.length - 1 : 0;
 	const rowOf = (at: Token | null): number | null => {
 		const index = at ? units.filter((unit) => unit.from <= at.from).length - 1 : -1;
-		// The last unit is what stands behind the environment.
-		return rows.length === 0 || index < 0 || index === units.length - 1 ? null : Math.min(index, rows.length - 1);
+		return index < 0 || index >= rows ? null : index;
 	};
 	return {
 		tex: without(tex, found, 0, tex.length),
-		rows: rows.length,
+		rows,
 		tags: found.map(({ at, label }) => ({ label, row: rowOf(at) })),
 	};
 }
@@ -103,33 +108,21 @@ export function placeTags(tex: string): PlacedTags {
  */
 export function numberTags(tex: string, next: () => string): NumberedTags | null {
 	const tokens = readTokens(tex);
-	/** What the formula consists of, without the marks for its numbers. */
-	const solid = tokens.filter((token) => token.kind !== 'tag' && token.kind !== 'notag');
+	const solid = solidOf(tokens);
 	const { units, isRows } = unitsOf(tex, solid);
 	// `\notag` says that a row takes no number. A tag next to it stays as it is.
-	const isOff = (unit: Unit | undefined): boolean => {
-		const to = unit === units[units.length - 1] ? tex.length : (unit?.to ?? 0);
-		return tokens.some((token) => token.kind === 'notag' && unit && token.from >= unit.from && token.to <= to);
-	};
+	const isOff = (unit: Unit | undefined): boolean =>
+		tokens.some((token) => token.kind === 'notag' && unit && token.from >= unit.from && token.to <= unit.end);
 	const ownerOf = (at: Token): Unit | undefined =>
 		[...units].reverse().find((unit) => unit.from <= at.from) ?? units[units.length - 1];
 	const found = tokens.flatMap((at) => (at.kind === 'tag' && !isOff(ownerOf(at)) ? [readTag(tex, at)] : []));
 	for (const tag of found) if (tag.at) ownerOf(tag.at)?.tags.push(tag);
 
-	// MathJax does not draw a tag in the empty row behind the last `\\`. It numbers the row before.
-	const rows = isRows ? units.slice(0, -1) : units;
-	const last = rows[rows.length - 1];
-	const beforeLast = rows[rows.length - 2];
-	const isLastEmpty = last !== undefined && !solid.some((token) => token.from >= last.from && token.to <= last.to);
-	if (last && beforeLast && isLastEmpty && beforeLast.tags.length === 0 && !isOff(beforeLast)) {
-		beforeLast.tags = last.tags;
-		last.tags = [];
-	}
 	// A formula without a number at its end gets one, also when rows above have theirs.
-	const end = isLastEmpty && beforeLast ? beforeLast : last;
 	const whole = isRows ? units[units.length - 1] : undefined;
-	const hasEnd = [end, last, whole].some((unit) => unit && (unit.tags.length > 0 || isOff(unit)));
-	if (tokens.length > 0 && !hasEnd) end?.tags.push({ at: null, hasStar: false, label: '' });
+	const last = isRows ? units[units.length - 2] : units[0];
+	const hasEnd = [last, whole].some((unit) => unit && (unit.tags.length > 0 || isOff(unit)));
+	if (solid.length > 0 && !hasEnd) last?.tags.push({ at: null, hasStar: false, label: '' });
 	if (units.every((unit) => unit.tags.length === 0)) return null;
 
 	const renamed: NumberedTags['renamed'] = [];
@@ -137,22 +130,20 @@ export function numberTags(tex: string, next: () => string): NumberedTags | null
 	let start = 0;
 	for (const unit of units) {
 		writer.add(without(tex, found, start, unit.from));
-		const end = unit.mark?.to ?? unit.to;
+		const stop = unit.mark?.to ?? unit.to;
 		if (unit.tags.length === 0) {
-			writer.add(without(tex, found, unit.from, end));
+			writer.add(without(tex, found, unit.from, stop));
 		} else {
-			const lines = unit.tags.map(({ hasStar, label }) => {
-				const number = next();
-				if (label !== '') renamed.push([label, number]);
-				return `\\tag${hasStar ? '*' : ''}{${number}}`;
-			});
+			const number = next();
+			for (const { label } of unit.tags) if (label !== '') renamed.push([label, number]);
+			const star = unit.tags.some(({ hasStar }) => hasStar) ? '*' : '';
 			const mark = unit.mark ? ` ${tex.slice(unit.mark.from, unit.mark.to).replace(/[ \t]+/g, '')}` : '';
 			writer.add(without(tex, found, unit.from, unit.to).trimEnd());
-			writer.addLines(lines.join('\n') + mark);
+			writer.addLines(`\\tag${star}{${number}}${mark}`);
 			// Empty lines below stay. Those above a `\\` would end up below it.
 			if (!unit.mark) writer.add(tex.slice(lastEnd(tokens, unit), unit.to).replace(/^[ \t]+/, ''));
 		}
-		start = end;
+		start = stop;
 	}
 	writer.add(without(tex, found, start, tex.length));
 	return { tex: writer.text, renamed };
@@ -181,6 +172,14 @@ class Writer {
 	}
 }
 
+/**
+ * What MathJax draws the formula from: not the marks for its numbers, and not its comments. So a
+ * row that holds a comment and nothing else is empty.
+ */
+function solidOf(tokens: Token[]): Token[] {
+	return tokens.filter(({ kind }) => kind !== 'tag' && kind !== 'notag' && kind !== 'comment');
+}
+
 function unitsOf(tex: string, solid: Token[]): { units: Unit[]; isRows: boolean } {
 	const first = solid[0];
 	const last = solid[solid.length - 1];
@@ -189,21 +188,23 @@ function unitsOf(tex: string, solid: Token[]): { units: Unit[]; isRows: boolean 
 		first?.kind === 'begin' && last?.kind === 'end' && TAGGED_ENVIRONMENTS.has(first.name) && closing === solid.length - 1;
 	if (!isRows || !first || !last) {
 		const mark = last?.kind === 'row' && last.level === 0 && !last.inBraces ? last : null;
-		return { units: [{ from: 0, to: mark?.from ?? tex.length, mark, tags: [] }], isRows: false };
+		return { units: [{ from: 0, to: mark?.from ?? tex.length, mark, end: tex.length, tags: [] }], isRows: false };
 	}
 
 	const units: Unit[] = [];
 	let from = first.to;
 	const breaks = solid.filter((token) => token.kind === 'row' && token.level === 1 && !token.inBraces);
-	// Where all rows share one number, only a row break at the very end sets a row apart: the empty one.
-	const marks = ONE_NUMBER.test(first.name) ? breaks.filter((mark) => mark === solid[solid.length - 2]) : breaks;
+	// The `\\` right before `\end`. The empty row behind it is none.
+	const lastBreak = breaks.find((mark) => mark === solid[solid.length - 2]);
+	// Where all rows share one number, no other `\\` sets a row apart.
+	const marks = ONE_NUMBER.test(first.name) ? breaks.filter((mark) => mark === lastBreak) : breaks;
 	for (const mark of marks) {
-		units.push({ from, to: mark.from, mark, tags: [] });
+		units.push({ from, to: mark.from, mark, end: mark === lastBreak ? last.from : mark.to, tags: [] });
 		from = mark.to;
 	}
-	units.push({ from, to: last.from, mark: null, tags: [] });
+	if (!lastBreak) units.push({ from, to: last.from, mark: null, end: last.from, tags: [] });
 	// What stands behind the environment numbers the formula as a whole.
-	units.push({ from: last.to, to: tex.length, mark: null, tags: [] });
+	units.push({ from: last.to, to: tex.length, mark: null, end: tex.length, tags: [] });
 	return { units, isRows: true };
 }
 
@@ -256,7 +257,7 @@ function readTokens(tex: string): Token[] {
 			pos += space[0].length;
 		} else if (rest.startsWith('%')) {
 			const end = rest.indexOf('\n');
-			add('other', end < 0 ? rest.length : end);
+			add('comment', end < 0 ? rest.length : end);
 		} else if (rest.startsWith('{')) {
 			add('other', 1);
 			braces[top] = (braces[top] ?? 0) + 1;
@@ -280,22 +281,32 @@ function readTokens(tex: string): Token[] {
 				add('other', end < 0 ? verbatim[0].length : end + 1);
 			} else if (command === '\\\\') {
 				add('row', rowBreakAtStart(rest));
-			} else if (command === '\\tag') {
+			} else if (command === '\\tag' && tagLength(rest) > 0) {
 				add('tag', tagLength(rest));
 			} else {
-				add(command === '\\notag' ? 'notag' : 'other', command.length);
+				// `\nonumber` is the same command under its older name.
+				add(command === '\\notag' || command === '\\nonumber' ? 'notag' : 'other', command.length);
 			}
 		}
 	}
 	return tokens;
 }
 
-/** The length of a `\tag` with its label: `\tag{1}`, `\tag*{1}`, or `\tag 1` without braces. */
+/**
+ * The length of a `\tag` with its label: `\tag{1}`, `\tag*{1}`, or `\tag 1` without braces.
+ *
+ * What is cut out with a tag is its label and nothing else. Without braces MathJax takes whatever
+ * comes next for the label, even a `\\` or an `\end`. Here only one letter or one digit is a label:
+ * anything else stays in the formula, and the tag has no label.
+ *
+ * @returns 0 where a brace opens the label and nothing closes it: that is no tag, and what
+ * follows it is not its label.
+ */
 function tagLength(rest: string): number {
 	const start = /^\\tag\*?\s*/.exec(rest)?.[0].length ?? 0;
 	if (!rest.startsWith('{', start)) {
-		const label = /^(?:\\(?:[A-Za-z]+|[^])|[^\\])/.exec(rest.slice(start))?.[0] ?? '';
-		return label === '' ? rest.trimEnd().length : start + label.length;
+		const hasLabel = /^[\p{L}\p{N}]/u.test(rest.slice(start));
+		return hasLabel ? start + 1 : (/^\\tag\*?/.exec(rest)?.[0].length ?? 0);
 	}
 	let depth = 0;
 	for (let index = start; index < rest.length; index++) {
@@ -304,7 +315,7 @@ function tagLength(rest: string): number {
 		if (char === '{') depth++;
 		if (char === '}' && --depth === 0) return index + 1;
 	}
-	return rest.length;
+	return 0;
 }
 
 function readTag(tex: string, at: Token): Tag {

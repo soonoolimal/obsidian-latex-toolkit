@@ -6,7 +6,8 @@
  * Citations of formulas: `$\ref{eq:1.1}$`, several at once as in `1.1, 1.3`, a range as in
  * `1.1~3`, and a formula of another note as in `1^{2.3}` with the footnote `[^1]: [[Other note]]`.
  */
-import { closesFence, codeEnd, fenceAt, propertiesEnd, readNote } from './note';
+import { inlines } from '../text/inline';
+import { closesFence, fenceAt, propertiesEnd, readNote } from './note';
 import type { Change } from './number';
 import { tagLabels } from './tags';
 
@@ -16,9 +17,6 @@ export interface RenamedCitations {
 	/** The labels that the citations name, before the change. */
 	cited: Set<string>;
 }
-
-/** An inline formula. The dollar signs do not touch a space on the inside, nor another dollar sign. */
-const INLINE_FORMULA = /(?<![\\$])\$(?![$\s])((?:\\\$|[^$])*?)(?<![\\\s])\$(?!\$)/g;
 
 const PREFIX = /^\s*eq:/;
 
@@ -41,19 +39,15 @@ export function renameCitations(
 	};
 
 	for (const { text: line, from } of proseLines(text)) {
-		for (const formula of hideCode(line).matchAll(INLINE_FORMULA)) {
-			const content = formula[1] ?? '';
-			const label = labelOf(content);
+		for (const formula of formulasOf(line)) {
+			const label = labelOf(formula.tex);
 			const prefix = label ? PREFIX.exec(label.text)?.[0] : undefined;
 			if (!label || prefix === undefined) continue;
 			const list = label.text.slice(prefix.length);
 			const items = splitList(list).map((item) => renameItem(item, footnotes, rename));
-			const start = from + formula.index + 1 + label.from;
+			const start = from + formula.from + label.from;
 			const written = tidy ? `eq:${tidied(items.join(','))}` : prefix + items.join(',');
-			// A label with inline code in it reads differently from what is written, so it is left alone.
-			if (written !== label.text && text.startsWith(label.text, start)) {
-				changes.push({ from: start, to: start + label.text.length, insert: written });
-			}
+			if (written !== label.text) changes.push({ from: start, to: start + label.text.length, insert: written });
 		}
 	}
 	return { changes, cited };
@@ -165,23 +159,32 @@ export function noteLabels(text: string): Set<string> {
 	return labels;
 }
 
-/**
- * The lines, from 1, of the citations that name a number that no formula of the note has. The
- * numbers of other notes are not looked at.
- */
+/** The lines, from 1, of the citations that name a number that no formula of the note has. */
 export function missingCitations(text: string): number[] {
 	const known = noteLabels(text);
-	const missing: number[] = [];
+	return citationLines(text, (own) => citationPieces(own, known).some((piece) => piece.isMissing));
+}
+
+/** The lines, from 1, of the citations that name one of these numbers of the note. */
+export function citationsOf(text: string, numbers: ReadonlySet<string>): number[] {
+	return citationLines(text, (own) => own.some((number) => numbers.has(number)));
+}
+
+/**
+ * The lines, from 1, of the citations whose numbers pass a test. The numbers of other notes are
+ * not looked at, nor a citation that names those only.
+ */
+function citationLines(text: string, test: (own: string[]) => boolean): number[] {
+	const lines: number[] = [];
 	for (const { text: line, index } of proseLines(text)) {
-		const isMissing = [...hideCode(line).matchAll(INLINE_FORMULA)].some((formula) => {
-			const numbers = readCitation(formula[1] ?? '');
+		const passes = formulasOf(line).some((formula) => {
+			const numbers = readCitation(formula.tex);
 			const own = numbers?.filter((number) => splitNumber(number).footnote === null) ?? [];
-			if (numbers === null || (numbers.length > 0 && own.length === 0)) return false;
-			return citationPieces(own, known).some((piece) => piece.isMissing);
+			return numbers !== null && (numbers.length === 0 || own.length > 0) && test(own);
 		});
-		if (isMissing) missing.push(index + 1);
+		if (passes) lines.push(index + 1);
 	}
-	return missing;
+	return lines;
 }
 
 /** The number of a citation that the cursor is in. Places are those in the line. */
@@ -322,15 +325,11 @@ function proseLines(text: string): { text: string; from: number; index: number }
 	return prose;
 }
 
-/** The line with spaces in place of its inline code. */
-function hideCode(line: string): string {
-	let hidden = '';
-	for (let column = 0; column < line.length; ) {
-		const end = line.startsWith('`', column) ? codeEnd(line, column) : column + 1;
-		hidden += end > column + 1 ? ' '.repeat(end - column) : line.charAt(column);
-		column = end;
-	}
-	return hidden;
+/** The inline formulas of a line: what stands between the dollar signs of each, and where that starts. */
+function formulasOf(line: string): { tex: string; from: number }[] {
+	return inlines(line)
+		.filter(({ kind }) => kind === 'formula')
+		.map(({ from, to }) => ({ tex: line.slice(from + 1, to - 1), from: from + 1 }));
 }
 
 /** What stands in the braces of the only `\ref` of a formula. */
@@ -379,9 +378,11 @@ function renameItem(item: string, footnotes: ReadonlySet<string> | null, rename:
 	const hasBraces = footnote !== null && /^\{[^]*\}$/.test(rest);
 	const local = hasBraces ? rest.slice(1, -1).trim() : rest;
 	const range = rangeOf(local);
-	const labels = (range ?? [local]).map(rename);
+	const before = range ?? [local];
+	const labels = before.map(rename);
+	// Where no number changes, the item stays as it is written.
+	if (labels.every((label, index) => label === before[index])) return item;
 	const pieces = range ? joinRanges(labels) : labels;
-	if (pieces.length === 1 && pieces[0] === local) return item;
 	const write = (piece: string): string => (footnote === null ? piece : `${footnote}^${hasBraces ? `{${piece}}` : piece}`);
 	return lead + pieces.map(write).join(', ') + trail;
 }

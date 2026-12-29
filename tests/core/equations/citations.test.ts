@@ -3,6 +3,7 @@ import {
 	citationCss,
 	citationPieces,
 	flashCss,
+	citationsOf,
 	mayCite,
 	missingCitations,
 	footnoteLinks,
@@ -79,6 +80,13 @@ describe('renameCitations', () => {
 		expect(rename(text, ['1', 'a'])).toBe(expected);
 	});
 
+	it.each(['$\\ref{eq:7.1 ~ 3}$', '$\\ref{eq:7~7}$', '$\\ref{eq:1^{7.1 ~ 3}, 1^{7~7}, 1^ 2.1}$'])(
+		'leaves %j as it is written, since none of its numbers changes',
+		(text) => {
+			expect(rename(text, text.includes('^') ? ['1'] : null)).toBe(text);
+		},
+	);
+
 	it('swaps two numbers at once', () => {
 		const swapped = new Map([
 			['1', '2'],
@@ -101,7 +109,11 @@ describe('renameCitations', () => {
 		['$\\ref{eq:}$', '$\\ref{eq:}$'],
 		['$\\ref{eq:2.1, 7.7}$', '$\\ref{eq:2.1, 7.7}$'],
 		['`$\\ref{eq:7,9}$`', '`$\\ref{eq:7,9}$`'],
-		['$\\ref{eq:1.1,`a , b`}$', '$\\ref{eq:1.1,`a , b`}$'],
+		// A formula that starts first holds the backticks: they are no code.
+		['$\\ref{eq:1.1,`a , b`}$', '$\\ref{eq:1.2, `a, b`}$'],
+		// Two citations with nothing between them.
+		['$\\ref{eq:1.1}$$\\ref{eq:1.3,7}$', '$\\ref{eq:1.2}$$\\ref{eq:1.5, 7}$'],
+		['$\\$5$ and $\\ref{eq:1.1}$', '$\\$5$ and $\\ref{eq:1.2}$'],
 		['$\\ref{fig:1,2}$', '$\\ref{fig:1,2}$'],
 	])('with tidy, %j gets one space behind each comma: %j', (text, expected) => {
 		const once = applyChanges(text, renameCitations(text, RENAMED, null, true).changes);
@@ -113,12 +125,6 @@ describe('renameCitations', () => {
 		const { cited, changes } = renameCitations('$\\ref{eq:1.1~2, 7}$ $\\ref{eq:1^{A}}$ $\\ref{eq:2.1}$', RENAMED, null);
 		expect([...cited]).toEqual(['1.1', '1.2', '7', '2.1']);
 		expect(changes).toHaveLength(1);
-	});
-
-	it('keeps the line ends of a file', () => {
-		expect(rename('a $\\ref{eq:1.1}$\r\n```\r\n$\\ref{eq:1.1}$\r\n```\r\nb $\\ref{eq:1.2}$\r\n')).toBe(
-			'a $\\ref{eq:1.2}$\r\n```\r\n$\\ref{eq:1.1}$\r\n```\r\nb $\\ref{eq:1.3}$\r\n',
-		);
 	});
 });
 
@@ -282,6 +288,15 @@ describe('missingCitations', () => {
 
 	it('finds nothing in a note whose citations all have their formula', () => {
 		expect(missingCitations('---\na: 1\n---\n$\\ref{eq:1}$\n$$\nx\n\\tag{1}\n$$')).toEqual([]);
+	});
+});
+
+describe('citationsOf', () => {
+	it('gives the lines of the citations that name one of the numbers', () => {
+		const note = ['$\\ref{eq:1}$ and $\\ref{eq:2}$', '$\\ref{eq:3, 4}$', '`$\\ref{eq:2}$`', '$\\ref{eq:1~3}$', '$\\ref{eq:1^{2}}$', '$x = \\ref{eq:2}$'].join('\n');
+		expect(citationsOf(note, new Set(['2']))).toEqual([1, 4]);
+		expect(citationsOf(note, new Set(['4', '9']))).toEqual([2]);
+		expect(citationsOf(note, new Set())).toEqual([]);
 	});
 });
 

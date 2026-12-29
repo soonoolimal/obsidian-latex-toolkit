@@ -16,6 +16,7 @@ import {
 } from '../../core/equations/candidates';
 import { FLASH_CLASS, footnoteLinks } from '../../core/equations/citations';
 import { tagLabels } from '../../core/equations/tags';
+import { readNoteFile } from '../note-file';
 import { type CitationMarks, numbersOf, SELECTOR } from './citations';
 import { drawEntry } from './entry';
 
@@ -184,7 +185,7 @@ export class CitationPreview {
 		});
 		return Promise.all(
 			files.map(async ({ footnote, file }) => {
-				const all = candidates(await this.app.vault.cachedRead(file));
+				const all = candidates(await readNoteFile(this.app, file));
 				return { file, note: { footnote, title: file.basename, candidates: all } };
 			}),
 		);
