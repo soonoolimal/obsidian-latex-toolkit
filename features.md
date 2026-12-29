@@ -541,6 +541,24 @@ Tab의 순서:
 | `- $$`<br>`  x‸`<br>`  $$` | Tab | `- $$`<br>`  x`<br>`  $$`<br>`  ‸` |
 | `> - ‸` | `dmali` | `> - $$`<br>`>   \begin{align*}`<br>`>   ‸`<br>`>   \end{align*}`<br>`>   $$` |
 
+### 4.7 주석과 `\verb`
+
+MathJax가 수식으로 읽지 않는 글자는 플러그인도 수식으로 읽지 않습니다. 주석(`%`부터 그 줄의 끝까지)과 `\verb|…|`로 적은 글자가 그렇습니다.
+
+| 처음 | 누르는 키 | 결과 | 설명 |
+|---|---|---|---|
+| `x % ‸` | `alpha` | `x % alpha‸` | 주석 안에서 친 글자는 그대로 둡니다. |
+| `x‸` | `%sum` Enter `alpha` | `x%sum`<br>`\alpha‸` | `%`를 친 뒤에도 같습니다. 다음 줄부터는 다시 이름을 읽습니다. |
+| `x‸` | `\%alpha` | `x\%\alpha‸` | `\%`는 퍼센트 기호이고, 주석이 아닙니다. |
+| `\verb\|‸\|` | `alpha` | `\verb\|alpha‸\|` | `\verb`의 글자도 그대로 둡니다. |
+
+- 이름 읽기뿐 아니라 괄호의 짝과 색(3장), Tab(4.4), 환경과 칸을 가리는 일, 수식 번호(13장), 표시 기능(8장)이 모두 주석과 `\verb`를 같은 한 가지 방식으로 읽습니다. 그래서 주석 안에 적힌 괄호, `\\`, `\end{...}`, `\tag`는 어느 기능에도 없는 것입니다.
+- 주석이 끝나는 자리는 MathJax가 읽는 대로 읽습니다. `\text{50% of}`처럼 명령의 인자인 `{…}` 안에서는 그 인자를 닫는 `}` 앞에서 끝납니다. MathJax는 명령의 인자를 중괄호의 짝만 세어 먼저 잘라 내므로, `%` 뒤에 있는 `}`도 인자를 닫기 때문입니다. 첨자의 `_{…}`처럼 인자가 아닌 `{…}` 안에서는 줄의 끝까지입니다.
+- `{`가 인자를 여는지는 바로 앞의 글자로 정합니다. 영문자 명령어, 옵션을 닫는 `]`, 앞 인자를 닫는 `}`의 바로 뒤에서 열리면 인자이고, 인자 안에서 열리는 `{…}`도 모두 인자입니다.
+- `\verb`는 바로 뒤의 글자와 같은 글자가 다시 나올 때까지입니다. 닫는 글자가 아직 없으면 `\verb`가 있는 줄의 끝까지로 읽습니다. 그런 수식은 MathJax가 그리지 않습니다.
+- 주석은 없는 것으로, `\verb`는 수식은 아니지만 내용이 있는 것으로 읽습니다. 그래서 주석만 있는 행은 빈 행이고, `\verb`만 있는 행은 번호를 받습니다(13.2).
+- 퍼센트 기호는 `\%`로 적습니다. `\text{50% of}`로 적으면 MathJax의 구성에 따라 `%` 뒤의 글자가 보이지 않습니다.
+
 ## 5. LaTeX Convention
 
 설정의 LaTeX Conventions에서 켜고 끕니다(9장). 기본값은 켜짐입니다.
@@ -794,9 +812,11 @@ caption 안에서는 Enter가 줄을 바꾸는 대신 다른 일을 합니다. �
 | `\begin{align*}`<br>`\sum_{\substack{i \\ j}} \\`<br>`b`<br>`\end{align*}` | `\begin{align*}`<br>`\sum_{\substack{i \\ j}} \\[0.5em]`<br>`b`<br>`\end{align*}` | `{}` 안에 있는 `\\`는 바꾸지 않습니다. |
 | `\begin{align*}`<br>`a \\[1em]`<br>`b \\[0pt]`<br>`c`<br>`\end{align*}` | `\begin{align*}`<br>`a \\[1em]`<br>`b \\[0pt]`<br>`c`<br>`\end{align*}` | 직접 쓴 값이 우선합니다. 한 줄만 제외하려면 `\\[0pt]`을 씁니다. |
 | `\begin{align*}`<br>`a \\`<br>`b \\`<br>`\end{align*}` | `\begin{align*}`<br>`a \\[0.5em]`<br>`b \\`<br>`\end{align*}` | `\end{...}` 바로 앞의 `\\`에는 적용하지 않습니다. |
-| `\begin{align*}`<br>`a \\ % x \\ y`<br>`b`<br>`\end{align*}` | `\begin{align*}`<br>`a \\[0.5em] % x \\ y`<br>`b`<br>`\end{align*}` | `%` 뒤의 주석은 건드리지 않습니다. |
+| `\begin{align*}`<br>`a \\ % x \\ y`<br>`b`<br>`\end{align*}` | `\begin{align*}`<br>`a \\[0.5em] % x \\ y`<br>`b`<br>`\end{align*}` | `%` 뒤의 주석은 건드리지 않습니다(4.7). |
+| `\begin{align*}`<br>`a &= \text{50% of } b \\`<br>`c`<br>`\end{align*}` | `\begin{align*}`<br>`a &= \text{50% of } b \\[0.5em]`<br>`c`<br>`\end{align*}` | 명령의 인자 안에 있는 주석은 그 인자를 닫는 `}` 앞에서 끝나므로, 뒤의 `\\`는 행의 끝입니다. |
 | `\begin{align*}`<br>`a \\`<br>`[x] + b`<br>`\end{align*}` | `\begin{align*}`<br>`a \\[0.5em]`<br>`[x] + b`<br>`\end{align*}` | 다음 줄이 `[`로 시작해도 간격 값으로 오해하지 않습니다. |
-| `\begin{align*}`<br>`a \\ [1em]`<br>`b`<br>`\end{align*}` | `\begin{align*}`<br>`a \\[0.5em] [1em]`<br>`b`<br>`\end{align*}` | 띄어 쓴 `[1em]`도 간격이 아닙니다. MathJax는 `\\`에 바로 붙은 길이만 간격으로 읽고, 플러그인도 똑같이 읽습니다. |
+| `\begin{align*}`<br>`a \\ [1em]`<br>`b`<br>`\end{align*}` | `\begin{align*}`<br>`a \\[0.5em] [1em]`<br>`b`<br>`\end{align*}` | 띄어 쓴 `[1em]`도 간격이 아닙니다. MathJax는 `\\`에 바로 붙은 `[…]`만 간격으로 읽고, 플러그인도 똑같이 읽습니다. |
+| `\begin{align*}`<br>`a \\[]`<br>`b \\[x]`<br>`c`<br>`\end{align*}` | `\begin{align*}`<br>`a \\[]`<br>`b \\[x]`<br>`c`<br>`\end{align*}` | `\\`에 바로 붙은 `[`가 있으면 간격을 넣지 않습니다. MathJax가 그 대괄호를 이 행의 간격으로 읽기 때문입니다. 빈 `[]`는 간격이 없는 줄바꿈이고, 길이가 아닌 것이 들어 있으면 MathJax가 수식을 그리지 않습니다. |
 | `\begin{bmatrix}1 \\ 2\end{bmatrix}` | `\begin{bmatrix}1 \\ 2\end{bmatrix}` | 목록에 없는 환경은 그대로입니다. |
 | `a \\ b` | `a \\ b` | 환경 밖도 그대로입니다. |
 
@@ -818,6 +838,7 @@ caption 안에서는 Enter가 줄을 바꾸는 대신 다른 일을 합니다. �
 
 - `align`을 적으면 `align*`에도 적용합니다. 별표는 적지 않아도 됩니다.
 - `aligned`처럼 `-ed`가 붙은 이름은 `align`과 별개입니다. 따로 적어야 적용합니다.
+- 명령의 옵션 `[…]` 안에 있는 환경의 `\\`에는 넣지 않습니다(`\xrightarrow[\begin{cases}…\end{cases}]{…}`). MathJax는 옵션을 중괄호 밖의 첫 `]`에서 끝내므로, 간격의 `]`가 옵션을 끝내 버리기 때문입니다. 환경을 `{}`로 감싸면 넣습니다.
 
 Environments를 `align bmatrix`로, Gap을 `1ex`로 바꾸면:
 
@@ -832,7 +853,8 @@ Environments를 `align bmatrix`로, Gap을 `1ex`로 바꾸면:
 | 노트 | MathJax가 받는 것 | 설명 |
 |---|---|---|
 | `\underbrace{x+y}_{1}` | `\underbrace{x+y}_{\large 1}` |  |
-| `\underbrace{x+y}_1` | `\underbrace{x+y}_{\large 1}` | 중괄호가 없으면 넣습니다. |
+| `\underbrace{x+y}_1` | `\underbrace{x+y}_{\large 1}` | 중괄호 없이 적은 글자 하나나 숫자 하나는 중괄호를 넣어 바꿉니다. |
+| `\underbrace{x+y}_\text{sum}` | `\underbrace{x+y}_\text{sum}` | 중괄호 없이 명령으로 시작하는 설명은 그대로 둡니다. |
 | `\overbrace{x+y}^{n}` | `\overbrace{x+y}^{\large n}` |  |
 | `\underbrace{x}_{a}^{b}` | `\underbrace{x}_{\large a}^{\large b}` | 위아래 모두 설명입니다. |
 | `\xrightarrow{f}` | `\xrightarrow{\large f}` |  |
@@ -843,6 +865,7 @@ Environments를 `align bmatrix`로, Gap을 `1ex`로 바꾸면:
 | `\overset{(a)}{=}` | `\overset{(a)}{=}` | `\overset`, `\underset`의 설명은 바꾸지 않습니다. |
 
 - 본체의 크기는 바꾸지 않고 설명만 바꿉니다. 설명은 brace에서는 뒤에 붙는 `_{}`와 `^{}`이고, 화살표에서는 `[]`와 `{}`입니다.
+- 중괄호 없이 적은 설명은 글자 하나나 숫자 하나일 때만 바꿉니다. MathJax는 중괄호가 없으면 "다음 항목 하나"를 설명으로 읽는데, 명령으로 시작하는 항목은 어디까지인지가 명령마다 다릅니다(`_\frac12`, `_\text{a}`). 범위를 잘못 잡으면 그려지던 수식이 그려지지 않으므로 그대로 둡니다. 크기를 바꾸려면 `_{\text{sum}}`처럼 중괄호로 감쌉니다.
 - 설정은 명령어와 크기가 한 줄을 이루고, 줄을 더하거나 지울 수 있습니다. 명령어는 `\` 없이 적습니다.
 
 기본값:
@@ -888,6 +911,7 @@ Environments를 `align bmatrix`로, Gap을 `1ex`로 바꾸면:
 | `\textcolor{limegreen}{x}` | `\textcolor{limegreen}{x}` | 실제 색으로 적은 것은 그대로입니다. |
 | `\textcolor{Green}{x}` | `\textcolor{Green}{x}` | 대소문자를 구분합니다. |
 | `\textcolor[rgb]{0,1,0}{x}` | `\textcolor[rgb]{0,1,0}{x}` | 숫자로 적은 색은 그대로 둡니다. |
+| `a % \textcolor{green}{x}` | `a % \textcolor{green}{x}` | 주석 안은 바꾸지 않습니다(4.7). |
 
 본문에서는 `<span style="color: green;">` 같은 HTML의 `color`를 CSS로 덮어씁니다. `background-color`는 바꾸지 않습니다.
 
@@ -1164,6 +1188,7 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 | `Block math › {} depth 1` | 중괄호 한 겹 안 |
 | `Block math › in \text (words)` | `\text{}` 안. 이름을 읽지 않습니다. |
 | `Block math › in \tag (kept as typed)` | 이름을 적는 자리. 이름을 읽지 않습니다. |
+| `Block math › in % (kept as typed)` | 주석 안. `\verb`의 글자 안이면 `in \verb`입니다(4.7). |
 
 ## 12. 알려진 한계
 
@@ -1177,6 +1202,9 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 | `\begin{cases}`<br>`x‸, \\`<br>`\end{cases}` | Shift+Enter | `\begin{cases}`<br>`x, \\`<br>`‸, \\`<br>`\end{cases}` | 이미 있는 쉼표 앞에서 Shift+Enter를 누르면 쉼표가 다음 줄로 넘어갑니다. |
 
 - 구간 `[0,1)`의 괄호는 짝이 없는 것으로 보고 빨간색으로 칠합니다.
+- 주석이 끝나는 자리(4.7)는 `{` 앞의 글자만 보고 정하므로, 다음 `{…}` 안의 주석은 MathJax와 다르게 읽습니다: 인자를 받지 않는 명령 바로 뒤(`\alpha{x % …}`), 인자의 수보다 많은 `{…}`(`\frac{a}{b}{c % …}`), 중괄호 없이 쓴 인자 뒤(`\frac1{b % …}`), 본문을 수식으로 읽는 `\substack{…}`. 그 `{…}`를 닫는 `}`가 주석과 같은 줄에 있을 때만 차이가 납니다.
+- 설명(8.2) 안에 `\over`, `\atop`, `\choose`를 쓰면 설정한 크기가 그 앞부분에만 적용됩니다. MathJax가 크기 명령의 범위를 이 명령에서 끝내기 때문입니다. `\frac`, `\binom`으로 적으면 전체에 적용됩니다.
+- callout 밖의 별행 수식에서 첫 줄을 뺀 모든 줄이 `>`로 시작하면, 편집 모드에서 그 `>`를 callout 표시로 읽어 떼고 그립니다(8.4). 수식의 글자만으로는 callout 안의 수식과 구별할 수 없기 때문입니다. 닫는 `$$`를 따로 한 줄에 두면 마지막 줄이 `>`로 시작하지 않으므로 생기지 않습니다.
 
 노트를 읽어서 고치는 명령(`Autonumber equations`, `Format captions`)은 Markdown을 다음만큼만 읽습니다.
 
@@ -1233,7 +1261,7 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 - `multline`과 `equation`은 행이 여러 개여도 번호가 하나입니다. 어느 행에든 `\tag`가 있으면 그것을 `\end` 앞으로 옮기고, 새로 붙이지 않습니다.
 - `\tag*{…}`의 별표와 `\tag 1`처럼 중괄호 없이 적은 것도 `\tag`로 읽습니다. 별표는 남깁니다.
 - 중괄호 없이 적은 번호는 글자 하나나 숫자 하나뿐입니다. 그 밖의 것 앞에 있는 `\tag`는 번호를 적지 않은 `\tag`로 읽고, 뒤의 것은 수식에 남깁니다. MathJax는 `\tag` 뒤에 오는 것을 무엇이든 번호로 삼아서 `\\`나 `\end`도 삼키는데, 그대로 따르면 번호를 넣을 때 그것이 지워지기 때문입니다.
-- 마지막 `\\` 뒤의 빈 행은 행으로 세지 않습니다. 거기에 적어 둔 `\tag`와 `\notag`는 앞 행의 것으로 읽습니다. 주석만 있는 행도 빈 행입니다. MathJax가 주석을 읽지 않기 때문입니다.
+- 마지막 `\\` 뒤의 빈 행은 행으로 세지 않습니다. 거기에 적어 둔 `\tag`와 `\notag`는 앞 행의 것으로 읽습니다. 주석만 있는 행도 빈 행입니다. MathJax가 주석을 읽지 않기 때문입니다. 주석 안에 적힌 `\tag`와 `\\`도 읽지 않습니다(4.7).
 - `\tag{`의 중괄호가 닫히지 않았으면 `\tag`로 읽지 않습니다. 닫는 중괄호가 없으면 뒤의 수식이 모두 번호의 이름으로 읽혀서, 번호를 넣을 때 지워지기 때문입니다.
 
 ### 13.3 `\notag`
