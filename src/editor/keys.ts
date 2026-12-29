@@ -3,7 +3,7 @@ import type { EditorState, Transaction, TransactionSpec } from '@codemirror/stat
 import type { NameTables } from '../core/snippets/table';
 import { skipBracket } from './brackets/skip';
 import { eraseDollars } from './dollars';
-import { typeInCitation } from './equations/citation';
+import { eraseInCitation, typeInCitation } from './equations/citation';
 import { eraseCharacter, revertConversion, typeCharacter } from './run';
 import { goToNextCell, leaveEnvironment, matrixAround, startNewRow } from './rows';
 import { tabBack, tabOut } from './tabout';
@@ -24,7 +24,7 @@ export function onCharacter(state: EditorState, from: number, to: number, char: 
 }
 
 export function onBackspace(state: EditorState): Response {
-	return respond(state, eraseCharacter(state) ?? eraseInText(state) ?? eraseDollars(state));
+	return respond(state, eraseInCitation(state) ?? eraseCharacter(state) ?? eraseInText(state) ?? eraseDollars(state));
 }
 
 export function onUndo(state: EditorState): Response {

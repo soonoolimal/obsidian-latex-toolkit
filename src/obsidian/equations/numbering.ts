@@ -40,7 +40,7 @@ export async function numberEquations(app: App, view: MarkdownView, byHeadings: 
 	const cited = plan.cited;
 	const report = numberingNotice({
 		count: numbering.count,
-		changed: plan.changes.length > 0,
+		changed: numbering.changes.length > 0,
 		citations: plan.citations,
 		citationsElsewhere: elsewhere.citations,
 		notes: elsewhere.notes,
@@ -68,7 +68,7 @@ interface Plan {
 function planOf(text: string, byHeadings: boolean): Plan | Unclosed {
 	const numbering = numberNote(text, byHeadings);
 	if ('unclosed' in numbering) return numbering;
-	const here = renameCitations(text, numbering.renamed, null);
+	const here = renameCitations(text, numbering.renamed, null, true);
 	// A citation cannot stand in a block formula. Should one look as if it did, the formula wins.
 	const citations = here.changes.filter(({ from, to }) => !numbering.changes.some((change) => from < change.to && change.from < to));
 	const changes = [...numbering.changes, ...citations].sort((one, other) => one.from - other.from);

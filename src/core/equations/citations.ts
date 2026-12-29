@@ -25,11 +25,13 @@ const PREFIX = /^\s*eq:/;
 /**
  * @param renamed The labels of the formulas of one note, and their numbers now.
  * @param footnotes In another note: its footnotes that name that note. `null` in the note itself.
+ * @param tidy Whether the spaces of every citation are put right as well: one behind each comma, and no others.
  */
 export function renameCitations(
 	text: string,
 	renamed: ReadonlyMap<string, string>,
 	footnotes: ReadonlySet<string> | null,
+	tidy = false,
 ): RenamedCitations {
 	const changes: Change[] = [];
 	const cited = new Set<string>();
@@ -46,8 +48,12 @@ export function renameCitations(
 			if (!label || prefix === undefined) continue;
 			const list = label.text.slice(prefix.length);
 			const items = splitList(list).map((item) => renameItem(item, footnotes, rename));
-			const start = from + formula.index + 1 + label.from + prefix.length;
-			if (items.join(',') !== list) changes.push({ from: start, to: start + list.length, insert: items.join(',') });
+			const start = from + formula.index + 1 + label.from;
+			const written = tidy ? `eq:${tidied(items.join(','))}` : prefix + items.join(',');
+			// A label with inline code in it reads differently from what is written, so it is left alone.
+			if (written !== label.text && text.startsWith(label.text, start)) {
+				changes.push({ from: start, to: start + label.text.length, insert: written });
+			}
 		}
 	}
 	return { changes, cited };
@@ -339,6 +345,11 @@ function labelOf(content: string): { text: string; from: number } | null {
 		if (char === '}' && --depth === 0) return { text: content.slice(from, index), from };
 	}
 	return null;
+}
+
+/** A list with one space behind each comma, and no other spaces. */
+function tidied(list: string): string {
+	return list.replace(/\s+/g, '').replace(/,/g, ', ');
 }
 
 /** Splits at the commas that are not in braces. */

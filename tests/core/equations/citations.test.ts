@@ -88,6 +88,27 @@ describe('renameCitations', () => {
 		expect(applyChanges(text, renameCitations(text, swapped, null).changes)).toBe('$\\ref{eq:2}$ $\\ref{eq:1}$ $\\ref{eq:2, 1}$');
 	});
 
+	it.each([
+		['$\\ref{eq:1.1,1.3}$', '$\\ref{eq:1.2, 1.5}$'],
+		['$\\ref{eq:1.1,  1.3}$', '$\\ref{eq:1.2, 1.5}$'],
+		['$\\ref{ eq: 1.1 , 1.3 }$', '$\\ref{eq:1.2, 1.5}$'],
+		['$\\ref{eq:2.1,7.7}$', '$\\ref{eq:2.1, 7.7}$'],
+		['$\\ref{eq:1.1 ~ 3}$', '$\\ref{eq:1.2~3, 1.5}$'],
+		['$\\ref{eq:7.1 ~ 3,9}$', '$\\ref{eq:7.1~3, 9}$'],
+		['$\\ref{eq:b ^ {2.1},1.1}$', '$\\ref{eq:b^{2.1}, 1.2}$'],
+		['$\\ref{eq:b^{2.1 , 2.2}}$', '$\\ref{eq:b^{2.1, 2.2}}$'],
+		['$\\ref{eq:1.1,}$', '$\\ref{eq:1.2, }$'],
+		['$\\ref{eq:}$', '$\\ref{eq:}$'],
+		['$\\ref{eq:2.1, 7.7}$', '$\\ref{eq:2.1, 7.7}$'],
+		['`$\\ref{eq:7,9}$`', '`$\\ref{eq:7,9}$`'],
+		['$\\ref{eq:1.1,`a , b`}$', '$\\ref{eq:1.1,`a , b`}$'],
+		['$\\ref{fig:1,2}$', '$\\ref{fig:1,2}$'],
+	])('with tidy, %j gets one space behind each comma: %j', (text, expected) => {
+		const once = applyChanges(text, renameCitations(text, RENAMED, null, true).changes);
+		expect(once).toBe(expected);
+		expect(renameCitations(once, new Map(), null, true).changes).toEqual([]);
+	});
+
 	it('tells which labels are cited', () => {
 		const { cited, changes } = renameCitations('$\\ref{eq:1.1~2, 7}$ $\\ref{eq:1^{A}}$ $\\ref{eq:2.1}$', RENAMED, null);
 		expect([...cited]).toEqual(['1.1', '1.2', '7', '2.1']);

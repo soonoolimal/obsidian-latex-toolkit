@@ -20,8 +20,8 @@ export function citationAt(state: EditorState): OpenCitation | null {
 }
 
 /**
- * A comma behind a number starts the next one, with the space that belongs behind it. A space
- * typed there then is one too many.
+ * In a citation a comma has one space behind it, and there are no other spaces. So a comma brings
+ * its space, and a space that is typed is left out.
  *
  * @returns `null` to let the editor insert the character.
  */
@@ -30,7 +30,13 @@ export function typeInCitation(state: EditorState, from: number, to: number, cha
 	if ((char !== ',' && char !== ' ') || from !== head || to !== head) return null;
 	const citation = citationAt(state);
 	if (!citation) return null;
-	if (char === ' ') return citation.typed === '' && state.sliceDoc(head - 2, head) === ', ' ? {} : null;
-	if (citation.typed.trim() === '') return null;
+	if (char === ' ') return {};
 	return { changes: { from: head, insert: ', ' }, selection: { anchor: head + 2 }, userEvent: 'input.type' };
+}
+
+/** Backspace behind a comma and its space takes both, so that no comma is left without its space. */
+export function eraseInCitation(state: EditorState): TransactionSpec | null {
+	const { head } = state.selection.main;
+	if (state.sliceDoc(head - 2, head) !== ', ' || !citationAt(state)) return null;
+	return { changes: { from: head - 2, to: head }, userEvent: 'delete.backward' };
 }
