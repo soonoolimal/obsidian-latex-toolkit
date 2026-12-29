@@ -1137,6 +1137,7 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 | `The $$ on line … is never closed. No equation was numbered.` | 닫히지 않은 `$$`가 있어서 아무것도 바꾸지 않았습니다. |
 | `Could not update the citations in ….` | 그 노트의 파일을 고치지 못했습니다. |
 | `A citation on line … names a number that no equation has.` | 수식이 없는 번호를 인용한 줄입니다(14.2). 여러 줄이면 `Citations on lines …, … name numbers that no equation has.`입니다. |
+| `A citation on line … named a number that no equation had. An equation has it now.` | 수식이 없던 번호를 가리키던 인용이 이제 수식을 가리킵니다(13.5). 여러 줄이면 `Citations on lines …, … named numbers that no equation had. Equations have them now.`이고, 다른 노트의 인용이면 줄 대신 그 노트의 경로를 알려 줍니다. |
 | `Fixed … captions.` | `Format captions`가 caption을 고쳤습니다. 고친 caption의 수를 알려 줍니다. |
 | `No captions to fix.` | 고칠 것이 없었습니다. |
 
@@ -1185,7 +1186,8 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 | `$$`<br>`x`<br>`$$`<br>`# A`<br>`$$`<br>`y`<br>`$$`<br>`## B`<br>`$$`<br>`z`<br>`$$`<br>`# C`<br>`$$`<br>`w`<br>`$$` | `$$`<br>`x`<br>`\tag{1}`<br>`$$`<br>`# A`<br>`$$`<br>`y`<br>`\tag{2}`<br>`$$`<br>`## B`<br>`$$`<br>`z`<br>`\tag{3}`<br>`$$`<br>`# C`<br>`$$`<br>`w`<br>`\tag{4}`<br>`$$` | 위의 첫 예와 같은 노트입니다. |
 
 - 설정을 바꾼 뒤 명령을 다시 실행하면 번호와 인용이 새 방식으로 바뀝니다.
-- 수식 하나에 `\tag`가 여러 개 있으면 위에서부터 차례로 번호를 받습니다.
+- 번호를 받는 것은 행 하나이거나 수식 전체이고, 번호는 하나씩입니다. 여러 행에 `\tag`가 있으면 위에서부터 차례로 번호를 받습니다.
+- 한 행에 `\tag`가 둘 이상 있으면 번호 하나로 합칩니다. MathJax는 한 행의 두 번째 `\tag`를 오류로 보고 수식을 그리지 않기 때문입니다. 합쳐진 `\tag`를 가리키던 인용은 모두 그 번호를 따라갑니다.
 - 인용문과 callout 안의 제목, 주석 안의 제목은 세지 않습니다. frontmatter의 `# `도 제목이 아닙니다.
 
 ### 13.2 `\tag`의 자리
@@ -1200,6 +1202,8 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 | `$$`<br>`\begin{align*}`<br>`a &= b \\`<br>`c &= d`<br>`\end{align*}`<br>`$$` | `$$`<br>`\begin{align*}`<br>`a &= b \\`<br>`c &= d`<br>`\tag{1}`<br>`\end{align*}`<br>`$$` | 행마다 번호를 둘 수 있는 환경에서는 마지막 행에 붙입니다. |
 | `$$`<br>`f = \begin{cases}`<br>`a \\`<br>`b`<br>`\end{cases}`<br>`$$` | `$$`<br>`f = \begin{cases}`<br>`a \\`<br>`b`<br>`\end{cases}`<br>`\tag{1}`<br>`$$` | 번호가 하나뿐인 수식에서는 끝에 붙입니다. |
 | `$$`<br>`\begin{align*}`<br>`a &= b \tag{} \\[0.5em]`<br>`c &= d`<br>`\end{align*}`<br>`$$` | `$$`<br>`\begin{align*}`<br>`a &= b`<br>`\tag{1} \\[0.5em]`<br>`c &= d`<br>`\tag{2}`<br>`\end{align*}`<br>`$$` | 중간 행에 적어 둔 `\tag`는 그 행의 번호가 되고, 맨 밑에는 다음 번호가 붙습니다. |
+| `$$`<br>`\begin{align*}`<br>`a &= b \tag{A} \tag{B} \\`<br>`c &= d`<br>`\end{align*}`<br>`$$` | `$$`<br>`\begin{align*}`<br>`a &= b`<br>`\tag{1} \\`<br>`c &= d`<br>`\tag{2}`<br>`\end{align*}`<br>`$$` | 한 행의 `\tag` 둘은 번호 하나가 됩니다. |
+| `$$`<br>`\begin{align*}`<br>`a &= b \tag \\`<br>`c &= d`<br>`\end{align*}`<br>`$$` | `$$`<br>`\begin{align*}`<br>`a &= b`<br>`\tag{1} \\`<br>`c &= d`<br>`\tag{2}`<br>`\end{align*}`<br>`$$` | 번호를 적지 않은 `\tag`입니다. 뒤의 `\\`는 지우지 않습니다. |
 | `$$`<br>`\begin{align*}`<br>`a &= b \\`<br>`c &= d`<br>`\end{align*}`<br>`\tag{eq}`<br>`$$` | `$$`<br>`\begin{align*}`<br>`a &= b \\`<br>`c &= d`<br>`\end{align*}`<br>`\tag{1}`<br>`$$` | `\end` 뒤에 적어 둔 `\tag`는 그 자리에 둡니다. 이 번호는 수식 전체의 가운데 높이에 그려집니다. |
 | `$$`<br>`\begin{align*}`<br>`a &= b \\`<br>`c &= d \\`<br>`\end{align*}`<br>`$$` | `$$`<br>`\begin{align*}`<br>`a &= b \\`<br>`c &= d`<br>`\tag{1} \\`<br>`\end{align*}`<br>`$$` | 마지막 `\\` 뒤의 빈 행에 있는 번호는 MathJax가 그리지 않으므로, `\\` 앞의 행에 붙입니다. |
 | `$$`<br>`\begin{aligned}`<br>`a &= b \tag{1} \\`<br>`c &= d`<br>`\end{aligned}`<br>`$$` | `$$`<br>`\begin{aligned}`<br>`a &= b \\`<br>`c &= d`<br>`\end{aligned}`<br>`\tag{1}`<br>`$$` | `aligned` 안의 `\tag`는 MathJax에서 오류이므로 밖으로 옮깁니다. |
@@ -1208,6 +1212,9 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 - 안에 `\tag`를 둘 수 있는 환경: `align`, `alignat`, `gather`, `eqnarray`, `multline`, `equation`과 각각의 `*`, 그리고 `flalign`, `xalignat`
 - `multline`과 `equation`은 행이 여러 개여도 번호가 하나입니다. 어느 행에든 `\tag`가 있으면 그것을 `\end` 앞으로 옮기고, 새로 붙이지 않습니다.
 - `\tag*{…}`의 별표와 `\tag 1`처럼 중괄호 없이 적은 것도 `\tag`로 읽습니다. 별표는 남깁니다.
+- 중괄호 없이 적은 번호는 글자 하나나 숫자 하나뿐입니다. 그 밖의 것 앞에 있는 `\tag`는 번호를 적지 않은 `\tag`로 읽고, 뒤의 것은 수식에 남깁니다. MathJax는 `\tag` 뒤에 오는 것을 무엇이든 번호로 삼아서 `\\`나 `\end`도 삼키는데, 그대로 따르면 번호를 넣을 때 그것이 지워지기 때문입니다.
+- 마지막 `\\` 뒤의 빈 행은 행으로 세지 않습니다. 거기에 적어 둔 `\tag`와 `\notag`는 앞 행의 것으로 읽습니다. 주석만 있는 행도 빈 행입니다. MathJax가 주석을 읽지 않기 때문입니다.
+- `\tag{`의 중괄호가 닫히지 않았으면 `\tag`로 읽지 않습니다. 닫는 중괄호가 없으면 뒤의 수식이 모두 번호의 이름으로 읽혀서, 번호를 넣을 때 지워지기 때문입니다.
 
 ### 13.3 `\notag`
 
@@ -1221,6 +1228,8 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 
 - 중간 행은 `\tag`를 적어 둔 행만 번호를 받습니다. 그래서 `\notag`는 수식의 맨 밑에 한 번만 적으면 됩니다.
 - `cases`처럼 번호가 하나뿐인 수식에서는 `\notag`가 어디에 있든 번호를 붙이지 않습니다.
+- `\nonumber`는 `\notag`의 옛 이름이므로 똑같이 읽습니다.
+- `\tag`와 `\notag`가 한 행에 함께 있으면 그 행은 그대로 둡니다. MathJax는 둘 중 뒤에 적은 것을 따릅니다.
 
 ### 13.4 번호를 매기지 않는 수식
 
@@ -1247,12 +1256,15 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 | `$\ref{eq:6, 4}$ and $\ref{eq:4~6}$`<br>`$$`<br>`x`<br>`\tag{4}`<br>`$$`<br>`$$`<br>`y`<br>`\tag{5}`<br>`$$`<br>`$$`<br>`z`<br>`\tag{6}`<br>`$$` | `$\ref{eq:3, 1}$ and $\ref{eq:1~3}$`<br>`$$`<br>`x`<br>`\tag{1}`<br>`$$`<br>`$$`<br>`y`<br>`\tag{2}`<br>`$$`<br>`$$`<br>`z`<br>`\tag{3}`<br>`$$` | `Numbered 3 equations.`<br>`Updated 2 citations in this note.` |
 | `$\ref{eq:5}$`<br>`$$`<br>`x`<br>`\tag{5}`<br>`$$`<br>`$$`<br>`y`<br>`\tag{5}`<br>`$$` | `$\ref{eq:1}$`<br>`$$`<br>`x`<br>`\tag{1}`<br>`$$`<br>`$$`<br>`y`<br>`\tag{2}`<br>`$$` | `Numbered 2 equations.`<br>`Updated 1 citation in this note.`<br>`More than one equation had the number 5. Its citations now point to the first one.` |
 | `$\ref{eq:1,2}$ and $\ref{eq: 1 ,  2 }$`<br>`$$`<br>`x`<br>`\tag{1}`<br>`$$`<br>`$$`<br>`y`<br>`\tag{2}`<br>`$$` | `$\ref{eq:1, 2}$ and $\ref{eq:1, 2}$`<br>`$$`<br>`x`<br>`\tag{1}`<br>`$$`<br>`$$`<br>`y`<br>`\tag{2}`<br>`$$` | `All 2 equations have their numbers already.`<br>`Updated 2 citations in this note.` |
+| `$\ref{eq:2}$ and $\ref{eq:3}$`<br>`$$`<br>`x`<br>`\tag{1}`<br>`$$`<br>`$$`<br>`z`<br>`\tag{3}`<br>`$$` | `$\ref{eq:2}$ and $\ref{eq:2}$`<br>`$$`<br>`x`<br>`\tag{1}`<br>`$$`<br>`$$`<br>`z`<br>`\tag{2}`<br>`$$` | `Numbered 2 equations.`<br>`Updated 1 citation in this note.`<br>`A citation on line 1 named a number that no equation had. An equation has it now.` |
 
 - 목록 `1.1, 1.2`와 범위 `1.1~3`도 고칩니다. 범위는 풀어서 고친 뒤, 이어지는 번호끼리 다시 묶습니다.
 - 다른 노트는 이 노트의 수식을 `[^1]: [[노트]]`라는 각주와 `$\ref{eq:1^{1.1}}$`로 인용합니다. 이 노트를 링크한 노트에서 그런 인용을 찾아 고칩니다.
 - 같은 번호가 두 수식에 있었으면 인용은 첫 수식을 따라가고, 알림으로 알려 줍니다.
+- 수식이 없는 번호를 가리키던 인용은 번호를 다시 매긴 뒤 다른 수식을 가리킬 수 있습니다. 표의 마지막 예는 2번 수식을 지운 노트입니다. 3번 수식이 2번이 되면서, 남아 있던 `$\ref{eq:2}$`가 그 수식을 가리키게 됩니다. 이런 인용이 있는 줄을 알림이 알려 줍니다. 다른 노트의 인용이면 그 노트의 경로를 알려 줍니다.
+- 번호가 하나도 바뀌지 않는 범위는 풀었다가 다시 묶지 않습니다.
 - 이 노트의 인용은 공백도 바로잡습니다. 쉼표 뒤에 한 칸을 두고, 그 밖의 공백은 지웁니다(15.3). 번호가 바뀌지 않는 인용도 같습니다. 붙여 넣은 인용과 예전에 적은 인용이 이렇게 한 모양이 됩니다. 다른 노트의 인용은 번호만 고칩니다.
-- 코드 블록과 인라인 코드 안의 `\ref`는 고치지 않습니다.
+- 코드 블록과 인라인 코드 안의 `\ref`는 고치지 않습니다. 한 줄에서 무엇이 코드이고 무엇이 수식인지는 앞에서부터 읽어, 먼저 시작한 쪽이 그 안의 글자를 가집니다. 그래서 코드 안의 `$`는 수식을 열지 않고, 붙여 쓴 인용 `$\ref{eq:1}$$\ref{eq:2}$`는 둘로 읽습니다. caption(18장)도 같은 방법으로 읽습니다.
 
 ### 13.6 되돌리기와 커서
 
@@ -1260,6 +1272,7 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 - 바뀌지 않는 글자는 건드리지 않으므로, 커서는 실행 전에 있던 자리에 남습니다.
 - 읽기 모드에서는 편집기가 없으므로 노트의 파일을 직접 고칩니다. 이때는 Ctrl+Z로 돌아가지 않습니다. 바뀌는 것이 없으면 파일을 쓰지 않습니다.
 - 다른 노트의 인용은 그 파일에 바로 적습니다. Ctrl+Z로 돌아가지 않으므로, 알림이 고친 노트의 수를 알려 줍니다.
+- 파일의 줄바꿈이 Windows 방식(CRLF)이면 고친 뒤에도 그 방식입니다.
 
 ### 13.7 `tag`와 `notag` 치기
 
