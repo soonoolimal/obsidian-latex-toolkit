@@ -1,3 +1,4 @@
+import { colorOf } from '../../../src/core/settings';
 import { describe, expect, it } from 'vitest';
 import {
 	citationCss,
@@ -319,49 +320,64 @@ describe('mayCite', () => {
 	});
 });
 
+/** Stands in for the browser, which also takes a colour whose bracket or comment is left open at its end. */
+const isCssColor = (color: string): boolean => /^(?:limegreen|green|teal|blue|khaki|gold|red|red \/\*|#[0-9a-f]{6}|rgb\(.*)$/.test(color);
+const colorIn =
+	(...palette: [string, string][]) =>
+	(name: string): string =>
+		colorOf(name, new Map(palette), isCssColor);
+
 describe('citationCss', () => {
-	const palette = new Map([['green', 'limegreen']]);
+	const color = colorIn(['green', 'limegreen']);
 
 	it('has no rule for a colour that is left to Obsidian', () => {
-		expect(citationCss('', '', '', new Map())).toBe('span.latex-toolkit-other { color: green; }');
+		expect(citationCss('', '', '', colorIn())).toBe('span.latex-toolkit-other { color: green; }');
 	});
 
 	it('gives the numbers of another note the green of the palette, or the colour that is named', () => {
-		expect(citationCss('', '', '', palette)).toBe('span.latex-toolkit-other { color: limegreen; }');
-		expect(citationCss('', 'teal', '', palette)).toBe('span.latex-toolkit-other { color: teal; }');
+		expect(citationCss('', '', '', color)).toBe('span.latex-toolkit-other { color: limegreen; }');
+		expect(citationCss('', 'teal', '', color)).toBe('span.latex-toolkit-other { color: teal; }');
 	});
 
 	it('takes a name of the palette or a CSS colour', () => {
-		expect(citationCss('green', 'blue', '#ff0000', palette)).toBe(
+		expect(citationCss('green', 'blue', '#ff0000', color)).toBe(
 			'span.latex-toolkit-citation { color: limegreen; }\nspan.latex-toolkit-other { color: blue; }\nspan.latex-toolkit-missing { color: #ff0000; }',
 		);
-		expect(citationCss('', 'blue', 'rgb(1 2 3)', palette)).toContain('span.latex-toolkit-missing { color: rgb(1 2 3); }');
+		expect(citationCss('', 'blue', 'rgb(1 2 3)', color)).toContain('span.latex-toolkit-missing { color: rgb(1 2 3); }');
 	});
 
-	it('writes nothing that could end the rule', () => {
-		expect(citationCss('red; } body { display: none', 'a{b', '', palette)).toBe('');
+	it('takes a wrong colour for an empty one', () => {
+		expect(citationCss('limgreen', 'grean', 'rd', color)).toBe('span.latex-toolkit-other { color: limegreen; }');
+	});
+
+	it('writes nothing that reaches beyond its rule', () => {
+		expect(citationCss('red; } body { display: none', 'rgb(1, 2, 3', 'red /*', color)).toBe('span.latex-toolkit-other { color: limegreen; }');
 	});
 });
 
 describe('flashCss', () => {
-	const palette = new Map([['green', 'limegreen']]);
+	const color = colorIn(['green', 'limegreen']);
+	const khaki = 'body .latex-toolkit-flash { --latex-toolkit-flash-color: color-mix(in srgb, khaki 40%, transparent); }';
 
 	it('lights up in the default colour when none is named', () => {
-		expect(flashCss('', palette)).toBe(
-			'body .latex-toolkit-flash { --latex-toolkit-flash-color: color-mix(in srgb, khaki 40%, transparent); }',
-		);
-		expect(flashCss('', new Map([['khaki', 'gold']]))).toContain('color-mix(in srgb, gold 40%, transparent)');
+		expect(flashCss('', color)).toBe(khaki);
+		expect(flashCss('', colorIn(['khaki', 'gold']))).toContain('color-mix(in srgb, gold 40%, transparent)');
 	});
 
 	it('makes a name of the palette or a CSS colour translucent', () => {
-		expect(flashCss('green', palette)).toBe(
+		expect(flashCss('green', color)).toBe(
 			'body .latex-toolkit-flash { --latex-toolkit-flash-color: color-mix(in srgb, limegreen 40%, transparent); }',
 		);
-		expect(flashCss('#ff0000', palette)).toContain('color-mix(in srgb, #ff0000 40%, transparent)');
+		expect(flashCss('#ff0000', color)).toContain('color-mix(in srgb, #ff0000 40%, transparent)');
 	});
 
-	it('writes nothing that could end the rule', () => {
-		expect(flashCss('red; } body { display: none', palette)).toBe('');
+	it('takes a wrong colour for an empty one', () => {
+		expect(flashCss('grean', color)).toBe(khaki);
+	});
+
+	it('writes nothing that reaches beyond its rule', () => {
+		expect(flashCss('red; } body { display: none', color)).toBe(khaki);
+		expect(flashCss('rgb(1, 2, 3', color)).toBe(khaki);
 	});
 });
 

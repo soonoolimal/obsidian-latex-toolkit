@@ -8,6 +8,7 @@ import {
 	checkNoteWords,
 	checkPaletteColor,
 	checkRowGapSize,
+	colorOf,
 	colorsOf,
 	defaultColorOf,
 	DEFAULT_SETTINGS,
@@ -60,6 +61,18 @@ describe('readSettings', () => {
 		expect(readSettings({ rowGapEnvironments: ['split'] }).rowGapEnvironments).toBe('align gather cases');
 	});
 
+	it('gives its default to a text that the settings screen refuses', () => {
+		const wrong = { rowGapSize: '0.5', rowGapEnvironments: 'align aline', noteWords: 'where a x{y', leadingSymbols: '\\Rightarrow =>', blockSize: '1.1em', listWidth: 'wide', listHeight: '40em' };
+		const { rowGapSize, rowGapEnvironments, noteWords, leadingSymbols, blockSize, listWidth, listHeight } = DEFAULT_SETTINGS;
+		expect(readSettings(wrong)).toMatchObject({ rowGapSize, rowGapEnvironments, noteWords, leadingSymbols, blockSize, listWidth, listHeight });
+		expect(readSettings({ rowGapEnvironments: '', noteWords: '', leadingSymbols: '' })).toMatchObject({ rowGapEnvironments, noteWords: '', leadingSymbols: '' });
+	});
+
+	it('keeps a text that the settings screen takes', () => {
+		const right = { rowGapSize: ' 6pt ', rowGapEnvironments: 'align, gather*', noteWords: ' since  w.r.t. ', leadingSymbols: '\\to', listHeight: '' };
+		expect(readSettings(right)).toMatchObject({ rowGapSize: '6pt', rowGapEnvironments: 'align, gather*', noteWords: 'since  w.r.t.', leadingSymbols: '\\to', listHeight: '' });
+	});
+
 	it('leaves a colour to Obsidian unless one is named', () => {
 		expect(readSettings({ citationColor: ' teal ', missingColor: 3 })).toMatchObject({ citationColor: 'teal', missingColor: '' });
 	});
@@ -70,8 +83,8 @@ describe('readSettings', () => {
 		for (const blockSize of ['', '1.1em', 1.1]) expect(readSettings({ blockSize }).blockSize).toBe('1.1');
 	});
 
-	it('leaves the size of the list to Obsidian unless it is a number of pixels', () => {
-		expect(readSettings({ listWidth: ' 600 ', listHeight: '40em' })).toMatchObject({ listWidth: '600', listHeight: '' });
+	it('reads a size of the list as a number of pixels, or as nothing where Obsidian sets it', () => {
+		expect(readSettings({ listWidth: ' 600 ', listHeight: ' 300 ' })).toMatchObject({ listWidth: '600', listHeight: '300' });
 		expect(readSettings({ listWidth: 600 }).listWidth).toBe('');
 		expect(readSettings({}).listHeight).toBe('400');
 		expect(readSettings({ listHeight: '' }).listHeight).toBe('');
@@ -185,6 +198,31 @@ describe('checks', () => {
 		];
 		expect([...colorsOf(palette)]).toEqual([['red', 'crimson']]);
 	});
+
+	it('reads the colour that a setting names', () => {
+		const palette = new Map([['green', 'limegreen']]);
+		const isKnown = (color: string): boolean => color !== 'limgreen';
+		expect(colorOf('green', palette, isKnown)).toBe('limegreen');
+		expect(colorOf('teal', palette, isKnown)).toBe('teal');
+		expect(colorOf('limgreen', palette, isKnown)).toBe('');
+		expect(colorOf('', palette, isKnown)).toBe('');
+		expect(colorOf('green', new Map([['green', 'limgreen']]), isKnown)).toBe('');
+	});
+
+	it.each(['#1e90ff', 'rgb(1, 2, 3)', 'rgb(0 0 0 / 50%)', 'hsl(120deg 50% 50%)', 'oklch(60% 0.2 30)', 'var(--my-color)', 'color-mix(in srgb, red 40%, blue)', 'light-dark(red, blue)', 'currentColor'])(
+		'takes the colour %s as it is written',
+		(color) => {
+			expect(colorOf(color, new Map(), () => true)).toBe(color);
+		},
+	);
+
+	// The browser takes some of these for colours, and in a style rule each would take the rules behind it along.
+	it.each(['rgb(1, 2, 3', 'var(--x', 'red /*', '/* red', '"red', "'red", 'red\\', 'url(x', '[red', 'red;', 'red}', 'a{b', 'rgb(1))(', 'red !important', 'a\nb', 'a\tb'])(
+		'takes %s for no colour',
+		(color) => {
+			expect(colorOf(color, new Map(), () => true)).toBe('');
+		},
+	);
 
 	it('keeps the default colour of a default name whose colour is empty', () => {
 		const palette = [

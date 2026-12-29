@@ -86,48 +86,63 @@ export const DEFAULT_SETTINGS: Settings = {
 	statusBar: false,
 };
 
-/** Reads data.json. What is missing or of the wrong kind gets its default. */
+/** The settings of one kind, such as all switches. */
+type KeyOf<Kind> = { [Key in keyof Settings]: Settings[Key] extends Kind ? Key : never }[keyof Settings];
+
+/**
+ * Reads data.json. What is missing or of the wrong kind gets its default, and so does a text that
+ * the settings screen refuses: only what can be typed there is ever in effect.
+ */
 export function readSettings(data: unknown): Settings {
 	const saved = isRecord(data) ? data : {};
-	const flag = (key: keyof Settings, fallback: boolean): boolean => {
+	const flag = (key: KeyOf<boolean>): boolean => {
 		const value = saved[key];
-		return typeof value === 'boolean' ? value : fallback;
+		return typeof value === 'boolean' ? value : DEFAULT_SETTINGS[key];
 	};
-	const { rowGapSize, rowGapEnvironments, labelSizes, palette, noteWords, leadingSymbols, customOff, citationColor, otherColor, missingColor, flashColor } = saved;
-	const size = (value: unknown): string => (typeof value === 'string' && checkListSize(value.trim()) === null ? value.trim() : '');
+	const text = (key: KeyOf<string>, check: (value: string) => string | null): string => {
+		const value = saved[key];
+		return typeof value === 'string' && check(value.trim()) === null ? value.trim() : DEFAULT_SETTINGS[key];
+	};
+	/** A colour is kept as it was typed. The screen tells what is wrong with it, and `colorOf` leaves it out. */
+	const color = (key: KeyOf<string>): string => {
+		const value = saved[key];
+		return typeof value === 'string' ? value.trim() : DEFAULT_SETTINGS[key];
+	};
+	const { labelSizes, palette, customOff } = saved;
 	return {
-		rowGap: flag('rowGap', DEFAULT_SETTINGS.rowGap),
-		rowGapSize: checkRowGapSize(rowGapSize) === null ? String(rowGapSize) : DEFAULT_SETTINGS.rowGapSize,
-		rowGapEnvironments: typeof rowGapEnvironments === 'string' ? rowGapEnvironments : DEFAULT_SETTINGS.rowGapEnvironments,
+		rowGap: flag('rowGap'),
+		rowGapSize: text('rowGapSize', checkRowGapSize),
+		rowGapEnvironments: text('rowGapEnvironments', checkEnvironments),
 		labelSizes: (Array.isArray(labelSizes) ? labelSizes.filter(isLabelSize) : DEFAULT_SETTINGS.labelSizes).map(
 			({ command, size }) => ({ command, size }),
 		),
 		palette: (Array.isArray(palette) ? palette.filter(isPaletteColor) : DEFAULT_SETTINGS.palette).map(
-			({ name, color }) => ({ name, color }),
+			({ name, color: value }) => ({ name, color: value }),
 		),
-		blockSize: typeof saved.blockSize === 'string' && isSize(saved.blockSize) ? saved.blockSize.trim() : DEFAULT_SETTINGS.blockSize,
-		blockScroll: flag('blockScroll', DEFAULT_SETTINGS.blockScroll),
-		casesComma: flag('casesComma', DEFAULT_SETTINGS.casesComma),
-		annotationPrefix: flag('annotationPrefix', DEFAULT_SETTINGS.annotationPrefix),
-		noteWords: typeof noteWords === 'string' ? noteWords : DEFAULT_SETTINGS.noteWords,
-		leadingSymbols: typeof leadingSymbols === 'string' ? leadingSymbols : DEFAULT_SETTINGS.leadingSymbols,
-		custom: flag('custom', DEFAULT_SETTINGS.custom),
+		blockSize: text('blockSize', checkBlockSize),
+		blockScroll: flag('blockScroll'),
+		casesComma: flag('casesComma'),
+		annotationPrefix: flag('annotationPrefix'),
+		// Whether snippets.js has a name like a word is not known yet. Its name goes first then.
+		noteWords: text('noteWords', (words) => checkNoteWords(words, () => false)),
+		leadingSymbols: text('leadingSymbols', checkLeadingSymbols),
+		custom: flag('custom'),
 		customOff: Array.isArray(customOff) ? customOff.filter((name) => typeof name === 'string') : [],
-		numberByHeadings: flag('numberByHeadings', DEFAULT_SETTINGS.numberByHeadings),
-		citationColor: typeof citationColor === 'string' ? citationColor.trim() : '',
-		otherColor: typeof otherColor === 'string' ? otherColor.trim() : '',
-		missingColor: typeof missingColor === 'string' ? missingColor.trim() : '',
-		flashColor: typeof flashColor === 'string' ? flashColor.trim() : '',
-		listWidth: size(saved.listWidth),
-		listHeight: 'listHeight' in saved ? size(saved.listHeight) : DEFAULT_SETTINGS.listHeight,
-		quoteResult: flag('quoteResult', DEFAULT_SETTINGS.quoteResult),
-		statusBar: flag('statusBar', DEFAULT_SETTINGS.statusBar),
+		numberByHeadings: flag('numberByHeadings'),
+		citationColor: color('citationColor'),
+		otherColor: color('otherColor'),
+		missingColor: color('missingColor'),
+		flashColor: color('flashColor'),
+		listWidth: text('listWidth', checkListSize),
+		listHeight: text('listHeight', checkListSize),
+		quoteResult: flag('quoteResult'),
+		statusBar: flag('statusBar'),
 	};
 }
 
 /** What is wrong with a gap, or `null`. */
-export function checkRowGapSize(size: unknown): string | null {
-	return typeof size === 'string' && isLength(size) ? null : 'Not a length. Write a number and a unit, such as 0.5em or 6pt.';
+export function checkRowGapSize(size: string): string | null {
+	return isLength(size) ? null : 'Not a length. Write a number and a unit, such as 0.5em or 6pt.';
 }
 
 /** What is wrong with a size of block formulas, or `null`. */
@@ -204,6 +219,32 @@ export function colorsOf(palette: PaletteColor[]): Map<string, string> {
 	const filled = palette.map(({ name, color }) => ({ name, color: color || defaultColorOf(name) }));
 	const valid = filled.filter(({ name, color }) => isColorName(name) && isColor(color));
 	return firstOfEach(valid.map(({ name, color }) => [name, color]));
+}
+
+/**
+ * The colour that one of the plugin's own settings names: a colour of the palette, or a CSS colour
+ * as it is written. Nothing for what is empty or no colour, so that it counts as empty.
+ *
+ * @param isCssColor Whether the browser knows the colour.
+ */
+export function colorOf(name: string, palette: ReadonlyMap<string, string>, isCssColor: (color: string) => boolean): string {
+	const color = palette.get(name) ?? name;
+	return isWhole(color) && isCssColor(color) ? color : '';
+}
+
+/**
+ * Whether a colour ends where it is written. In a style rule, a bracket, a quote or a comment
+ * that is left open takes the rules behind it along, and the browser accepts some of them.
+ */
+function isWhole(color: string): boolean {
+	// What colours are written with, such as `rgb(0 0 0 / 50%)` and `var(--my-color)`.
+	if (!/^[\w #%.,()/+-]+$/.test(color)) return false;
+	let depth = 0;
+	for (const char of color) {
+		if (char === '(') depth++;
+		if (char === ')' && --depth < 0) return false;
+	}
+	return depth === 0;
 }
 
 /** The colour that a name of the default palette has there, which it keeps while its own is empty. Else nothing. */

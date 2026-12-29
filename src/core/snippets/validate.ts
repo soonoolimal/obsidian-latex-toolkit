@@ -2,6 +2,7 @@
  * Checks the content of snippets.js against docs/features.md 10.2 and 10.3, and flattens it
  * into a list of names.
  */
+import { parseTemplate } from '../engine/template';
 import type { EntryNode, ObjectNode, StringNode } from './parse';
 
 /** What a name turns into. `block` and `inline` differ only where the file says so. */
@@ -85,6 +86,31 @@ const CLASS_NAME = /^-?[A-Za-z_][\w-]*$/;
 /** Categories whose results have holes although the other entries of the group do not. */
 const CATEGORIES_WITH_HOLES = ['OPEN'];
 
+/** What a word looks like, and what to tell when it does not. */
+interface WordRule {
+	pattern: RegExp;
+	message: string;
+}
+
+/** A list holds the names of commands, without their backslash. */
+const COMMAND_NAME: WordRule = { pattern: /^[A-Za-z]+$/, message: 'A name in this list has only letters' };
+
+const ENVIRONMENT_NAME: WordRule = { pattern: /^[A-Za-z]+[*]?$/, message: 'Write only the name of the environment, such as `align*`' };
+
+/** The categories whose words or results the plugin puts into text of its own, so that it can read nothing else there. */
+const WORD_RULES: Partial<Record<string, WordRule>> = {
+	DOUBLE: { pattern: /^[A-Za-z]$/, message: 'A doubled subscript must be a single letter' },
+	OPEN: { pattern: /^[_^][{][$]0[}]$/, message: 'A script is opened with `_{$0}` or `^{$0}`' },
+	ENV: ENVIRONMENT_NAME,
+	MAT: ENVIRONMENT_NAME,
+};
+
+/** The place of the selection in a result of `visual`. */
+const SELECTION = /[$][{](?:VISUAL|EACH_LINE)[}]/g;
+
+/** What is left of a tab stop that the template does not read, such as `${1}` or the start of `${1:\hat{x}}`. */
+const BROKEN_STOP = /[$][{]\d+[:}]/;
+
 export function validateSnippets(root: ObjectNode): { data: SnippetData; issues: Issue[] } {
 	return new Validator().run(root);
 }
@@ -157,9 +183,10 @@ class Validator {
 				this.report(node, path, 'List the names in one string, separated by spaces.');
 				return;
 			}
+			const rule = WORD_RULES[category] ?? COMMAND_NAME;
 			for (const word of node.value.value.split(' ').filter((item) => item !== '')) {
-				if (category === 'DOUBLE' && word.length !== 1) {
-					this.report(node, path, `A doubled subscript must be a single letter: \`${word}\``);
+				if (!rule.pattern.test(word)) {
+					this.report(node, path, `${rule.message}: \`${word}\``);
 					continue;
 				}
 				const name = category === 'DOUBLE' ? word + word : word;
@@ -182,7 +209,11 @@ class Validator {
 
 		const result = this.readResult(path, entry, group.startsWith('math.'));
 		if (!result) return;
-		for (const text of new Set([result.block, result.inline])) this.checkResult(path, entry, text, holes);
+		const rule = category === null ? undefined : WORD_RULES[category];
+		for (const text of new Set([result.block, result.inline])) {
+			this.checkResult(path, entry, text, holes);
+			if (rule && !rule.pattern.test(text)) this.report(entry, path, `${rule.message}: \`${text}\``);
+		}
 		if (holes === 'selection') {
 			for (const name of names) {
 				if (name.length !== 1) this.report(entry, path, 'The key pressed on a selection must be a single character.');
@@ -193,7 +224,8 @@ class Validator {
 
 	private readResult(path: string, entry: EntryNode, mayDiffer: boolean): Result | null {
 		if (entry.value.kind === 'string') return { block: entry.value.value, inline: entry.value.value };
-		const parts: Partial<Record<string, StringNode>> = {};
+		// Without a prototype, so that `__proto__` is a key like any other.
+		const parts = Object.create(null) as Partial<Record<string, StringNode>>;
 		for (const part of this.unique(entry.value, path)) {
 			if (part.value.kind === 'string') parts[part.key] = part.value;
 		}
@@ -211,19 +243,26 @@ class Validator {
 		return { block: block.value, inline: inline.value };
 	}
 
+	/** Reads a result as the plugin will: a tab stop is what `parseTemplate` takes for one, and nothing else. */
 	private checkResult(path: string, entry: EntryNode, text: string, holes: GroupRule['holes']): void {
-		const numbers = [...new Set([...text.matchAll(/\$(?:\{(\d+):|(\d))/g)].map((m) => Number(m[1] ?? m[2])))];
-		numbers.sort((a, b) => a - b);
+		const parts = parseTemplate(text);
+		const numbers = [...new Set(parts.flatMap((part) => (typeof part === 'string' ? [] : [part.number])))].sort((a, b) => a - b);
+		const isBroken = parts.some((part) => typeof part === 'string' && BROKEN_STOP.test(part));
+		if (isBroken) this.report(entry, path, 'Write a tab stop as `$1` or `${1:text}`. The text cannot contain braces.');
 		if (!holes && numbers.length > 0) {
 			this.report(entry, path, 'A result with a tab stop (`$0`) belongs in `templates`.');
-		} else if (numbers.some((number, index) => number !== index)) {
+		} else if (!isBroken && numbers.some((number, index) => number !== index)) {
 			const found = numbers.map((number) => `$${number}`).join(', ');
 			this.report(entry, path, `Tab stops must count up from $0 without gaps. Found: ${found}.`);
 		}
-		if (holes === 'selection' && !/\$\{(?:VISUAL|EACH_LINE)\}/.test(text)) {
+		const [selection] = text.match(SELECTION) ?? [];
+		if (holes === 'selection' && selection === undefined) {
 			this.report(entry, path, 'The place for the selection (`${VISUAL}` or `${EACH_LINE}`) is missing.');
+		} else if (holes !== 'selection' && selection !== undefined) {
+			this.report(entry, path, `\`${selection}\` belongs in \`visual\`.`);
 		}
-		if (!hasBalancedBraces(text)) this.report(entry, path, 'The braces `{` and `}` do not match.');
+		const written = parts.map((part) => (typeof part === 'string' ? part : part.placeholder)).join('');
+		if (!hasBalancedBraces(written)) this.report(entry, path, 'The braces `{` and `}` do not match.');
 	}
 
 	private readExceptions(node: ObjectNode): void {
@@ -335,11 +374,9 @@ function pathOf(entry: SnippetEntry): string {
 	return [entry.group, entry.category, entry.name].filter((part) => part !== null).join('.');
 }
 
+/** @param text A result as it is written out, with what stands in its tab stops. */
 function hasBalancedBraces(text: string): boolean {
-	const plain = text
-		.replace(/\$\{\d+:([^{}]*)\}/g, '$1')
-		.replace(/\$\{[A-Z_]+\}/g, '')
-		.replace(/\\[^A-Za-z]/g, '');
+	const plain = text.replace(SELECTION, '').replace(/\\[^A-Za-z]/g, '');
 	let depth = 0;
 	for (const char of plain) {
 		if (char === '{') depth++;

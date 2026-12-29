@@ -3,7 +3,7 @@ import { Notice, type Plugin } from 'obsidian';
 import { parseSnippetFile, SnippetSyntaxError } from '../core/snippets/parse';
 import { buildTables, type NameTables, type TableOptions } from '../core/snippets/table';
 import { validateSnippets, type Issue, type SnippetData } from '../core/snippets/validate';
-import { pathInPluginFolder } from './plugin-folder';
+import { PluginFile } from './plugin-folder';
 
 const FILE_NAME = 'snippets.js';
 const MAX_ISSUES_SHOWN = 5;
@@ -14,27 +14,28 @@ export class SnippetsFile {
 	data: SnippetData | null = null;
 	/** The names of that version, ready for lookup. */
 	names: NameTables | null = null;
-	private lastModified: number | null = null;
+	private readonly file: PluginFile;
+	/** The text that was read last, with or without mistakes. */
+	private text: string | null = null;
 
-	constructor(private readonly plugin: Plugin, private readonly getOptions: () => TableOptions) {}
+	constructor(private readonly plugin: Plugin, private readonly getOptions: () => TableOptions) {
+		this.file = new PluginFile(plugin, FILE_NAME);
+	}
 
 	/** Reads the file if it changed since the last time. */
 	async reloadIfChanged(): Promise<void> {
-		const stat = await this.plugin.app.vault.adapter.stat(this.path());
-		if (stat && stat.mtime !== this.lastModified) await this.reload();
+		const text = await this.file.read(this.show, false);
+		if (text !== null && text !== this.text) this.take(text);
 	}
 
 	async reload(): Promise<void> {
-		const adapter = this.plugin.app.vault.adapter;
-		const path = this.path();
-		const stat = await adapter.stat(path);
-		if (!stat) {
-			this.show(`${FILE_NAME} not found.\nLooked in: ${path}`);
-			return;
-		}
-		this.lastModified = stat.mtime;
+		const text = await this.file.read(this.show);
+		if (text !== null) this.take(text);
+	}
 
-		const { data, issues } = readSnippets(await adapter.read(path));
+	private take(text: string): void {
+		this.text = text;
+		const { data, issues } = readSnippets(text);
 		if (issues.length > 0) {
 			this.show(describeIssues(issues, this.data !== null));
 			return;
@@ -44,11 +45,13 @@ export class SnippetsFile {
 		new Notice(`Loaded ${data?.entries.length ?? 0} names from ${FILE_NAME}.`);
 	}
 
-	/** The text of the file as it is now, or `null` if it is not there. */
-	async read(): Promise<string | null> {
-		const adapter = this.plugin.app.vault.adapter;
-		const path = this.path();
-		return (await adapter.stat(path)) ? adapter.read(path) : null;
+	/** For showing: the text of the file as it is now, or why there is none. */
+	async read(): Promise<string> {
+		let problem = '';
+		const text = await this.file.read((message) => {
+			problem = message;
+		});
+		return text ?? problem;
 	}
 
 	/** Makes the names again, after the options changed. */
@@ -56,14 +59,10 @@ export class SnippetsFile {
 		this.names = this.data && buildTables(this.data, this.getOptions());
 	}
 
-	private path(): string {
-		return pathInPluginFolder(this.plugin, FILE_NAME);
-	}
-
-	private show(message: string): void {
+	private readonly show = (message: string): void => {
 		new Notice(message, ISSUE_NOTICE_MS);
 		console.warn(`[${this.plugin.manifest.id}] ${message}`);
-	}
+	};
 }
 
 function readSnippets(text: string): { data: SnippetData | null; issues: Issue[] } {

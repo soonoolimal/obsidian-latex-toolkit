@@ -5,7 +5,7 @@ import { paletteCss } from './core/display/palette';
 import { changesNote, makeTransform, type Transform } from './core/display/transform';
 import { listCss } from './core/equations/candidates';
 import { citationCss, flashCss, mayCite } from './core/equations/citations';
-import { colorsOf, DEFAULT_SETTINGS, readSettings, readWords, type Settings } from './core/settings';
+import { colorOf, colorsOf, DEFAULT_SETTINGS, readSettings, readWords, type Settings } from './core/settings';
 import type { SnippetEntry } from './core/snippets/validate';
 import { describeNodes, getCursorContext } from './editor/context';
 import { formulaHighlight } from './editor/highlight/highlight';
@@ -19,7 +19,7 @@ import { CitationSuggest } from './obsidian/equations/completion';
 import { CitationPreview, markFormula } from './obsidian/equations/preview';
 import { numberEquations } from './obsidian/equations/numbering';
 import { runFormatCaptions } from './obsidian/captions';
-import { type SettingsOwner, SettingsTab } from './obsidian/settings';
+import { isCssColor, type SettingsOwner, SettingsTab } from './obsidian/settings';
 import { CustomCss } from './obsidian/custom-css';
 import { SnippetsFile } from './obsidian/snippets-file';
 import { statusBarExtension } from './obsidian/status-bar';
@@ -110,7 +110,7 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 		return this.snippets.data?.entries.filter(({ group }) => group === 'text.custom') ?? [];
 	}
 
-	readSnippetsFile(): Promise<string | null> {
+	readSnippetsFile(): Promise<string> {
 		return this.snippets.read();
 	}
 
@@ -127,11 +127,12 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 		this.suggest.forget();
 		const { palette, quoteResult, citationColor, otherColor, missingColor, flashColor, listWidth, listHeight, blockSize, blockScroll } = this.settings;
 		const colors = colorsOf(palette);
+		const color = (name: string): string => colorOf(name, colors, isCssColor);
 		this.style.textContent = [
 			paletteCss(colors),
 			blockCss(blockSize, blockScroll),
-			citationCss(citationColor, otherColor, missingColor, colors),
-			flashCss(flashColor, colors),
+			citationCss(citationColor, otherColor, missingColor, color),
+			flashCss(flashColor, color),
 			listCss(listWidth, listHeight),
 			quoteResult ? '' : HIDE_RESULT_CSS,
 		].join('\n');

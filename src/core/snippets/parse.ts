@@ -34,6 +34,9 @@ export class SnippetSyntaxError extends Error {
 	}
 }
 
+/** The file has five levels of `{`. Far beyond them, reading on would only use up the stack. */
+const MAX_DEPTH = 50;
+
 /** Commands that start with `n`: `'\nabla'` is a line break followed by "abla" in JavaScript. */
 const COMMAND_AFTER_N = /^n(?:abla|e|earrow|eg|eq|ewline|exists|i|obreak|onumber|ormalsize|ot|otag|otin|u)(?![A-Za-z])/;
 
@@ -56,7 +59,7 @@ class Parser {
 		this.advance(start[0].length);
 		this.skipSpace();
 		if (this.peek() !== '{') this.fail('`export default` must be followed by `{`.');
-		const root = this.parseObject();
+		const root = this.parseObject(1);
 		this.skipSpace();
 		if (this.peek() === ';') this.advance(1);
 		this.skipSpace();
@@ -66,7 +69,8 @@ class Parser {
 		return root;
 	}
 
-	private parseObject(): ObjectNode {
+	private parseObject(depth: number): ObjectNode {
+		if (depth > MAX_DEPTH) this.fail('Too many `{` inside one another.');
 		const node: ObjectNode = { kind: 'object', entries: [], line: this.line };
 		this.advance(1);
 		for (;;) {
@@ -76,7 +80,7 @@ class Parser {
 				return node;
 			}
 			this.failAtEnd(node.line);
-			const entry = this.parseEntry();
+			const entry = this.parseEntry(depth);
 			node.entries.push(entry);
 
 			const endLine = this.line;
@@ -90,15 +94,15 @@ class Parser {
 		}
 	}
 
-	private parseEntry(): EntryNode {
+	private parseEntry(depth: number): EntryNode {
 		const line = this.line;
 		const key = this.parseKey();
 		this.skipSpace();
-		if (this.peek() !== ':') this.fail(`Missing colon after the name \`${key}\`.`);
+		if (this.peek() !== ':') this.fail(`Missing colon after the name \`${key}\`. Names with symbols or spaces need quotes.`);
 		this.advance(1);
 		this.skipSpace();
 		const next = this.peek();
-		if (next === '{') return { key, value: this.parseObject(), line };
+		if (next === '{') return { key, value: this.parseObject(depth + 1), line };
 		if (next === "'" || next === '"') return { key, value: this.parseString(), line };
 		return this.fail(`The value of \`${key}\` must be a quoted string or \`{ ... }\`.`);
 	}

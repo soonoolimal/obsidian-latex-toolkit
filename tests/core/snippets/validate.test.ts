@@ -50,11 +50,31 @@ describe('validateSnippets', () => {
 		['unknown whole word', "exceptions: {\n\tWORD: 'dm',\n},", 3, 'dm'],
 		['class that is not one', "exceptions: {\n\tBR: 'caption .note',\n},", 3, '.note'],
 		['item class that is not one', "exceptions: {\n\tITEM: 'a b#c',\n},", 3, 'b#c'],
+		['command with its backslash in a list', "math: {\n\tnames: {\n\t\tLETTER: 'alpha \\\\beta',\n\t},\n},", 4, 'only letters: `\\beta`'],
+		['comma in a list', "math: {\n\twrappers: {\n\t\tACC: 'hat, bar',\n\t},\n},", 4, 'only letters: `hat,`'],
+		['doubled subscript that is no letter', "math: {\n\tscripts: {\n\t\tDOUBLE: 'i {',\n\t},\n},", 4, 'single letter: `{`'],
+		['doubled subscript of two letters', "math: {\n\tscripts: {\n\t\tDOUBLE: 'i jk',\n\t},\n},", 4, 'single letter: `jk`'],
+		['environment with its begin', "env: {\n\ttemplates: {\n\t\tENV: { ali: '\\\\begin{align*}' },\n\t},\n},", 4, 'name of the environment'],
+		['matrix that is no name', "env: {\n\ttemplates: {\n\t\tMAT: { mat: 'b matrix' },\n\t},\n},", 4, 'name of the environment'],
+		['script that the plugin does not open', "math: {\n\tscripts: {\n\t\tOPEN: { _: '_{\\\\mathrm{$0}}' },\n\t},\n},", 4, '`_{$0}` or `^{$0}`'],
+		['tab stop without text in braces', "math: {\n\ttemplates: {\n\t\ta: '{$0}{${1}}',\n\t},\n},", 4, 'Write a tab stop'],
+		['tab stop with braces in its text', "math: {\n\ttemplates: {\n\t\ta: '{$0}{${1:\\\\hat{x}}}',\n\t},\n},", 4, 'Write a tab stop'],
+		['tab stop in a tab stop', "math: {\n\ttemplates: {\n\t\ta: '${0:a${1:b}}',\n\t},\n},", 4, 'Write a tab stop'],
+		['selection outside visual', "math: {\n\ttemplates: {\n\t\ta: '\\\\hat{${VISUAL}}$0',\n\t},\n},", 4, '`${VISUAL}` belongs in `visual`'],
+		['lines of the selection outside visual', "text: {\n\taliases: {\n\t\ta: '> ${EACH_LINE}',\n\t},\n},", 4, '`${EACH_LINE}` belongs in `visual`'],
+		['third result named __proto__', "math: {\n\taliases: {\n\t\ta: { block: 'b', inline: 'c', __proto__: 'd' },\n\t},\n},", 4, 'two results'],
 	])('reports: %s', (_, body, line, message) => {
 		const { issues } = check(body);
 		expect(issues).toHaveLength(1);
 		expect(issues[0]?.line).toBe(line);
 		expect(issues[0]?.message).toContain(message);
+	});
+
+	it('reads a tab stop as the template does', () => {
+		const { issues } = check(
+			"text: {\n\ttemplates: { a: '${0:$x$} $1', b: '${1 \\\\over 2}$ $0', c: '$$0$', d: '$\\\\ref{eq:$0}$$1' },\n},\nmath: {\n\ttemplates: { e: '{${0:x}}{${0:x}}$1' },\n},",
+		);
+		expect(issues).toEqual([]);
 	});
 
 	it('allows the same name in formulas and in text, and on a selection', () => {

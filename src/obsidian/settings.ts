@@ -21,6 +21,7 @@ import {
 	checkNoteWords,
 	checkPaletteColor,
 	checkRowGapSize,
+	colorOf,
 	colorsOf,
 	defaultColorOf,
 	type LabelSize,
@@ -37,8 +38,8 @@ export interface SettingsOwner extends Plugin {
 	/** Its names in the group `custom`. */
 	readonly customNames: SnippetEntry[];
 	changeSettings(change: Partial<Settings>): Promise<void>;
-	/** The text of snippets.js as it is now, or `null` if the file is not there. */
-	readSnippetsFile(): Promise<string | null>;
+	/** The text of snippets.js as it is now, or why there is none. */
+	readSnippetsFile(): Promise<string>;
 }
 
 /** The class of every group, whose rows keep one gap between the description and the control (styles.css). */
@@ -331,7 +332,7 @@ export class SettingsTab extends PluginSettingTab {
 	/** Reads the file each time, so that it is shown as it is now. */
 	private async fillSnippets(): Promise<void> {
 		const text = await this.owner.readSnippetsFile();
-		this.snippetsEl?.setText(text ?? 'snippets.js not found.');
+		this.snippetsEl?.setText(text);
 	}
 
 	/**
@@ -369,11 +370,12 @@ export class SettingsTab extends PluginSettingTab {
 	/** One row: the name in notes and the colour that is shown for it. */
 	private renderColor(setting: Setting, { name, color }: PaletteColor, index: number, checks: (() => void)[]): void {
 		const current = { name, color };
+		const errorOf = (): string | null => checkPaletteColor(this.owner.settings.palette, index) ?? checkCssColor(current.color);
 		// A name of the default palette keeps its default colour while the field is empty, which shows it dimmed.
-		const shown = (): string => current.color || defaultColorOf(current.name);
+		// A row with an error is not in use, and shows no colour.
+		const shown = (): string => (errorOf() === null ? current.color || defaultColorOf(current.name) : '');
 		const check = (): void => {
-			const error = checkPaletteColor(this.owner.settings.palette, index) ?? checkCssColor(current.color);
-			setting.setName(current.name || 'Color').setErrorMessage(error);
+			setting.setName(current.name || 'Color').setErrorMessage(errorOf());
 			setting.nameEl.style.color = shown();
 		};
 		const change = (part: Partial<PaletteColor>): void => {
@@ -444,13 +446,11 @@ export class SettingsTab extends PluginSettingTab {
 		variable?: string,
 	): void {
 		const colors = colorsOf(this.owner.settings.palette);
-		/** What the colour picker shows for it. */
-		const hexOf = (color: string): string => {
-			const used = color || (variable ? getComputedStyle(document.body).getPropertyValue(variable).trim() : empty);
-			return toHex(colors.get(used) ?? used);
-		};
+		const read = (color: string): string => colorOf(color, colors, isCssColor);
+		/** What the colour picker shows for it: the colour that is used, which for a wrong one is that of the empty field. */
+		const hexOf = (color: string): string => toHex(read(color) || (variable ? `var(${variable})` : read(empty)));
 		const check = (color: string): void => {
-			setting.setErrorMessage(colors.has(color) ? null : checkCssColor(color));
+			setting.setErrorMessage(color === '' || read(color) !== '' ? null : `${color} is not a CSS color.`);
 		};
 		const change = (color: string): void => {
 			check(color);
@@ -563,19 +563,24 @@ function fillOnTab(text: TextComponent, fillOf: () => string, filled: (fill: str
 	});
 }
 
-/** Finds names that no browser knows, such as `limgreen`. */
-function checkCssColor(color: string): string | null {
-	return color === '' || CSS.supports('color', color) ? null : `${color} is not a CSS color.`;
+/** Whether the browser knows the colour. It knows no names such as `limgreen`. */
+export function isCssColor(color: string): boolean {
+	return CSS.supports('color', color);
 }
 
-/** What the colour picker can show. A translucent colour is shown without its transparency. */
+function checkCssColor(color: string): string | null {
+	return color === '' || isCssColor(color) ? null : `${color} is not a CSS color.`;
+}
+
+/** What the colour picker can show: the colour as it is drawn, without its transparency. Black for no colour. */
 function toHex(color: string): string {
-	const context = document.createElement('canvas').getContext('2d');
-	if (!context) return '#000000';
-	context.fillStyle = color;
-	const read = context.fillStyle;
-	if (read.startsWith('#')) return read;
-	// A translucent colour comes back as `rgba(255, 208, 0, 0.4)`.
-	const parts = /^rgba\((\d+), (\d+), (\d+), /.exec(read)?.slice(1) ?? ['0', '0', '0'];
-	return `#${parts.map((part) => Number(part).toString(16).padStart(2, '0')).join('')}`;
+	// An element of the page knows the variables of the theme. Mixed with itself, a colour in any
+	// notation comes back as `color(srgb 1 0.8 0 / 0.4)`.
+	const probe = document.createElement('span');
+	probe.style.color = `color-mix(in srgb, ${color}, ${color})`;
+	document.body.append(probe);
+	const parts = /^color\(srgb (\S+) (\S+) ([^\s)]+)/.exec(getComputedStyle(probe).color)?.slice(1) ?? [];
+	probe.remove();
+	const part = (index: number): number => Math.round(Math.min(1, Math.max(0, Number(parts[index]) || 0)) * 255);
+	return `#${[0, 1, 2].map((index) => part(index).toString(16).padStart(2, '0')).join('')}`;
 }

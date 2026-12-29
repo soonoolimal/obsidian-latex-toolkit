@@ -271,19 +271,15 @@ export function mayCite(text: string): boolean {
  * The rules for the colours that the settings name. Without one, styles.css gives Obsidian's
  * colour to a citation and to `???`, and the numbers of another note get a colour of their own.
  *
- * @param palette The colours that have a name in the settings.
+ * @param colorOf The colour that a setting names, or nothing if it is empty or names none.
  */
-export function citationCss(
-	citation: string,
-	other: string,
-	missing: string,
-	palette: ReadonlyMap<string, string>,
-): string {
-	const rule = (name: string, color: string): string => {
-		const value = palette.get(color) ?? color;
-		return /^[^;{}]+$/.test(value) ? `span.${name} { color: ${value}; }` : '';
-	};
-	const rules = [rule(CITATION_CLASS, citation), rule(OTHER_CLASS, other || OTHER_DEFAULT), rule(MISSING_CLASS, missing)];
+export function citationCss(citation: string, other: string, missing: string, colorOf: (name: string) => string): string {
+	const rule = (name: string, color: string): string => (color === '' ? '' : `span.${name} { color: ${color}; }`);
+	const rules = [
+		rule(CITATION_CLASS, colorOf(citation)),
+		rule(OTHER_CLASS, colorOf(other) || colorOf(OTHER_DEFAULT)),
+		rule(MISSING_CLASS, colorOf(missing)),
+	];
 	return rules.filter(Boolean).join('\n');
 }
 
@@ -296,12 +292,14 @@ const FLASH_SHARE = '40%';
 /** The colour in which a formula lights up when the settings name none. */
 export const FLASH_DEFAULT = 'khaki';
 
-/** The rule for the colour in which a formula lights up, which is made translucent. */
-export function flashCss(color: string, palette: ReadonlyMap<string, string>): string {
-	const name = color || FLASH_DEFAULT;
-	const value = palette.get(name) ?? name;
-	if (!/^[^;{}]+$/.test(value)) return '';
-	return `body .${FLASH_CLASS} { ${FLASH_COLOR}: color-mix(in srgb, ${value} ${FLASH_SHARE}, transparent); }`;
+/**
+ * The rule for the colour in which a formula lights up, which is made translucent.
+ *
+ * @param colorOf The colour that a setting names, or nothing if it is empty or names none.
+ */
+export function flashCss(color: string, colorOf: (name: string) => string): string {
+	const value = colorOf(color) || colorOf(FLASH_DEFAULT);
+	return value === '' ? '' : `body .${FLASH_CLASS} { ${FLASH_COLOR}: color-mix(in srgb, ${value} ${FLASH_SHARE}, transparent); }`;
 }
 
 /** Whether a number is the one after another, as 1.3 after 1.2. */

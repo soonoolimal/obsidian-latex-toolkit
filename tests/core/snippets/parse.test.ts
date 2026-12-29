@@ -44,12 +44,21 @@ describe('parseSnippetFile', () => {
 		['extra brace', "export default {\n\ta: 'x',\n}\n}", 4, 'extra'],
 		['missing colon', "export default {\n\ta 'x',\n};", 2, 'colon'],
 		['unquoted symbol', "export default {\n\t->: 'x',\n};", 2, 'need quotes'],
+		['unquoted symbol inside a name', "export default {\n\tcss-color: 'x',\n};", 2, 'need quotes'],
+		['unquoted names with a space', "export default {\n\targmax amax: 'x',\n};", 2, 'need quotes'],
 		['function value', "export default {\n\ta: () => 'x',\n};", 2, 'The value of'],
 		['no export', "const a = {};", 1, 'export default'],
 	])('explains: %s', (_, text, line, message) => {
 		const error = errorOf(text);
 		expect(error.line).toBe(line);
 		expect(error.message).toContain(message);
+	});
+
+	it('reads the levels of the file, and gives up far beyond them', () => {
+		const nested = (depth: number): string => `export default ${'{a: '.repeat(depth)}'x'${'}'.repeat(depth)};`;
+		expect(parseSnippetFile(nested(50)).entries).toHaveLength(1);
+		expect(errorOf(nested(51)).message).toContain('Too many');
+		expect(errorOf(`export default {\n${'a: {'.repeat(100000)}`).line).toBe(2);
 	});
 
 	it.each(["'\\alpha'", "'x\\nabla'", "'\\neq'", "'\\times'", "'\\beta'", "'\\{'"])('asks for two backslashes in %s', (value) => {
