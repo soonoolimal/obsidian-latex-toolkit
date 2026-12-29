@@ -1,6 +1,6 @@
 /** Finds the brackets of a formula that belong together. */
 import { holdsWords } from './scan';
-import { isGap, takesBracket, tokenize } from './tokens';
+import { CLOSING, CLOSING_OF, isGap, rowBreakAtStart, takesBracket, tokenize } from './tokens';
 
 export interface Range {
 	from: number;
@@ -36,20 +36,8 @@ export interface Bar extends Range {
 	sign: string | null;
 }
 
-const CLOSING_OF: Partial<Record<string, string>> = {
-	'(': ')',
-	'[': ']',
-	'\\{': '\\}',
-	'\\langle': '\\rangle',
-	'\\lvert': '\\rvert',
-	'\\lVert': '\\rVert',
-	'\\lfloor': '\\rfloor',
-	'\\lceil': '\\rceil',
-};
-const CLOSING = new Set(Object.values(CLOSING_OF));
-
 /** After these, `[` starts an optional argument. */
-const TAKES_OPTION = /^\\(?:\\|sqrt|cfrac|smash|x(?:left|right|leftright|Left|Right|Leftright)arrow)$/;
+const TAKES_OPTION = /^\\(?:sqrt|cfrac|smash|x(?:left|right|leftright|Left|Right|Leftright)arrow)$/;
 
 interface Opening extends Pick<BracketPair, 'open' | 'size' | 'bars' | 'isArgument'> {
 	/** What closes it. `null` after `\left`, which any `\right` closes. */
@@ -120,7 +108,7 @@ export function matchBrackets(source: string): Brackets {
 		} else {
 			const opening = openingOf(token);
 			if (opening) {
-				const isArgument = text === '[' && TAKES_OPTION.test(before?.text ?? '');
+				const isArgument = text === '[' && (TAKES_OPTION.test(before?.text ?? '') || isRowGap(source, tokens, index));
 				frame.open.push({ ...opening, open: { from, to }, bars: [], isArgument, cell: frame.cell });
 			} else if (isClosing(token)) {
 				const pair = close(frame, token, alone);
@@ -152,9 +140,17 @@ function readTokens(source: string): Token[] {
 	return found;
 }
 
+/** Whether the `[` holds the gap of the `\\` right before it, as in `\\[0.5em]`. */
+function isRowGap(source: string, tokens: Token[], index: number): boolean {
+	const row = tokens[tokens[index - 1]?.text === '*' ? index - 2 : index - 1];
+	if (row?.text !== '\\\\') return false;
+	const end = row.from + rowBreakAtStart(source.slice(row.from));
+	return end > (tokens[index]?.from ?? end);
+}
+
 function openingOf({ text, sign }: Token): Pick<Opening, 'size' | 'closing'> | null {
 	if (text === '\\left') return { size: 'left', closing: null };
-	const closing = text === '\\right' ? undefined : CLOSING_OF[sign ?? text];
+	const closing = text === '\\right' ? undefined : CLOSING_OF.get(sign ?? text);
 	return closing === undefined ? null : { size: sign === null ? null : 'fixed', closing };
 }
 

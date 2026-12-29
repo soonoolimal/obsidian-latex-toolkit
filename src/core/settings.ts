@@ -2,7 +2,8 @@
 import { isSize } from './display/block';
 import { hasLabel, SIZES, type Size } from './display/label-size';
 import { isColor, isColorName, type PaletteColor } from './display/palette';
-import { ENVIRONMENTS, isLength, readEnvironments } from './display/row-gap';
+import { ENVIRONMENTS, readEnvironments } from './display/row-gap';
+import { isLength } from './tex/tokens';
 
 export interface LabelSize {
 	/** Without the backslash, such as `underbrace`. */

@@ -1,6 +1,7 @@
 /**
  * Reads a formula from its start to the cursor and tells what surrounds the cursor.
  */
+import { rowBreakAtStart } from './tokens';
 
 /**
  * - `math`: names turn into commands.
@@ -63,9 +64,6 @@ const ARGUMENTS: Record<string, TexMode[]> = {
 /** Environments that take an argument: the columns of `array`, the count of `alignat`. */
 const ENVIRONMENTS_WITH_ARGUMENT = ['array', 'darray', 'subarray', 'alignat', 'alignat*', 'alignedat'];
 
-/** The gap that may follow `\\`, as in `\\[0.5em]`. */
-export const ROW_GAP = /^\*?\s*\[\s*[-+]?[\d.,]+\s*[a-z]{2}\s*\]/;
-
 export function scanTex(source: string, cursor: number): TexContext {
 	const text = source.slice(0, cursor);
 	const frames: Frame[] = [{ kind: 'environment', name: null, start: 0, cellsBefore: 0, rowStart: 0 }];
@@ -107,6 +105,9 @@ export function scanTex(source: string, cursor: number): TexContext {
 			if (top?.kind === 'group') {
 				frames.pop();
 				expected = waiting.get(top) ?? null;
+				// The first row starts behind the argument, as in `\begin{array}{cc}`.
+				const outer = frames[frames.length - 1];
+				if (top.argumentOf === '\\begin' && outer?.kind === 'environment') outer.rowStart = pos + 1;
 			}
 			pos++;
 			continue;
@@ -148,8 +149,7 @@ export function scanTex(source: string, cursor: number): TexContext {
 		}
 
 		if (rest.startsWith('\\\\')) {
-			pos += 2;
-			pos += ROW_GAP.exec(text.slice(pos))?.[0].length ?? 0;
+			pos += rowBreakAtStart(rest);
 			const top = frames[frames.length - 1];
 			if (top?.kind === 'environment') {
 				top.cellsBefore = 0;

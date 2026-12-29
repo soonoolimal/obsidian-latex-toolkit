@@ -2,6 +2,7 @@
  * Numbers the `\tag`s of a block formula and puts each one where it belongs: on a line of its
  * own at the end of what it numbers, with the `\\` of that row behind it.
  */
+import { rowBreakAtStart } from '../tex/tokens';
 
 /**
  * Environments that take `\tag` inside. A new one goes before their `\end`; in any other formula it
@@ -236,9 +237,6 @@ function cutOut(text: string, from: number, to: number, startsLine: boolean): st
 	return text.slice(0, lineFrom) + left + gap + after + text.slice(lineTo);
 }
 
-/** The gap that may follow `\\`, as in `\\[0.5em]`. */
-const ROW_MARK = /^\\\\\*?(?:[ \t]*\[[ \t]*[-+]?[\d.,]+[ \t]*[a-z]{2}[ \t]*\])?/;
-
 function readTokens(tex: string): Token[] {
 	const tokens: Token[] = [];
 	/** Number of open braces in each environment around the position. The first is the formula. */
@@ -281,7 +279,7 @@ function readTokens(tex: string): Token[] {
 				const end = rest.indexOf(verbatim[1] ?? '', verbatim[0].length);
 				add('other', end < 0 ? verbatim[0].length : end + 1);
 			} else if (command === '\\\\') {
-				add('row', ROW_MARK.exec(rest)?.[0].length ?? 2);
+				add('row', rowBreakAtStart(rest));
 			} else if (command === '\\tag') {
 				add('tag', tagLength(rest));
 			} else {

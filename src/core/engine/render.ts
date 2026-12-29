@@ -1,6 +1,7 @@
 /** Writes out the pieces of a run: names become commands, and spaces go where they are needed. */
 import type { NameTable } from '../snippets/table';
 import { scanTex } from '../tex/scan';
+import { dropSpace, dropSpaces } from '../tex/tokens';
 import { annotationPrefix, opensRow, ROW_INDENT, type Spot } from './annotation';
 import type { Piece } from './cut';
 import { attach } from './scripts';
@@ -94,16 +95,16 @@ export function render(pieces: Piece[], table: NameTable, around: Surroundings):
 		const first = typeof parts[0] === 'string' ? parts[0] : '';
 		let rest = '';
 		if (replaces) {
-			rest = left.slice(replaces.to).replace(/ $/, '');
+			rest = dropSpace(left.slice(replaces.to));
 			text = left.slice(around.before.length, replaces.from);
 		} else if (first.startsWith('\n')) {
 			// Nothing stands between the formula and the end of its line.
-			text = text.replace(/ +$/, '');
+			text = dropSpaces(text);
 		} else if (isNew && needsSpace(currentLine(around, text), first, cellsAt(spot))) {
-			text = `${index === 0 ? text.replace(/ $/, '') : text} `;
+			text = `${index === 0 ? dropSpace(text) : text} `;
 		} else if (index === 0 && !first.startsWith(letters.join(''))) {
 			// Only a name that turns into something else takes away the space before it.
-			text = text.replace(/ $/, '');
+			text = dropSpace(text);
 		}
 
 		const isTemplate = hasHole(parts);
@@ -214,7 +215,7 @@ function add(
 		}
 		case 'script': {
 			if (opensScript(left)) return output.isLetters ? plain : { ...plain, parts: [output.content], isConverted: true };
-			const place = attach(left.replace(/ $/, ''), output.mark, [output.content], floor);
+			const place = attach(dropSpace(left), output.mark, [output.content], floor);
 			return place ? { ...plain, ...place, isConverted: true } : plain;
 		}
 		case 'openScript': {

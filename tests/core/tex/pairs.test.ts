@@ -18,6 +18,13 @@ describe('bracketPairs', () => {
 		['(a\\frac{(b)}{c)}d)', ['(b)', '(a\\frac{(b)}{c)}d)']],
 		['(\\begin{matrix}(a\\end{matrix})', ['(\\begin{matrix}(a\\end{matrix})']],
 		['\\sqrt[3]{x}\\\\[1em]', []],
+		['\\sqrt [3]{x}\\\\*[ 1 em ]', []],
+		// MathJax takes a `[` for the gap of a row only right behind `\\\\`.
+		['a \\\\\n[b]', ['[b]']],
+		['a \\\\ [1em]', ['[1em]']],
+		['a \\\\* [b]', ['[b]']],
+		['a \\\\[b]', ['[b]']],
+		['\\lbrace a\\rbrace\\lbrack b\\rbrack\\ulcorner c\\urcorner', ['\\lbrace a\\rbrace', '\\lbrack b\\rbrack', '\\ulcorner c\\urcorner']],
 		['[0,1)', []],
 		['(a', []],
 	])('in %j', (source, expected) => {

@@ -39,6 +39,12 @@ describe('Tab', () => {
 		['- $$\n  x‸\n  $$', '- $$\n  x\n  $$\n  ‸'],
 		['- $$\n  x‸\n  $$\n  b', '- $$\n  x\n  $$\n  ‸b'],
 		['- $$\n  x‸\n  $$\n- b', '- $$\n  x\n  $$\n  ‸\n- b'],
+		// The indentation of a line stays, also when the line holds nothing else.
+		['- $$\n  ‸\n  $$', '- $$\n  \n  $$\n  ‸'],
+		['> - $$\n>   ‸\n>   $$', '> - $$\n>   \n>   $$\n>   ‸'],
+		['- $$\n  x  ‸\n  $$', '- $$\n  x\n  $$\n  ‸'],
+		// The space of `\\ ` is a part of that command.
+		['$$\nx,\\ ‸\n$$', '$$\nx,\\ \n$$\n‸'],
 	])('goes below a block formula: %j', (text, expected) => {
 		expect(press(text, '⇥')).toBe(expected);
 	});

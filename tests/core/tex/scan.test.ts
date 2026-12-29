@@ -72,6 +72,18 @@ describe('scanTex', () => {
 		expect(scan('ab‸').rowStart).toBe(0);
 	});
 
+	it.each([
+		['\\begin{align*}a \\\\‸ [1em] b', 'a gap that stands apart'],
+		['\\begin{align*}a \\\\*‸\n[1em] b', 'a gap on the next line'],
+		['\\begin{align*}a \\\\‸[b] c', 'a bracket that holds no length'],
+		['\\begin{array}{cc}‸ a', 'the argument of the environment'],
+		['\\begin{array}[t]{cc}‸ a', 'both arguments'],
+		['\\begin{alignat}{2}‸\na', 'the argument of alignat'],
+	])('starts the row at the mark in %j: %s', (text) => {
+		const source = text.replace('‸', '');
+		expect(scanTex(source, source.length).rowStart).toBe(text.indexOf('‸'));
+	});
+
 	it('stops at a lone backslash', () => {
 		expect(scan('x\\‸').mode).toBe('math');
 	});

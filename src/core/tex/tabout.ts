@@ -1,16 +1,11 @@
 // Ported from artisticat1/obsidian-latex-suite@1.14.7 (src/features/tabout.ts), MIT, Copyright (c)
 // 2022 artisticat1. Modified: works on tokens, and passes over the names in \begin{...} and \end{...}.
 /** Finds the bracket that Tab and Shift+Tab go past. */
-import { takesBracket, tokenize } from './tokens';
+import { CLOSING as BRACKET_ENDS, CLOSING_OF, takesBracket, tokenize } from './tokens';
 
-const CLOSING = new Set([
-	...[')', ']', '}', '\\}', '\\rbrack', '\\rbrace', '\\rangle'],
-	...['\\rvert', '\\rVert', '\\rfloor', '\\rceil', '\\urcorner'],
-]);
-const OPENING = new Set([
-	...['(', '[', '{', '\\{', '\\lbrack', '\\lbrace', '\\langle'],
-	...['\\lvert', '\\lVert', '\\lfloor', '\\lceil', '\\ulcorner'],
-]);
+/** Tab passes braces as well as brackets. */
+const CLOSING = new Set(['}', ...BRACKET_ENDS]);
+const OPENING = new Set(['{', ...CLOSING_OF.keys()]);
 
 /** The end of the next closing bracket, also if it was opened behind the position. */
 export function behindNextClosing(source: string, pos: number): number | null {

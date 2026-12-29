@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isLength, readEnvironments, widenRows } from '../../../src/core/display/row-gap';
+import { readEnvironments, widenRows } from '../../../src/core/display/row-gap';
 
 const GAP = { size: '0.5em', environments: readEnvironments('align gather cases') };
 const widen = (tex: string): string => widenRows(tex, GAP);
@@ -33,7 +33,7 @@ describe('widenRows', () => {
 		expect(widen(tex)).toBe('\\begin{align}a\\\\[0.5em]\\begin{bmatrix}1\\\\2\\end{bmatrix}\\\\[0.5em]b\\end{align}');
 	});
 
-	it.each(['\\\\[1em]', '\\\\[0pt]', '\\\\*[1em]', '\\\\ [ 1.5 em ]', '\\\\[-0.2em]', '\\\\[+.5em]'])(
+	it.each(['\\\\[1em]', '\\\\[0pt]', '\\\\*[1em]', '\\\\[ 1.5 em ]', '\\\\[-0.2em]', '\\\\[+.5em]'])(
 		'keeps a gap that was written: %j',
 		(end) => {
 			const tex = `\\begin{align}a${end}b\\end{align}`;
@@ -41,10 +41,16 @@ describe('widenRows', () => {
 		},
 	);
 
-	it.each(['\\\\\n[x]&b', '\\\\[x]&b', '\\\\ [0,1]'])('does not take a bracket for a gap: %j', (rest) => {
-		expect(widen(`\\begin{align}a${rest}\\end{align}`)).toBe(
-			`\\begin{align}a${rest.replace('\\\\', '\\\\[0.5em]')}\\end{align}`,
-		);
+	// MathJax reads a `[` as the gap only right behind `\\` or `\\*`.
+	it.each([
+		['\\\\\n[x]&b', '\\\\[0.5em]\n[x]&b'],
+		['\\\\[x]&b', '\\\\[0.5em][x]&b'],
+		['\\\\ [0,1]', '\\\\[0.5em] [0,1]'],
+		['\\\\ [1em]', '\\\\[0.5em] [1em]'],
+		['\\\\\n[1em]', '\\\\[0.5em]\n[1em]'],
+		['\\\\* [1em]', '\\\\*[0.5em] [1em]'],
+	])('does not take a bracket for a gap: %j', (rest, expected) => {
+		expect(widen(`\\begin{align}a${rest}\\end{align}`)).toBe(`\\begin{align}a${expected}\\end{align}`);
 	});
 
 	it.each(['\\\\\\end{align}', '\\\\\n\\end{align}', '\\\\ % note\n% note\n\\end{align}'])(
@@ -75,15 +81,5 @@ describe('widenRows', () => {
 describe('readEnvironments', () => {
 	it.each(['align,gather', ' align , gather ', 'align*, gather,', '\\align gather'])('reads %j', (list) => {
 		expect([...readEnvironments(list)]).toEqual(['align', 'gather']);
-	});
-});
-
-describe('isLength', () => {
-	it.each(['0.5em', '6pt', ' 1 ex ', '-0.2em', '.5em', '1,5em'])('takes %j', (text) => {
-		expect(isLength(text)).toBe(true);
-	});
-
-	it.each(['', '0.5', 'em', '1rem', '1 em 2', '[1em]', '0..5em'])('refuses %j', (text) => {
-		expect(isLength(text)).toBe(false);
 	});
 });

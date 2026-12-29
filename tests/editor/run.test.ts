@@ -103,6 +103,39 @@ describe('spaces', () => {
 		expect(type(keys)).toBe(expected);
 	});
 
+	it('keeps the space of `\\ `, which is a part of that command', () => {
+		expect(type('x,  )')).toBe('x,\\ )‸');
+		expect(type('x,  )>')).toBe('x,\\ )>‸');
+		expect(type('x,  +y')).toBe('x,\\ +y‸');
+		expect(type('x,  quad')).toBe('x,\\ \\qquad‸');
+		expect(type('x,  tag')).toBe('x,\\ \n\\tag{‸}');
+		expect(type('x,  ⌫')).toBe('x, ‸');
+		expect(type('x,  ↶')).toBe('x,  ‸');
+		expect(inAlign('x,  ⏎')).toBe('x,\\ \\\\\n‸');
+		expect(inMatrix('x,  ⇥')).toBe('x,\\ & ‸');
+	});
+
+	it.each([
+		['(quad', '(\\qquad‸)'],
+		['[quad', '[\\qquad‸]'],
+		['setquad', '\\{\\qquad‸\\}'],
+		['lr(quad', '\\left(\\qquad‸\\right)'],
+		['pdotquad', '\\langle\\qquad‸\\rangle'],
+		['(xquad', '(x \\qquad‸)'],
+		['(x)quad', '(x) \\qquad‸'],
+	])('no formula stands behind an opening bracket: %s becomes %s', (keys, expected) => {
+		expect(type(keys)).toBe(expected);
+	});
+
+	it.each([
+		['(tab', '(&‸)'],
+		['x(teq', 'x(&=‸)'],
+		['(\\\\', '(\\\\‸)'],
+		['(xtab', '(x &‸)'],
+	])('nor in align: %s becomes %s', (keys, expected) => {
+		expect(inAlign(keys)).toBe(expected);
+	});
+
 	it('gives the space back when the name goes away', () => {
 		expect(type('x pi')).toBe('x\\pi‸');
 		expect(type('x pin')).toBe('x\\pi n‸');

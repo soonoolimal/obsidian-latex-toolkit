@@ -1,5 +1,5 @@
 /** Shows `\\` as `\\[0.5em]` (docs/features.md 8.1). */
-import { ROW_GAP } from '../tex/scan';
+import { ROW_BREAK } from '../tex/tokens';
 
 export interface RowGap {
 	/** A length such as `0.5em`. */
@@ -9,7 +9,7 @@ export interface RowGap {
 }
 
 /** What matters for finding the environment of a `\\`. The rest is skipped. */
-const PIECE = /%[^\n]*|\\(begin|end)\s*\{([^{}]*)\}|\\\\\*?|\\[^]|[{}]/g;
+const PIECE = new RegExp(String.raw`%[^\n]*|\\(begin|end)\s*\{([^{}]*)\}|${ROW_BREAK}|\\[^]|[{}]`, 'g');
 
 /** Nothing comes after the last `\\` of an environment. */
 const IS_LAST = /^\s*(?:%[^\n]*(?:\n\s*|$))*(?:\\end\b|$)/;
@@ -22,8 +22,8 @@ export function widenRows(tex: string, { size, environments }: RowGap): string {
 		else if (piece === '{') open.push(null);
 		else if (edge === 'end' || piece === '}') open.pop();
 		else if (piece.startsWith('\\\\') && environments.has(open[open.length - 1] ?? '')) {
-			const after = tex.slice(index + piece.length);
-			if (!ROW_GAP.test(after) && !IS_LAST.test(after)) return `${piece}[${size}]`;
+			const hasGap = piece.endsWith(']');
+			if (!hasGap && !IS_LAST.test(tex.slice(index + piece.length))) return `${piece}[${size}]`;
 		}
 		return piece;
 	});
@@ -38,9 +38,4 @@ export const ENVIRONMENTS = [
 /** Reads `align gather`. A `*` or a backslash that was typed too does not matter. */
 export function readEnvironments(list: string): Set<string> {
 	return new Set(list.match(/[A-Za-z]+/g) ?? []);
-}
-
-/** Whether MathJax takes this as a length. */
-export function isLength(text: string): boolean {
-	return /^\s*[-+]?(?:\d+(?:[.,]\d*)?|[.,]\d+)\s*(?:em|ex|pt|pc|px|mu|mm|cm|in)\s*$/.test(text);
 }

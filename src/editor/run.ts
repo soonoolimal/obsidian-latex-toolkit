@@ -15,7 +15,7 @@ import { operatorClass } from '../core/tex/classes';
 import { dropQuoteMarks, quotePrefixLength } from '../core/tex/lines';
 import { rowAbove } from '../core/tex/rows';
 import { scanTex } from '../core/tex/scan';
-import { takesBracket, tokenize } from '../core/tex/tokens';
+import { dropSpace, takesBracket, tokenize } from '../core/tex/tokens';
 import { beforeResizing, enlargeAround } from './brackets/resize';
 import { getCursorContext, startOfNextLine } from './context';
 import { type Around, type Edit, insertPlainly, replaceTexts } from './edit';
@@ -48,10 +48,15 @@ export function typeCharacter(
 		state,
 		edits.map((edit, index) => edit ?? insertPlainly(ranges[index] ?? main, char)),
 	);
+	const around = [...resized.around, ...marksOf(edits)];
+	// A sign may mean more to the editor, such as closing a pair. The editor types it where that comes to the same.
+	const isLeft = (edit: TypedEdit | null, index: number): boolean =>
+		edit === null || (edit.plain !== null && resized.edits[index]?.rendered.text === edit.plain);
+	if (around.length === 0 && edits.every(isLeft)) return null;
 	return replaceTexts(state, resized.edits, {
 		userEvent: joins ? JOIN : 'input.type',
 		continues: runs.some((run) => run.kind === 'formula'),
-		around: [...resized.around, ...marksOf(edits)],
+		around,
 	});
 }
 
@@ -90,6 +95,8 @@ interface TypedEdit extends Edit {
 	joins: boolean;
 	/** The `&` that the row above gets or loses with this edit. */
 	mark: Around | null;
+	/** For a sign that changes nothing in the run: what stands there once the sign is typed. */
+	plain: string | null;
 }
 
 /** Two cursors may hang on the same row. */
@@ -142,8 +149,8 @@ function typeAt(
 	const rendered = renderRun(cutRun(next), run, state.sliceDoc(end, end + 1));
 	const { text, cursor } = beforeResizing(run, getSession(state).resized);
 	const isPlain = run.anchor === run.cursor && rendered.text === insertAt(text, cursor, char);
-	// Signs may mean more to the editor, such as closing a pair. A `'` is a prime here, not half a pair.
-	if (isPlain && !/[A-Za-z0-9\\']/.test(char)) return null;
+	// A `'` is a prime here, not half a pair.
+	const isSign = isPlain && !/[A-Za-z0-9\\']/.test(char);
 
 	const { mark, marksRowAbove } = markRowAbove(state, run, rendered.hangsOnRowAbove);
 	return {
@@ -153,6 +160,7 @@ function typeAt(
 		...finishRun({ ...next, marksRowAbove }, rendered),
 		joins: known !== null && known.growing && isUnsettled(known),
 		mark,
+		plain: isSign ? insertAt(run.text, run.cursor, char) : null,
 	};
 }
 
@@ -217,8 +225,7 @@ function startRun(place: Place | null, pos: number, char: string): Run | null {
 function createRun(place: Place, pos: number, typed: string): Run {
 	const before = place.line.slice(0, place.line.length - typed.length);
 	// Spaces at the start of a line may be the indentation of a list, which is not part of the formula.
-	const space = before.endsWith(' ') && before.trim() !== '' ? ' ' : '';
-	const formula = before.slice(0, before.length - space.length);
+	const formula = before.trim() === '' ? before : dropSpace(before);
 	const lead = before.slice(symbolBefore(formula)?.end ?? formula.length);
 	const text = lead + typed;
 	return {
