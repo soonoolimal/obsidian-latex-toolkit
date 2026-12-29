@@ -133,3 +133,25 @@
 .latex-toolkit-settings .setting-item > .setting-item-info {
 	margin-inline-end: var(--size-4-5);
 }
+
+/*
+ * The text of snippets.js in the settings (View Snippets): the row is nothing but the text,
+ * in a box that scrolls both ways.
+ */
+.latex-toolkit-snippets > .setting-item-info,
+.latex-toolkit-snippets > .setting-item-control {
+	display: none;
+}
+
+.latex-toolkit-snippets > pre {
+	flex: 1;
+	min-width: 0;
+	max-height: 60vh;
+	margin: 0;
+	overflow: auto;
+	font-family: var(--font-monospace);
+	font-size: var(--font-smaller);
+	white-space: pre;
+	tab-size: 4;
+	user-select: text;
+}

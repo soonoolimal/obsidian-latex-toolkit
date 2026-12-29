@@ -7,6 +7,7 @@ import type { EditorState, SelectionRange, Transaction, TransactionSpec } from '
 import { type FilledTemplate, fillTemplate, indentLines } from '../core/engine/template';
 import type { TextTable } from '../core/snippets/text-table';
 import { nextLineStart } from '../core/tex/lines';
+import { needsPeriod, nextLabel, spanEnd } from '../core/text/spans';
 import { findFormula, isInCode } from './context';
 import { atFirstHole, type Edit, insertPlainly, plain, replaceTexts } from './edit';
 import { getSession, runAt, type TextRun } from './session';
@@ -65,25 +66,67 @@ export function eraseInText(state: EditorState): TransactionSpec | null {
 }
 
 const LINE_BREAK = '<br>';
+/** How far up a paragraph is read to find the span that the cursor is in. */
+const MAX_PARAGRAPH_LINES = 200;
+
+/** What Enter does in the spans of `exceptions.ITEM` (docs/features.md 6). */
+export interface ItemOptions {
+	/** Whether the new line starts with the next label, as `(b).` after `(a).`. */
+	label: boolean;
+	/** Whether the item that ends and the new one get a period. */
+	period: boolean;
+}
 
 /**
- * Enter in a span that a line of the note would end, such as a caption: writes `<br>` and takes
- * the spaces around it. Backspace right after gives back what was there.
+ * Enter in a span of `exceptions.BR` or `exceptions.ITEM`, such as a caption: writes `<br>`, or
+ * starts the next item. Backspace right after gives back what was there.
  */
-export function breakWithTag(state: EditorState, table: TextTable): TransactionSpec | null {
+export function enterInSpan(state: EditorState, table: TextTable, items: ItemOptions): TransactionSpec | null {
 	const edits: Edit[] = [];
 	for (const range of state.selection.ranges) {
-		const line = state.doc.lineAt(range.from);
-		if (range.to > line.to || !table.breaksWithTag(state.sliceDoc(line.from, range.from))) return null;
-		if (findFormula(state, range.from) || isInCode(state, range.from)) return null;
-		const from = range.from - trailingSpaces(state.sliceDoc(line.from, range.from));
-		const to = range.to + trailingSpaces([...state.sliceDoc(range.to, line.to)].reverse().join(''));
-		const text = state.sliceDoc(from, to);
-		const rendered = plain(LINE_BREAK);
-		// The line end can never be part of a name, so the run only serves Backspace.
-		edits.push({ from, to, text, rendered, run: { ...rendered, kind: 'text', typed: `${text}\n`, from } });
+		const edit = enterAt(state, range, table, items);
+		if (!edit) return null;
+		edits.push(edit);
 	}
 	return { ...replaceTexts(state, edits, { userEvent: 'input', continues: false }), annotations: isolateHistory.of('full') };
+}
+
+function enterAt(state: EditorState, range: SelectionRange, table: TextTable, items: ItemOptions): Edit | null {
+	const line = state.doc.lineAt(range.from);
+	if (range.to > line.to || findFormula(state, range.from) || isInCode(state, range.from)) return null;
+	const before = state.sliceDoc(paragraphStart(state, line.number), range.from);
+	const span = table.spanAt(before);
+	if (!span) return null;
+
+	const tail = state.sliceDoc(range.to, line.to);
+	const from = range.from - trailingSpaces(state.sliceDoc(line.from, range.from));
+	const to = range.to + (tail.length - tail.trimStart().length);
+	if (span.kind === 'break') return replaceBy(state, from, to, LINE_BREAK, '');
+
+	const item = before.slice(span.start);
+	const label = items.label ? nextLabel(item) : null;
+	if (label === null && !items.period) return null;
+	// The period of the new item waits behind the cursor, so that every item ends in one.
+	const rest = state.sliceDoc(to, range.to + spanEnd(tail)).trimEnd();
+	const hasNewPeriod = items.period && needsPeriod(rest);
+	const period = items.period && item.trim() !== '' && needsPeriod(item) ? '.' : '';
+	const start = `${period}\n${nextLineStart(line.text)}${label === null ? '' : `${label} `}`;
+	return hasNewPeriod ? replaceBy(state, from, to + rest.length, start, `${rest}.`) : replaceBy(state, from, to, start, '');
+}
+
+/** Puts the cursor between the two texts. */
+function replaceBy(state: EditorState, from: number, to: number, before: string, after: string): Edit {
+	const text = state.sliceDoc(from, to);
+	const rendered = { ...plain(before + after), anchor: before.length, cursor: before.length };
+	// The line end can never be part of a name, so the run only serves Backspace.
+	return { from, to, text, rendered, run: { ...rendered, kind: 'text', typed: `${text}\n`, from } };
+}
+
+/** Where the paragraph of a line starts: after the last empty line above it. */
+function paragraphStart(state: EditorState, lineNumber: number): number {
+	let first = lineNumber;
+	while (first > 1 && lineNumber - first < MAX_PARAGRAPH_LINES && !/^[\s>]*$/.test(state.doc.line(first - 1).text)) first--;
+	return state.doc.line(first).from;
 }
 
 function trailingSpaces(text: string): number {

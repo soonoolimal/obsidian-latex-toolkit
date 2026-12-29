@@ -44,6 +44,13 @@ export class SnippetsFile {
 		new Notice(`Loaded ${data?.entries.length ?? 0} names from ${FILE_NAME}.`);
 	}
 
+	/** The text of the file as it is now, or `null` if it is not there. */
+	async read(): Promise<string | null> {
+		const adapter = this.plugin.app.vault.adapter;
+		const path = this.path();
+		return (await adapter.stat(path)) ? adapter.read(path) : null;
+	}
+
 	/** Makes the names again, after the options changed. */
 	rebuild(): void {
 		this.names = this.data && buildTables(this.data, this.getOptions());

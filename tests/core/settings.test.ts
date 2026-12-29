@@ -42,6 +42,8 @@ describe('readSettings', () => {
 			flashColor: 'orange',
 			listWidth: '600',
 			listHeight: '400',
+			itemLabel: false,
+			itemPeriod: false,
 			quoteResult: false,
 			statusBar: true,
 		};

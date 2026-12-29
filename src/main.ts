@@ -66,6 +66,7 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 				getTables: () => this.snippets.names,
 				measureBrackets,
 				getCasesComma: () => this.settings.casesComma,
+				getItemOptions: () => ({ label: this.settings.itemLabel, period: this.settings.itemPeriod }),
 			}),
 		);
 		this.registerEditorExtension(formulaHighlight);
@@ -107,6 +108,10 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 
 	get customNames(): SnippetEntry[] {
 		return this.snippets.data?.entries.filter(({ group }) => group === 'text.custom') ?? [];
+	}
+
+	readSnippetsFile(): Promise<string | null> {
+		return this.snippets.read();
 	}
 
 	async changeSettings(change: Partial<Settings>): Promise<void> {

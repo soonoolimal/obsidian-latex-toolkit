@@ -7,6 +7,7 @@ import type { NameTables } from '../../src/core/snippets/table';
 import { onBackspace, onCharacter, onEnter, onShiftEnter, onShiftTab, onTab, onUndo, type Response } from '../../src/editor/keys';
 import { bracketMeasure } from '../../src/editor/brackets/resize';
 import { session } from '../../src/editor/session';
+import type { ItemOptions } from '../../src/editor/text';
 import { tables } from '../snippets';
 import { fakeMarkdown } from './fake-markdown';
 
@@ -30,6 +31,7 @@ const measureRoughly = (formula: string): FixedSize => {
 export interface TypingOptions {
 	tables?: NameTables;
 	casesComma?: boolean;
+	items?: ItemOptions;
 }
 
 export class Typist {
@@ -96,7 +98,7 @@ export class Typist {
 			if (this.follow(onShiftEnter(this.state, this.options.casesComma ?? true))) return;
 			this.apply({ ...this.state.replaceSelection('<enter>'), userEvent: 'input' });
 		} else if (key === ENTER) {
-			if (this.follow(onEnter(this.state, this.tables))) return;
+			if (this.follow(onEnter(this.state, this.tables, this.options.items ?? { label: true, period: true }))) return;
 			this.apply({ ...this.state.replaceSelection('\n'), userEvent: 'input' });
 		} else if (key === BACKSPACE) {
 			if (this.follow(onBackspace(this.state))) return;

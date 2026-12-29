@@ -29,6 +29,8 @@ export interface SnippetData {
 	words: string[];
 	/** Classes of spans in which Enter writes `<br>`. */
 	breaks: string[];
+	/** Classes of spans in which Enter starts the next item, as `(b).` after `(a).`. */
+	items: string[];
 }
 
 export interface Issue {
@@ -76,7 +78,7 @@ const GROUPS: Record<string, Record<string, GroupRule>> = {
 	exceptions: {},
 };
 
-const EXCEPTIONS = ['SPLIT', 'WORD', 'BR'];
+const EXCEPTIONS = ['SPLIT', 'WORD', 'BR', 'ITEM'];
 
 const CLASS_NAME = /^-?[A-Za-z_][\w-]*$/;
 
@@ -97,6 +99,7 @@ class Validator {
 	private readonly split: [string, string][] = [];
 	private readonly words: string[] = [];
 	private readonly breaks: string[] = [];
+	private readonly items: string[] = [];
 	private readonly issues: Issue[] = [];
 
 	run(root: ObjectNode): { data: SnippetData; issues: Issue[] } {
@@ -115,7 +118,7 @@ class Validator {
 		this.checkDuplicates();
 		this.checkReferences(root);
 		this.issues.sort((a, b) => a.line - b.line);
-		return { data: { entries: this.entries, split: this.split, words: this.words, breaks: this.breaks }, issues: this.issues };
+		return { data: { entries: this.entries, split: this.split, words: this.words, breaks: this.breaks, items: this.items }, issues: this.issues };
 	}
 
 	private readSection(name: string, node: ObjectNode, groups: Record<string, GroupRule>): void {
@@ -239,8 +242,8 @@ class Validator {
 					this.words.push(word);
 					continue;
 				}
-				if (entry.key === 'BR') {
-					if (CLASS_NAME.test(word)) this.breaks.push(word);
+				if (entry.key === 'BR' || entry.key === 'ITEM') {
+					if (CLASS_NAME.test(word)) (entry.key === 'BR' ? this.breaks : this.items).push(word);
 					else this.report(entry, path, `Write the class of a span, such as \`caption\`: \`${word}\``);
 					continue;
 				}
