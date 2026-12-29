@@ -18,7 +18,7 @@ LaTeX Toolkit이 무엇을 하는지를, 누르는 키와 그 결과로 적은 �
 | 공백 | 필요한 곳에만 공백을 넣고, 필요 없는 공백은 지웁니다. | 2.6 |
 | 괄호 | 짝을 맞추고, 내용에 맞춰 크기를 정하고, 색으로 구분합니다. | 3장 |
 | 환경과 키 | 환경을 열고, Shift+Enter와 Tab으로 행과 칸을 옮깁니다. | 4장 |
-| LaTeX Convention | `cases`의 쉼표와, 조건과 설명의 앞부분을 넣습니다. | 5장 |
+| LaTeX Convention | `cases`의 쉼표와, 조건과 설명의 앞부분을 넣습니다. 윗줄에 딸린 행은 두 행의 `&`를 맞추고, 명제를 잇는 기호는 열 앞에 겁니다. | 5장 |
 | 본문 | 본문에서 `mk`, `dm` 등의 이름이 동작합니다. | 6장 |
 | 선택하고 감싸기 | 글을 선택하고 키 하나를 누르면 감쌉니다. | 7장 |
 | 표시 기능 | 노트는 그대로 두고, 줄 간격, 설명의 크기, 색, 별행 수식의 크기를 화면에서만 바꿉니다. | 8장 |
@@ -422,8 +422,6 @@ Latex Suite의 기능 중 가져오지 않은 것: `/` 자동 분수(분수는 `
 | `mat` | `\begin{bmatrix}`<br>`‸`<br>`\end{bmatrix}` | `bmat`도 같습니다. `pmat`, `Bmat`, `vmat`, `Vmat`도 있습니다. |
 | `array` | `\begin{array}{c‸}`<br>*(빈 줄)*<br>`\end{array}` |  |
 | `env` | `\begin{‸}`<br>*(빈 줄)*<br>`\end{‸}` | 이름을 직접 적습니다(2.5). |
-| `dali` | `\begin{align*}`<br>`&‸ \\`<br>`\;&`<br>`\end{align*}` | 줄 맨 앞에 기호를 두는 전개 |
-| `tali` | `\begin{align*}`<br>`&‸, \\`<br>`&\qquad`<br>`\end{align*}` | 다음 줄을 들여 쓰는 전개 |
 | `teq` | `&=‸` |  |
 | `tab` | `&‸` |  |
 | `xtag` | `x`<br>`\tag{‸}` | `\tag`는 새 줄에서 시작합니다(13.7). |
@@ -572,7 +570,7 @@ Tab의 순서:
 | `alixif` | `\begin{align*}`<br>`x &&\text{if }‸`<br>`\end{align*}` | `align`에서 식 뒤 |
 | `alixteqywhere` | `\begin{align*}`<br>`x &= y &&\text{where }‸`<br>`\end{align*}` | `&`가 하나 있어도 같습니다. |
 | `aliwhere` | `\begin{align*}`<br>`&\qquad\text{where }‸`<br>`\end{align*}` | `align`에서 줄의 처음 |
-| `alix` Shift+Enter `where` | `\begin{align*}`<br>`x \\`<br>`&\qquad\text{where }‸`<br>`\end{align*}` |  |
+| `alix` Shift+Enter `where` | `\begin{align*}`<br>`&x \\`<br>`&\qquad\text{where }‸`<br>`\end{align*}` | 새 행에서는 윗줄 맨 앞에 `&`도 넣습니다(5.3). |
 | `casexif` | `\begin{cases}`<br>`x &\text{if }‸`<br>`\end{cases}` | `cases`에서 값 뒤 |
 | `xif` | `x \qquad\text{if }‸` | 그 밖의 곳에서 식 뒤 |
 | `gatherxwhere` | `\begin{gather*}`<br>`x \qquad\text{where }‸`<br>`\end{gather*}` |  |
@@ -610,6 +608,52 @@ Column for Notes를 끄면 앞부분 없이 단어만 넣습니다.
 |---|---|
 | `alixif` | `\begin{align*}`<br>`x\text{if }‸`<br>`\end{align*}` |
 | `xcause` | `x\because‸` |
+
+### 5.3 윗줄에 딸린 행
+
+`align`에서 `=`로 맞출 것이 없는 명제는 `&`로 시작해서 왼쪽을 맞춥니다. 그 아래에 설명을 달거나 다음 명제를 이어 쓰면, 두 행이 같은 자리에서 시작하도록 플러그인이 `&`를 넣습니다. 이유는 [editing-rules.md](editing-rules.md) 3.6과 3.11에 있습니다.
+
+**설명을 다음 행에 쓸 때.** 새 행의 맨 앞에서 5.2의 단어를 치면 `&\qquad`가 붙습니다. 이때 바로 윗줄에 `&`가 하나도 없으면 윗줄 맨 앞에 `&`를 넣습니다.
+
+| 치는 것 | 결과 | 설명 |
+|---|---|---|
+| `alix,` Shift+Enter `where` | `\begin{align*}`<br>`&x, \\`<br>`&\qquad\text{where }‸`<br>`\end{align*}` | 쉼표는 직접 칩니다. |
+| `alix,` Shift+Enter `wherey,` Shift+Enter `wherez` | `\begin{align*}`<br>`&x, \\`<br>`&\qquad\text{where }y, \\`<br>`&\qquad\text{where }z‸`<br>`\end{align*}` | 설명이 여러 줄이어도 같습니다. |
+| `alixteqy` Shift+Enter `where` | `\begin{align*}`<br>`x &= y \\`<br>`&\qquad\text{where }‸`<br>`\end{align*}` | 윗줄에 `&`가 있으면 그대로 둡니다. |
+
+**기호로 다음 명제를 이을 때.** 설정의 Leading Symbols에 있는 기호를 새 행의 맨 앞에서 치면, 기호 뒤에 `\;&`가 붙어 기호가 열 앞에 걸립니다. 윗줄의 `&`는 위와 같은 방식으로 넣습니다.
+
+| 치는 것 | 결과 | 설명 |
+|---|---|---|
+| `aliA` Shift+Enter `<>B` | `\begin{align*}`<br>`&A \\`<br>`\Leftrightarrow\;&B‸`<br>`\end{align*}` |  |
+| `aliA` Shift+Enter `=>B` | `\begin{align*}`<br>`&A \\`<br>`\Rightarrow\;&B‸`<br>`\end{align*}` |  |
+| `aliA` Shift+Enter `causeB` | `\begin{align*}`<br>`&A \\`<br>`\because\;&B‸`<br>`\end{align*}` | `because`도 같습니다. |
+| `aliA` Shift+Enter `thereforeB` | `\begin{align*}`<br>`&A \\`<br>`\therefore\;&B‸`<br>`\end{align*}` |  |
+| `aliA` Shift+Enter `<>B` Shift+Enter `<>C` | `\begin{align*}`<br>`&A \\`<br>`\Leftrightarrow\;&B \\`<br>`\Leftrightarrow\;&C‸`<br>`\end{align*}` | 계속 이어도 같습니다. |
+| `alixteqy` Shift+Enter `<>z` | `\begin{align*}`<br>`x &= y \\`<br>`\Leftrightarrow\;&z‸`<br>`\end{align*}` | 윗줄에 `&`가 있으면 그대로 둡니다. |
+| `alix<>y` | `\begin{align*}`<br>`x\Leftrightarrow y‸`<br>`\end{align*}` | 행의 중간에서는 기호만 넣습니다. |
+| `gatherA` Shift+Enter `<>B` | `\begin{gather*}`<br>`A \\`<br>`\Leftrightarrow B‸`<br>`\end{gather*}` | `align`과 그 변형이 아닌 곳에서도 기호만 넣습니다. |
+
+- 동작하는 환경은 5.2에서 `&&`를 붙이는 환경과 같습니다.
+- Leading Symbols에는 LaTeX 명령을 띄어쓰기로 구분해 적습니다. 기본값은 `\Leftrightarrow \Rightarrow \because \therefore`입니다. 치는 이름은 `snippets.js`에 있는 그대로입니다(`<>`, `=>`, `cause`, `because`, `therefore`). 예를 들어 `\Leftarrow`를 더하면 `<=`도 같은 방식으로 동작합니다.
+- `\because`가 목록에 있는 동안, 새 행의 맨 앞에서 친 `cause`는 `&\qquad\because`가 아니라 `\because\;&`가 됩니다. 식 뒤에서 친 `cause`는 5.2대로 `&&\because`입니다.
+- `\Leftrightarrow`처럼 명령을 직접 친 것은 바꾸지 않습니다.
+- 윗줄이 없는 첫 행이거나 윗줄이 비어 있으면 `&`를 넣지 않습니다. callout 안, `\\[0.5em]`처럼 간격을 적은 줄바꿈 뒤, 여러 줄에 걸쳐 쓴 행에서도 윗줄의 처음을 찾습니다.
+
+넣은 `&`는 그것이 필요했던 단어나 기호를 되돌리면 함께 사라집니다. 원래 있던 `&`는 건드리지 않습니다.
+
+| 치는 것 | 결과 |
+|---|---|
+| `alix,` Shift+Enter `where` Backspace | `\begin{align*}`<br>`x, \\`<br>`wher‸`<br>`\end{align*}` |
+| `alix,` Shift+Enter `where` Ctrl+Z | `\begin{align*}`<br>`x, \\`<br>`where‸`<br>`\end{align*}` |
+| `aliA` Shift+Enter `<>` Ctrl+Z | `\begin{align*}`<br>`A \\`<br>`<>‸`<br>`\end{align*}` |
+
+Leading Symbols를 비우면 기호만 넣습니다. `cause`는 다시 설명으로 동작합니다.
+
+| 치는 것 | 결과 |
+|---|---|
+| `aliA` Shift+Enter `<>B` | `\begin{align*}`<br>`A \\`<br>`\Leftrightarrow B‸`<br>`\end{align*}` |
+| `aliA` Shift+Enter `causeB` | `\begin{align*}`<br>`&A \\`<br>`&\qquad\because B‸`<br>`\end{align*}` |
 
 ## 6. 본문
 
@@ -851,6 +895,7 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 | LaTeX Conventions | Comma in Cases | 켜짐 | `cases`에서 Shift+Enter가 쉼표를 넣습니다(5.1). |
 | | Words for Notes | `where if s.t. i.e.,` | `\text{...}`가 되는 단어입니다(5.2). |
 | | Column for Notes | 켜짐 | 조건과 설명에 앞부분을 붙입니다(5.2). |
+| | Leading Symbols | `\Leftrightarrow \Rightarrow \because \therefore` | 새 행의 맨 앞에서 뒤에 `\;&`가 붙는 기호입니다(5.3). |
 | Row Gap | Show a Gap Between Rows | 켜짐 | 줄 간격을 넓혀 보여 줍니다(8.1). |
 | | Gap | `0.5em` | 간격입니다. 위 설정을 끄면 숨습니다. |
 | | Environments | `align gather cases` | 적용할 환경입니다. 위 설정을 끄면 숨습니다. |
@@ -871,7 +916,7 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 | | Show the Place of the Cursor in the Status Bar | 꺼짐 | 커서가 있는 곳을 플러그인이 어떻게 읽는지 보여 줍니다(11장). |
 | Reset | Reset to Defaults | | `Reset`을 누르면 확인 창을 띄운 뒤, 위의 모든 설정을 기본값으로 되돌립니다. 직접 적은 색, 명령어, 환경, 단어도 사라지고 되살릴 수 없습니다. `snippets.js`는 바꾸지 않습니다. |
 
-비워 둔 칸의 흐린 글자는 비웠을 때의 뜻입니다. Words for Notes는 `None`(단어 없음), Color는 `Accent`(Obsidian의 강조 색), Color of Missing Numbers는 `Error`(오류 색), List Width는 `Fit`(수식에 맞는 너비), List Height는 `Auto`(Obsidian이 정하는 높이)입니다. Color Palette에서는 기본 여섯 이름(`red`, `orange`, `green`, `blue`, `purple`, `gray`)의 색 칸을 비우면 그 이름의 기본 색이 흐리게 보이고, 그 색이 쓰입니다. 다른 이름의 줄과 새로 더한 줄에는 흐린 글자가 없고, 색 칸이 빈 줄은 쓰이지 않습니다. Highlight Color의 흐린 글자 `khaki`와 Color of Other Notes의 흐린 글자 `green`도 뜻이 아니라 기본 색이고, 비워 두면 그 색이 쓰입니다. `green`은 Color Palette에 그 이름이 있으면 팔레트의 색입니다. 흐린 기본 색이 보이는 빈 색 칸(Color Palette의 색 칸, Highlight Color, Color of Other Notes)에서 Tab을 누르면 그 색이 칸에 채워지고 커서는 그 칸에 남습니다. 한 번 더 누르면 평소처럼 다음 칸으로 넘어갑니다. 설명에는 기본값을 적지 않습니다. 기본값은 아래의 묶음 버튼으로 되돌립니다.
+비워 둔 칸의 흐린 글자는 비웠을 때의 뜻입니다. Words for Notes는 `None`(단어 없음), Leading Symbols는 `None`(기호 없음), Color는 `Accent`(Obsidian의 강조 색), Color of Missing Numbers는 `Error`(오류 색), List Width는 `Fit`(수식에 맞는 너비), List Height는 `Auto`(Obsidian이 정하는 높이)입니다. Color Palette에서는 기본 여섯 이름(`red`, `orange`, `green`, `blue`, `purple`, `gray`)의 색 칸을 비우면 그 이름의 기본 색이 흐리게 보이고, 그 색이 쓰입니다. 다른 이름의 줄과 새로 더한 줄에는 흐린 글자가 없고, 색 칸이 빈 줄은 쓰이지 않습니다. Highlight Color의 흐린 글자 `khaki`와 Color of Other Notes의 흐린 글자 `green`도 뜻이 아니라 기본 색이고, 비워 두면 그 색이 쓰입니다. `green`은 Color Palette에 그 이름이 있으면 팔레트의 색입니다. 흐린 기본 색이 보이는 빈 색 칸(Color Palette의 색 칸, Highlight Color, Color of Other Notes)에서 Tab을 누르면 그 색이 칸에 채워지고 커서는 그 칸에 남습니다. 한 번 더 누르면 평소처럼 다음 칸으로 넘어갑니다. 설명에는 기본값을 적지 않습니다. 기본값은 아래의 묶음 버튼으로 되돌립니다.
 
 설명과 그 뒤의 스위치나 입력칸 사이에는 모든 묶음에서 같은 간격이 있고, 긴 설명은 그 간격 앞에서 줄이 바뀝니다.
 
@@ -886,6 +931,7 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 | Words for Notes | `Write spaces between the words, not commas.` | 쉼표로 구분했습니다. |
 | | `… cannot be used. A word has two letters or more, and no LaTeX.` | 한 글자이거나 `\`, `{`, `}`, `$`, `&`가 들어 있습니다. |
 | | `… is a name in snippets.js already.` | `snippets.js`의 수식 이름과 겹칩니다. |
+| Leading Symbols | `… is not a command. Write commands such as \Rightarrow, with spaces between them.` | `\`로 시작하는 명령이 아니거나, 쉼표로 구분했습니다. |
 | Gap | `Not a length. Write a number and a unit, such as 0.5em or 6pt.` | MathJax가 읽지 못하는 값입니다. |
 | Environments | `Not supported: ….` | 8.1의 목록에 없는 이름입니다. |
 | | `Write names with spaces between them, such as align gather.` | 이름이 없거나 다른 기호가 들어 있습니다. |
@@ -896,7 +942,7 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 | Color, Color of Other Notes, Color of Missing Numbers, Highlight Color | `… is not a CSS color.` | 팔레트의 이름도 아니고 브라우저가 아는 색도 아닙니다. |
 | Label Size, Color Palette | `… is in the list already. Only the first one counts.` | 같은 명령어나 이름을 두 번 적었습니다. |
 
-- Words for Notes, Gap, Environments는 잘못된 값을 저장하지 않습니다.
+- Words for Notes, Leading Symbols, Gap, Environments는 잘못된 값을 저장하지 않습니다.
 - 목록의 줄은 잘못 적어도 저장하지만 쓰지 않습니다.
 
 ## 10. snippets.js
