@@ -629,15 +629,16 @@ Column for Notes를 끄면 앞부분 없이 단어만 넣습니다.
 | `aliA` Shift+Enter `=>B` | `\begin{align*}`<br>`&A \\`<br>`\Rightarrow\;&B‸`<br>`\end{align*}` |  |
 | `aliA` Shift+Enter `causeB` | `\begin{align*}`<br>`&A \\`<br>`\because\;&B‸`<br>`\end{align*}` | `because`도 같습니다. |
 | `aliA` Shift+Enter `thereforeB` | `\begin{align*}`<br>`&A \\`<br>`\therefore\;&B‸`<br>`\end{align*}` |  |
+| `aliA` Shift+Enter `LeftrightarrowB` | `\begin{align*}`<br>`&A \\`<br>`\Leftrightarrow\;&B‸`<br>`\end{align*}` | 명령의 이름을 글자로 쳐도 같습니다. |
 | `aliA` Shift+Enter `<>B` Shift+Enter `<>C` | `\begin{align*}`<br>`&A \\`<br>`\Leftrightarrow\;&B \\`<br>`\Leftrightarrow\;&C‸`<br>`\end{align*}` | 계속 이어도 같습니다. |
 | `alixteqy` Shift+Enter `<>z` | `\begin{align*}`<br>`x &= y \\`<br>`\Leftrightarrow\;&z‸`<br>`\end{align*}` | 윗줄에 `&`가 있으면 그대로 둡니다. |
 | `alix<>y` | `\begin{align*}`<br>`x\Leftrightarrow y‸`<br>`\end{align*}` | 행의 중간에서는 기호만 넣습니다. |
 | `gatherA` Shift+Enter `<>B` | `\begin{gather*}`<br>`A \\`<br>`\Leftrightarrow B‸`<br>`\end{gather*}` | `align`과 그 변형이 아닌 곳에서도 기호만 넣습니다. |
 
 - 동작하는 환경은 5.2에서 `&&`를 붙이는 환경과 같습니다.
-- Leading Symbols에는 LaTeX 명령을 띄어쓰기로 구분해 적습니다. 기본값은 `\Leftrightarrow \Rightarrow \because \therefore`입니다. 치는 이름은 `snippets.js`에 있는 그대로입니다(`<>`, `=>`, `cause`, `because`, `therefore`). 예를 들어 `\Leftarrow`를 더하면 `<=`도 같은 방식으로 동작합니다.
+- Leading Symbols에는 LaTeX 명령을 띄어쓰기로 구분해 적습니다. 기본값은 `\Leftrightarrow \Rightarrow \because \therefore`입니다. 치는 이름은 `snippets.js`에 있는 그대로입니다(`<>`와 `Leftrightarrow`, `=>`와 `Rightarrow`, `cause`와 `because`, `therefore`). 예를 들어 `\Leftarrow`를 더하면 `<=`도 같은 방식으로 동작합니다.
 - `\because`가 목록에 있는 동안, 새 행의 맨 앞에서 친 `cause`는 `&\qquad\because`가 아니라 `\because\;&`가 됩니다. 식 뒤에서 친 `cause`는 5.2대로 `&&\because`입니다.
-- `\Leftrightarrow`처럼 명령을 직접 친 것은 바꾸지 않습니다.
+- `\`까지 직접 친 `\Leftrightarrow`는 바꾸지 않습니다. `\`로 시작한 명령은 어디서 끝나는지 알 수 없기 때문입니다(`\to`와 `\top`).
 - 윗줄이 없는 첫 행이거나 윗줄이 비어 있으면 `&`를 넣지 않습니다. callout 안, `\\[0.5em]`처럼 간격을 적은 줄바꿈 뒤, 여러 줄에 걸쳐 쓴 행에서도 윗줄의 처음을 찾습니다.
 
 넣은 `&`는 그것이 필요했던 단어나 기호를 되돌리면 함께 사라집니다. 원래 있던 `&`는 건드리지 않습니다.
