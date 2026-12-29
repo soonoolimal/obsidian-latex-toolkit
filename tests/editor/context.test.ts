@@ -36,6 +36,8 @@ describe('getCursorContext', () => {
 		['a $x‸$ b', 'inline', 'x'],
 		['a $x \\alpha‸ y$ b', 'inline', 'x \\alpha y'],
 		['a $‸$ b', 'inline', ''],
+		// The editor reads the first pair as the start of a block, and the second as its end.
+		['a $$ b\n\nc $‸$ d', 'inline', ''],
 		['$$‸$$', 'block', ''],
 		['$$\n‸\n$$', 'block', '\n\n'],
 		['$$\nx\n\n‸\n\ny\n$$', 'block', '\nx\n\n\n\ny\n'],

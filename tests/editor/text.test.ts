@@ -1,5 +1,5 @@
 import { history } from '@codemirror/commands';
-import { EditorState } from '@codemirror/state';
+import { EditorSelection, EditorState } from '@codemirror/state';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseSnippetFile } from '../../src/core/snippets/parse';
 import { buildTextTable } from '../../src/core/snippets/text-table';
@@ -89,6 +89,12 @@ describe('formulas opened in text', () => {
 		['eq. alpha-xii', '$\\ref{eq:alpha-xii‸}$'],
 	])('references: %s becomes %s', (keys, expected) => {
 		expect(type(keys)).toBe(expected);
+	});
+
+	it('opens a formula at every cursor', () => {
+		const typist = new Typist('a ‸\n\nb ');
+		typist.apply({ selection: EditorSelection.create([EditorSelection.cursor(2), EditorSelection.cursor(6)]) });
+		expect(typist.type('mk|x').text).toBe('a $\\mid x‸$\n\nb $\\mid x‸$');
 	});
 
 	it('leaves the parentheses together with a reference', () => {
@@ -193,6 +199,9 @@ describe('Enter in a caption', () => {
 		[`${open}a $x ‸y$ b`],
 		[`${open}a \`x ‸y\` b`],
 		[`‸${open}a`],
+		// A tag in code or in a formula is no tag.
+		[`\`${open}\` a ‸b`],
+		[`$${open}$ a ‸b`],
 	])('leaves Enter alone elsewhere: %s', (text) => {
 		expect(type('↵', text)).toBe(text.replace('‸', '\n‸'));
 	});
@@ -234,6 +243,9 @@ describe('Enter in a caption with items', () => {
 		[`${open}‸(a). x.`],
 		[`${open}(z). x‸`],
 		['<span class="other">(a). x‸'],
+		// A label in code or in a formula is no label.
+		[`${open}x \` (a). \` y‸`],
+		[`\`${open}\` (a). x‸`],
 	])('leaves Enter alone elsewhere: %s', (text) => {
 		expect(type('↵', text)).toBe(text.replace('‸', '\n‸'));
 	});

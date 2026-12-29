@@ -141,7 +141,7 @@ function typeAt(
 	// The editor may put brackets around a selection.
 	if (!known && !range.empty && /[([{]/.test(char)) return null;
 
-	const run = known ?? startRun(getPlace(state, range.from, limit, tables), range.from, char);
+	const run = known ?? startRun(getPlace(state, range, limit, tables), range.from, char);
 	if (!run) return null;
 
 	const next = { ...run, typed: run.typed + char, growing: true };
@@ -187,10 +187,14 @@ function rewriteRuns(
 	return replaceTexts(state, resized.edits, { userEvent, continues: true, around: [...resized.around, ...marksOf(edits)] });
 }
 
-function getPlace(state: EditorState, pos: number, limit: number, tables: NameTables): Place | null {
+/** @param range What the character replaces. */
+function getPlace(state: EditorState, { from: pos, to }: SelectionRange, limit: number, tables: NameTables): Place | null {
 	const { formula, tex } = getCursorContext(state, pos);
 	if (!formula || tex?.mode !== 'math') return null;
 	const line = state.doc.lineAt(pos);
+	// In the middle of a command, its name is being edited by hand.
+	const tokens = tokenize(state.sliceDoc(Math.max(line.from, formula.from), pos));
+	if (/^\\[A-Za-z]+$/.test(tokens[tokens.length - 1] ?? '') && /[A-Za-z]/.test(state.sliceDoc(to, to + 1))) return null;
 	const formulaStart = line.from + quotePrefixLength(line.text, formula.quoteDepth);
 	const row = state.sliceDoc(formula.from + tex.rowStart, pos);
 	return {

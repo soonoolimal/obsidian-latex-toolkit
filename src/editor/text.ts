@@ -70,8 +70,8 @@ const LINE_BREAK = '<br>';
 const MAX_PARAGRAPH_LINES = 200;
 
 /**
- * Enter in a span of `exceptions.BR` or `exceptions.ITEM`, such as a caption: writes `<br>`, or
- * starts a new line with the next label. Backspace right after gives back what was there.
+ * Enter in a caption, a span of `exceptions.BR` or `exceptions.ITEM`: writes `<br>`, or starts a
+ * new line with the next label. Backspace right after gives back what was there.
  */
 export function enterInSpan(state: EditorState, table: TextTable): TransactionSpec | null {
 	const edits: Edit[] = [];
@@ -87,14 +87,14 @@ function enterAt(state: EditorState, range: SelectionRange, table: TextTable): E
 	const line = state.doc.lineAt(range.from);
 	if (range.to > line.to || findFormula(state, range.from) || isInCode(state, range.from)) return null;
 	const before = state.sliceDoc(paragraphStart(state, line.number), range.from);
-	const span = table.spanAt(before);
-	if (!span) return null;
+	const caption = table.captionAt(before);
+	if (!caption) return null;
 
 	const tail = state.sliceDoc(range.to, line.to);
 	const from = range.from - trailingSpaces(state.sliceDoc(line.from, range.from));
 	const to = range.to + (tail.length - tail.trimStart().length);
-	if (span.kind === 'break') return replaceBy(state, from, to, LINE_BREAK);
-	const label = nextLabel(before.slice(span.start));
+	if (caption.kind === 'break') return replaceBy(state, from, to, LINE_BREAK);
+	const label = nextLabel(caption.content);
 	return label === null ? null : replaceBy(state, from, to, `\n${nextLineStart(line.text)}${label} `);
 }
 

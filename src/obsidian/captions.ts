@@ -2,7 +2,8 @@
 import type { EditorView } from '@codemirror/view';
 import { type App, type MarkdownView, Notice } from 'obsidian';
 import { applyChanges } from '../core/equations/number';
-import { type CaptionClasses, formatCaptions, captionsNotice } from '../core/text/captions';
+import { captionsNotice, formatCaptions } from '../core/text/captions';
+import type { CaptionClasses } from '../core/text/spans';
 
 /**
  * While a note is edited, it changes in the editor in one step, so one undo takes it back. In

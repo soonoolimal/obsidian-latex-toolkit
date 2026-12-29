@@ -2,22 +2,13 @@
 import { closesFence, fenceAt, propertiesEnd } from '../equations/note';
 import type { Change } from '../equations/number';
 import { nextLineStart } from '../tex/lines';
-
-export interface CaptionClasses {
-	/** Classes of the captions in which a line ends with `<br>`. */
-	breaks: readonly string[];
-	/** Classes of the captions with items such as `(a).`. */
-	items: readonly string[];
-}
+import { type CaptionClasses, captionKind, LABEL, masked, SPAN_TAG } from './spans';
 
 export interface CaptionChanges {
 	/** One change for each caption that is not in shape, in the order of the note. */
 	changes: Change[];
 }
 
-const OPEN = /<span\b([^>]*)>/g;
-const TAG = /<span\b[^>]*>|<\/span>/g;
-const CLASSES = /\bclass\s*=\s*(?:"([^"]*)"|'([^']*)')/;
 const CLOSE = '</span>';
 /** A paragraph ends at a line that holds nothing but the marks of a callout. */
 const GAP = /\r?\n[ \t>]*(?=\r?\n)/;
@@ -27,7 +18,6 @@ const TRAILING = /[ \t]*(?:\r?\n[ \t>]*)*$/;
 const BREAK = /[ \t]*(<br\s*\/?>)[ \t]*/g;
 /** A row of a table and a heading are one line each, so a caption in them cannot be put on two. */
 const ONE_LINE = /^[\s>]*(?:\||#{1,6}[ \t])/;
-const LABEL = /(?:^|\s)\((\d+|[A-Za-z])\)\.(?=\s|$)/g;
 /** What may stand behind the last word of a sentence: quotes, brackets, emphasis, the end of a formula or of code, and closing tags. */
 const CLOSERS = /(?:["'”’)\]*_$`]|<\/\w+>|[ \t]*<br\s*\/?>)+$/;
 const SENTENCE_END = /[.?!:,;。！？…]$/;
@@ -35,19 +25,14 @@ const SENTENCE_END = /[.?!:,;。！？…]$/;
 export function formatCaptions(text: string, classes: CaptionClasses): CaptionChanges {
 	const changes: Change[] = [];
 	const skipped = codeLines(text);
-	// Tags, labels and line breaks are looked for here, so that none is found in a formula or in code.
 	const plain = masked(text);
 	const lineEnd = text.includes('\r\n') ? '\r\n' : '\n';
 	let done = 0;
-	for (const open of plain.matchAll(OPEN)) {
+	for (const open of plain.matchAll(SPAN_TAG)) {
+		const attributes = open[1];
+		if (attributes === undefined || open.index < done || skipped(open.index)) continue;
 		const start = open.index + open[0].length;
-		if (open.index < done || skipped(open.index)) continue;
-		const names = classNames(open[1] ?? '');
-		const kind = names.some((name) => classes.items.includes(name))
-			? 'items'
-			: names.some((name) => classes.breaks.includes(name))
-				? 'breaks'
-				: null;
+		const kind = captionKind(attributes, classes);
 		const end = kind && closeOf(plain, start);
 		if (!kind || end === null) continue;
 		done = end;
@@ -61,7 +46,7 @@ export function formatCaptions(text: string, classes: CaptionClasses): CaptionCh
 		if (from >= to) continue;
 		const body = text.slice(from, to);
 		const plainBody = plain.slice(from, to);
-		const fixed = `${kind === 'items' ? formatItems(body, plainBody) : withoutSpaces(body, plainBody)}${lineEnd}${prefix}`;
+		const fixed = `${kind === 'item' ? formatItems(body, plainBody) : withoutSpaces(body, plainBody)}${lineEnd}${prefix}`;
 		if (fixed !== content) changes.push({ from: start, to: end, insert: fixed });
 	}
 	return { changes };
@@ -78,17 +63,12 @@ function withoutSpaces(body: string, plain: string): string {
 	return fixed + body.slice(at);
 }
 
-function classNames(attributes: string): string[] {
-	const [, double, single] = CLASSES.exec(attributes) ?? [];
-	return (double ?? single ?? '').split(/\s+/);
-}
-
 /** Where the `</span>` of a span starts whose content starts here. `null` when its paragraph ends first. */
 function closeOf(text: string, start: number): number | null {
 	const gap = GAP.exec(text.slice(start));
 	const paragraph = text.slice(start, gap ? start + gap.index : text.length);
 	let depth = 0;
-	for (const tag of paragraph.matchAll(TAG)) {
+	for (const tag of paragraph.matchAll(SPAN_TAG)) {
 		if (tag[0] !== CLOSE) depth++;
 		else if (depth-- === 0) return start + tag.index;
 	}
@@ -135,12 +115,6 @@ function formatItems(body: string, plain: string): string {
 		at = next;
 	});
 	return fixed + body.slice(at);
-}
-
-/** The text with its inline formulas and its inline code blanked, at the same length. */
-function masked(text: string): string {
-	// A formula starts and ends without a space, so two prices in a line are no formula.
-	return text.replace(/`+[^`\n]+`+|\$(?=\S)[^$\n]*?(?<=[^\s\\])\$/g, (found) => 'x'.repeat(found.length));
 }
 
 /** The names counted on from the first. They stay as they are when they are of several kinds, or run past `z`. */

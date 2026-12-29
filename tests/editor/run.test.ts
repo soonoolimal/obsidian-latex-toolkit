@@ -203,6 +203,16 @@ describe('coming back to letters', () => {
 	it('forgets the letters once the cursor moves', () => {
 		expect(type('exist←→s')).toBe('e\\xi sts‸');
 	});
+
+	it('leaves a command alone while its name is edited in the middle', () => {
+		expect(type('n', '\\rightarro‸w')).toBe('\\rightarron‸w');
+		expect(type('n⌫', '\\rightarro‸w')).toBe('\\rightarro‸w');
+		expect(type('xi', '\\al‸pha')).toBe('\\alxi‸pha');
+		expect(type('_', '\\al‸pha')).toBe('\\al_‸pha');
+		expect(type('alpha←←xi')).toBe('\\alpxi‸ha');
+		// Behind a row break, the letters are no name of a command.
+		expect(type('xi', 'x \\\\a‸y')).toBe('x \\\\a\\xi‸ y');
+	});
 });
 
 describe('Backspace', () => {
