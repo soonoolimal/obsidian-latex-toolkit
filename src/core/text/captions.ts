@@ -1,8 +1,8 @@
-/** Brings the captions of a note into the shape that typing gives them (docs/features.md 6). */
+/** Brings the captions of a note into the shape that typing gives them (docs/features.md 18). */
 import { closesFence, fenceAt, propertiesEnd } from '../equations/note';
 import type { Change } from '../equations/number';
-import { nextLineStart } from '../tex/lines';
-import { type CaptionClasses, captionKind, LABEL, masked, SPAN_TAG } from './spans';
+import { isCalloutTitle, nextLineStart } from '../tex/lines';
+import { type CaptionClasses, captionKind, labelsOf, masked, NO_TEXT, SPAN_TAG, startsLine } from './spans';
 
 export interface CaptionChanges {
 	/** One change for each caption that is not in shape, in the order of the note. */
@@ -15,21 +15,27 @@ const GAP = /\n[ \t>]*(?=\n)/;
 /** Spaces after the opening tag, and the line ends there with the marks of a callout behind them. */
 const LEADING = /^[ \t]*(?:\n[ \t>]*)*/;
 const TRAILING = /[ \t]*(?:\n[ \t>]*)*$/;
-const BREAK = /[ \t]*(<br\s*\/?>)[ \t]*/g;
+const BREAK = /<br\s*\/?>/g;
+const SPACE = /[ \t]/;
 /** A row of a table and a heading are one line each, so a caption in them cannot be put on two. */
 const ONE_LINE = /^[\s>]*(?:\||#{1,6}[ \t])/;
+/** What stands behind the text of an item: nothing that is text. The period of the item goes in front of it. */
+const TAIL = new RegExp(`(?:${NO_TEXT.source})*$`);
+/** An item that ends with `(b)` alone on a line, or holds nothing else: a period behind it would make a label of it. */
+const BARE_LABEL = /(?:^|\n)[ \t>]*\((?:\d+|[A-Za-z])\)$/;
 /** What may stand behind the last word of a sentence: quotes, brackets, emphasis, the end of a formula or of code, and closing tags. */
 const CLOSERS = /(?:["'”’)\]*_$`]|<\/\w+>|[ \t]*<br\s*\/?>)+$/;
 const SENTENCE_END = /[.?!:,;。！？…]$/;
 
 export function formatCaptions(text: string, classes: CaptionClasses): CaptionChanges {
 	const changes: Change[] = [];
-	const skipped = codeLines(text);
-	const plain = masked(text);
+	const plain = withoutCode(masked(text), text);
 	let done = 0;
+	/** The caption before this one: where its `</span>` starts, and what the line of that starts with. */
+	let last = { end: -1, prefix: '' };
 	for (const open of plain.matchAll(SPAN_TAG)) {
 		const attributes = open[1];
-		if (attributes === undefined || open.index < done || skipped(open.index)) continue;
+		if (attributes === undefined || open.index < done) continue;
 		const start = open.index + open[0].length;
 		const kind = captionKind(attributes, classes);
 		const end = kind && closeOf(plain, start);
@@ -37,12 +43,16 @@ export function formatCaptions(text: string, classes: CaptionClasses): CaptionCh
 		done = end;
 
 		const lineStart = text.lastIndexOf('\n', open.index) + 1;
-		if (ONE_LINE.test(text.slice(lineStart, open.index))) continue;
-		const prefix = nextLineStart(text.slice(lineStart, open.index));
+		const before = text.slice(lineStart, open.index);
+		// The title of a callout is one line too.
+		if (ONE_LINE.test(before) || isCalloutTitle(before)) continue;
+		// On the line where the caption before it closes, the line starts as that one makes it start.
+		const prefix = lineStart <= last.end ? last.prefix : nextLineStart(before);
 		const content = text.slice(start, end);
 		const from = start + (LEADING.exec(content)?.[0].length ?? 0);
 		const to = end - (TRAILING.exec(content)?.[0].length ?? 0);
 		if (from >= to) continue;
+		last = { end, prefix };
 		const body = text.slice(from, to);
 		const plainBody = plain.slice(from, to);
 		const fixed = `${kind === 'item' ? formatItems(body, plainBody) : withoutSpaces(body, plainBody)}\n${prefix}`;
@@ -51,13 +61,18 @@ export function formatCaptions(text: string, classes: CaptionClasses): CaptionCh
 	return { changes };
 }
 
-/** The caption without the spaces around its `<br>`s. */
+/** The caption without the spaces around its `<br>`s. The spaces that start a line stay: they indent it. */
 function withoutSpaces(body: string, plain: string): string {
 	let fixed = '';
 	let at = 0;
 	for (const found of plain.matchAll(BREAK)) {
-		fixed += body.slice(at, found.index) + (found[1] ?? '');
-		at = found.index + found[0].length;
+		let from = found.index;
+		while (from > at && SPACE.test(plain.charAt(from - 1))) from--;
+		if (startsLine(plain, from)) from = found.index;
+		let to = found.index + found[0].length;
+		while (SPACE.test(plain.charAt(to))) to++;
+		fixed += body.slice(at, from) + found[0];
+		at = to;
 	}
 	return fixed + body.slice(at);
 }
@@ -74,37 +89,31 @@ function closeOf(text: string, start: number): number | null {
 	return null;
 }
 
-/** Tells whether a place of the text is in the properties or in a code block. */
-function codeLines(text: string): (offset: number) => boolean {
+/**
+ * The masked text with the lines of the properties and of the code blocks blanked too. No tag is
+ * found there, and a blank line ends a paragraph: a caption that runs into a code block is not closed.
+ */
+function withoutCode(plain: string, text: string): string {
 	const lines = text.split('\n');
-	const ranges: [number, number][] = [];
-	let fence: ReturnType<typeof fenceAt> = null;
-	let offset = 0;
 	const first = propertiesEnd(lines);
-	lines.forEach((line, index) => {
-		const end = offset + line.length;
-		if (index < first) {
-			ranges.push([offset, end]);
-		} else if (fence) {
-			ranges.push([offset, end]);
-			if (closesFence(line, fence)) fence = null;
-		} else {
-			fence = fenceAt(line);
-			if (fence) ranges.push([offset, end]);
-		}
-		offset = end + 1;
-	});
-	return (place) => ranges.some(([from, to]) => from <= place && place < to);
+	let fence: ReturnType<typeof fenceAt> = null;
+	return plain
+		.split('\n')
+		.map((line, index) => {
+			if (index >= first && !fence) {
+				fence = fenceAt(lines[index] ?? '');
+				if (!fence) return line;
+			} else if (fence && closesFence(lines[index] ?? '', fence)) {
+				fence = null;
+			}
+			return ' '.repeat(line.length);
+		})
+		.join('\n');
 }
 
 /** Counts the labels on from the first one, and ends each item with a period. */
 function formatItems(body: string, plain: string): string {
-	const labels = [...plain.matchAll(LABEL)].map((label) => ({
-		name: label[1] ?? '',
-		// The match starts at the space in front of the label.
-		from: label.index + label[0].indexOf('('),
-		to: label.index + label[0].length,
-	}));
+	const labels = labelsOf(plain);
 	const names = inOrder(labels.map(({ name }) => name));
 	let fixed = '';
 	let at = 0;
@@ -127,15 +136,17 @@ function inOrder(names: string[]): string[] {
 	return names.map((_, index) => String.fromCharCode(first.charCodeAt(0) + index));
 }
 
-/** An item with a period behind its last word, unless a mark ends it already. An empty item stays empty. */
+/**
+ * An item with a period behind its last word, unless a mark ends it already. An empty item stays
+ * empty. An item that ends with a block formula stays too: the period would stand below the formula.
+ */
 function withPeriod(item: string): string {
-	const space = TRAILING.exec(item)?.[0] ?? '';
-	const words = item.slice(0, item.length - space.length);
-	const sentence = words.replace(CLOSERS, '');
-	if (sentence.trim() === '' || SENTENCE_END.test(sentence)) return item;
-	// Behind a closing bracket or tag, but in front of a `<br>` that ends the line and of the spaces before it.
-	const tail = /[ \t]*(?:<br\s*\/?>)+$/.exec(words)?.[0] ?? '';
-	return `${words.slice(0, words.length - tail.length)}.${tail}${space}`;
+	const tail = TAIL.exec(item)?.[0] ?? '';
+	const sentence = item.slice(0, item.length - tail.length);
+	// The period goes behind a closing bracket or tag.
+	const last = sentence.replace(CLOSERS, '');
+	if (last.trim() === '' || SENTENCE_END.test(last) || sentence.endsWith('$$') || BARE_LABEL.test(sentence)) return item;
+	return `${sentence}.${tail}`;
 }
 
 /** What the command tells when it is done. */

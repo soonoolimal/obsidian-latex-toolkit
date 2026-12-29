@@ -29,6 +29,10 @@ describe('the shape of a caption', () => {
 		[`1. ${C}a</span>`, `1. ${C}a\n   </span>`],
 		[`> - ${C}a</span>`, `> - ${C}a\n>   </span>`],
 		[`<span id="x" class='caption big'>a</span>`, `<span id="x" class='caption big'>a\n</span>`],
+		// A caption that opens on the line where another one closes: that line starts as the first one makes it start.
+		[`> ${C}a</span> ${C}b</span>`, `> ${C}a\n> </span> ${C}b\n> </span>`],
+		[`- ${C}a\n</span> ${C}b</span>`, `- ${C}a\n  </span> ${C}b\n  </span>`],
+		[`\t${C}a\n</span> ${M}(a). x.</span>`, `\t${C}a\n\t</span> ${M}(a). x.\n\t</span>`],
 	])('%j becomes %j', (text, expected) => {
 		expect(format(text)).toBe(expected);
 	});
@@ -48,6 +52,12 @@ describe('the shape of a caption', () => {
 		`| x | ${C}a</span> |\n|---|---|`,
 		`> | x | ${M}(a). y</span> |`,
 		`# Title ${C}a</span>`,
+		// The title of a callout is one line too.
+		`> [!note] ${C}a</span>\n> text`,
+		`> [!note]- Title ${C}a</span>`,
+		// A code block ends the paragraph, so the caption is not closed in it.
+		`${C}a\n\`\`\`\n</span>\n\`\`\``,
+		`${C}a <br> b\n\`\`\`\nc <br> d\n\`\`\`\ne</span>`,
 		`<SPAN class="caption">a</SPAN>`,
 		`<span class="captions">a</span>`,
 	])('leaves %j alone', (text) => {
@@ -68,6 +78,10 @@ describe('line breaks in a caption', () => {
 		[`${C}a $x <br> y$ b\n</span>`, `${C}a $x <br> y$ b\n</span>`],
 		[`${C}a \`x <br> y\` b\n</span>`, `${C}a \`x <br> y\` b\n</span>`],
 		[`${M}(a). x. <br> y.\n</span>`, `${M}(a). x. <br> y.\n</span>`],
+		// The spaces that start a line indent it.
+		[`- ${C}a <br>\n  <br> b\n  </span>`, `- ${C}a<br>\n  <br>b\n  </span>`],
+		[`> ${C}a\n> <br> b\n> </span>`, `> ${C}a\n> <br>b\n> </span>`],
+		[`${C}a\n <br> \nb\n</span>`, `${C}a\n <br>\nb\n</span>`],
 	])('%j becomes %j', (text, expected) => {
 		expect(format(text)).toBe(expected);
 	});
@@ -103,6 +117,20 @@ describe('the items of a caption', () => {
 		['(a). "x"', '(a). "x".'],
 		['(a). "x."', '(a). "x."'],
 		['(a). x…', '(a). x…'],
+		// A reference at the end of a sentence is no label, before the period and after it.
+		['(a). x. (b). the same as (a)', '(a). x. (b). the same as (a).'],
+		['(a). x. (b). the same as (a).', '(a). x. (b). the same as (a).'],
+		['(a). by (1) (b). by (2)', '(a). by (1). (b). by (2).'],
+		['(a). as in (b)\n(b). y', '(a). as in (b).\n(b). y.'],
+		// On a line of its own, a period would make a label of it.
+		['(a). as in\n(b)\n(b). y', '(a). as in\n(b)\n(b). y.'],
+		// The period stands behind the text, in front of a `<br>` on a line of its own.
+		['(a). x\n<br>\n(b). y', '(a). x.\n<br>\n(b). y.'],
+		['(a). x \n <br> \n(b). y', '(a). x. \n <br> \n(b). y.'],
+		['(a). x <br> <br>', '(a). x. <br> <br>'],
+		// Behind a block formula, a period would stand below it.
+		['(a). x:\n$$\ny\n$$\n(b). z', '(a). x:\n$$\ny\n$$\n(b). z.'],
+		['(a). x $$y$$ (b). z', '(a). x $$y$$ (b). z.'],
 	])('end with a period: %j becomes %j', (body, expected) => {
 		expect(format(`${M}${body}\n</span>`)).toBe(`${M}${expected}\n</span>`);
 	});
@@ -123,12 +151,18 @@ describe('the items of a caption', () => {
 		['(a). see f(c). (c). y.', '(a). see f(c). (b). y.'],
 		['(a). costs $5. (c). costs $6.', '(a). costs $5. (b). costs $6.'],
 		['(c). x. (a). y.', '(c). x. (d). y.'],
+		// A label opens an item: text follows it, or it starts a line.
+		['(a). see (b). (c). y.', '(a). see (b). (b). y.'],
+		['(a). x.\n(a). \n(a). z.', '(a). x.\n(b). \n(c). z.'],
+		['(a). x.\n$$\nf (c). \n$$\n(c). z.', '(a). x.\n$$\nf (c). \n$$\n(b). z.'],
+		['(a). [[Proof (c). First part]]. (c). y.', '(a). [[Proof (c). First part]]. (b). y.'],
 	])('are counted on from the first: %j becomes %j', (body, expected) => {
 		expect(format(`${M}${body}\n</span>`)).toBe(`${M}${expected}\n</span>`);
 	});
 
 	it('keeps the marks of a callout', () => {
 		expect(format(`> ${M}(a). x\n> (c). y</span>`)).toBe(`> ${M}(a). x.\n> (b). y.\n> </span>`);
+		expect(format(`> ${M}(a). x\n> <br>\n> (c). y</span>`)).toBe(`> ${M}(a). x.\n> <br>\n> (b). y.\n> </span>`);
 	});
 });
 
@@ -149,6 +183,12 @@ describe('running it again', () => {
 		`> ${M}\n> (a). x\n> (a). $y$</span>`,
 		`- ${C}\n  a\n  </span>`,
 		`${M}(a). "x" (b). **y** (c). <span style="color: red;">z</span></span>`,
+		`${M}(a). compare with (b)</span>`,
+		`${M}(a). the same as (b) (c). z</span>`,
+		`${M}(a). as in\n(b)\n(b). y</span>`,
+		`\t${C}a\n</span> ${C}b</span>`,
+		`${M}(c). $y$ (b). \n <br> </span>`,
+		`- ${C}a <br>\n  <br> b</span>`,
 	])('changes nothing more: %j', (text) => {
 		const once = format(text);
 		expect(once).not.toBe(text);

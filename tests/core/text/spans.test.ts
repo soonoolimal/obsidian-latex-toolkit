@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { captionKind, masked, nextLabel, openCaption } from '../../../src/core/text/spans';
+import { captionKind, labelsOf, masked, nextLabel, openCaption, startsLine } from '../../../src/core/text/spans';
 
 const CLASSES = { breaks: ['caption', 'note'], items: ['list'] };
+
+/** As long as the text, in the letter that blanks it. */
+const x = (text: string): string => 'x'.repeat(text.length);
 
 describe('masked', () => {
 	it.each([
@@ -14,7 +17,14 @@ describe('masked', () => {
 		['a $x\\$ b', 'a $x\\$ b'],
 		['a\n`b\nc`', 'a\n`b\nc`'],
 		['a\n$x$\n`c`', 'a\nxxx\nxxx'],
-	])('blanks code and formulas in %j', (text, expected) => {
+		// A block formula, over several lines and on one.
+		['a\n$$\nf (b). g\n$$\nb', `a\n${x('$$')}\n${x('f (b). g')}\n${x('$$')}\nb`],
+		['> a $$x <br>\n> y$$ b', `> a ${x('$$x <br>')}\n${x('> y$$')} b`],
+		['a $$x <br> y$$ b', `a ${x('$$x <br> y$$')} b`],
+		// A link to a note.
+		['see [[Proof (a). x]] and [[b|c <br> d]]', `see ${x('[[Proof (a). x]]')} and ${x('[[b|c <br> d]]')}`],
+		['[[a\nb]]', '[[a\nb]]'],
+	])('blanks code, formulas and links to notes in %j', (text, expected) => {
 		expect(masked(text)).toBe(expected);
 	});
 });
@@ -65,6 +75,51 @@ describe('openCaption', () => {
 	});
 });
 
+describe('startsLine', () => {
+	it.each([
+		['‸x', true],
+		['  ‸x', true],
+		['a\n‸x', true],
+		['a\n> ‸x', true],
+		['a\n>  > \t‸x', true],
+		['a‸x', false],
+		['a ‸x', false],
+		['a\nb ‸x', false],
+		['a\n> b > ‸x', false],
+	])('at the cursor of %j: %s', (marked, expected) => {
+		expect(startsLine(marked.replace('‸', ''), marked.indexOf('‸'))).toBe(expected);
+	});
+});
+
+describe('labelsOf', () => {
+	it.each([
+		['(a). x. (b). y.', 'ab'],
+		['(a). x (b). y', 'ab'],
+		['(a).\nx\n(b).\ny', 'ab'],
+		// A reference that ends a sentence, at the end and before the next label.
+		['(a). x. (b). the same as (a).', 'ab'],
+		['(a). see (b). (c). y.', 'ac'],
+		['(a). as in (b).\n(b). y.', 'ab'],
+		// With no text behind it, a label starts a line.
+		['(a). x.\n(b). ', 'ab'],
+		['> (a). x.\n> (b). \n> (c). z', 'abc'],
+		['(a). x. (b). ', 'a'],
+		['(a). (b). (c).', 'a'],
+		['', ''],
+		['x (a) y f(b). z (cd). w', ''],
+	])('finds in %j the labels %s', (plain, names) => {
+		expect(
+			labelsOf(plain)
+				.map(({ name }) => name)
+				.join(''),
+		).toBe(names);
+	});
+
+	it('gives the place of each from the bracket to the period', () => {
+		expect(labelsOf('x (a). y')).toEqual([{ name: 'a', from: 2, to: 6 }]);
+	});
+});
+
 describe('nextLabel', () => {
 	it.each([
 		['(a). x', '(b).'],
@@ -74,6 +129,10 @@ describe('nextLabel', () => {
 		['(1). x', '(2).'],
 		['(9). x', '(10).'],
 		['(a).', '(b).'],
+		['(a). x.\n(b). ', '(c).'],
+		// A reference at the end of a sentence is not the last label.
+		['(a). the same as (b).', '(b).'],
+		['(a). x. (b). the same as (a).', '(c).'],
 	])('follows the last label of %s', (text, label) => {
 		expect(nextLabel(text)).toBe(label);
 	});
