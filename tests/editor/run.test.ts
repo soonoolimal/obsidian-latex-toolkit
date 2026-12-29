@@ -97,6 +97,8 @@ describe('spaces', () => {
 		['alpha alpha', '\\alpha\\alpha‸'],
 		['x y', 'x y‸'],
 		['x\\qquad', 'x \\qquad‸'],
+		['xquad', 'x \\qquad‸'],
+		['xqquady', 'x \\qquad y‸'],
 	])('%s becomes %s', (keys, expected) => {
 		expect(type(keys)).toBe(expected);
 	});

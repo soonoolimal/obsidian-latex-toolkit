@@ -40,6 +40,7 @@ export default {
 			'<=': '\\Leftarrow',
 			'<>': '\\Leftrightarrow',
 			',  ': ',\\ ',
+			'quad qquad': '\\qquad',
 			disp: '\\displaystyle',
 		},
 
