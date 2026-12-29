@@ -64,6 +64,32 @@ export function eraseInText(state: EditorState): TransactionSpec | null {
 	return edits.length > 0 ? replaceTexts(state, edits, { userEvent: 'delete.backward', continues: true }) : null;
 }
 
+const LINE_BREAK = '<br>';
+
+/**
+ * Enter in a span that a line of the note would end, such as a caption: writes `<br>` and takes
+ * the spaces around it. Backspace right after gives back what was there.
+ */
+export function breakWithTag(state: EditorState, table: TextTable): TransactionSpec | null {
+	const edits: Edit[] = [];
+	for (const range of state.selection.ranges) {
+		const line = state.doc.lineAt(range.from);
+		if (range.to > line.to || !table.breaksWithTag(state.sliceDoc(line.from, range.from))) return null;
+		if (findFormula(state, range.from) || isInCode(state, range.from)) return null;
+		const from = range.from - trailingSpaces(state.sliceDoc(line.from, range.from));
+		const to = range.to + trailingSpaces([...state.sliceDoc(range.to, line.to)].reverse().join(''));
+		const text = state.sliceDoc(from, to);
+		const rendered = plain(LINE_BREAK);
+		// The line end can never be part of a name, so the run only serves Backspace.
+		edits.push({ from, to, text, rendered, run: { ...rendered, kind: 'text', typed: `${text}\n`, from } });
+	}
+	return { ...replaceTexts(state, edits, { userEvent: 'input', continues: false }), annotations: isolateHistory.of('full') };
+}
+
+function trailingSpaces(text: string): number {
+	return text.length - text.trimEnd().length;
+}
+
 interface Match {
 	name: string;
 	/** Writes the whole name. */

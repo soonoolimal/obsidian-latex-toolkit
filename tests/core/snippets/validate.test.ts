@@ -32,6 +32,7 @@ describe('validateSnippets', () => {
 		expect(find(data, ',  ', 'math.aliases')).toBeDefined();
 		expect(data.split).toContainEqual(['x', 'inn']);
 		expect(data.words).toEqual(['dm', 'LINE']);
+		expect(data.breaks).toEqual(['caption']);
 	});
 
 	it.each([
@@ -47,6 +48,7 @@ describe('validateSnippets', () => {
 		['selection without its place', "text: {\n\tvisual: {\n\t\tC: 'x$0',\n\t},\n},", 4, 'VISUAL'],
 		['expand of an unknown name', "math: {\n\texpand: {\n\t\tsun: 'x$0',\n\t},\n},", 4, 'sun'],
 		['unknown whole word', "exceptions: {\n\tWORD: 'dm',\n},", 3, 'dm'],
+		['class that is not one', "exceptions: {\n\tBR: 'caption .note',\n},", 3, '.note'],
 	])('reports: %s', (_, body, line, message) => {
 		const { issues } = check(body);
 		expect(issues).toHaveLength(1);

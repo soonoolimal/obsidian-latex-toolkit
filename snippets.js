@@ -178,5 +178,6 @@ export default {
 	exceptions: {
 		SPLIT: 'x|inn p|inn s|inn X|inn P|inn x|ii p|ii X|ii P|ii x|if p|if X|if P|if',
 		WORD: 'dm LINE',
+		BR: 'caption',
 	},
 };

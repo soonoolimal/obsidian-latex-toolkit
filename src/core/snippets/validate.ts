@@ -27,6 +27,8 @@ export interface SnippetData {
 	split: [string, string][];
 	/** Text names that act only as whole words. */
 	words: string[];
+	/** Classes of spans in which Enter writes `<br>`. */
+	breaks: string[];
 }
 
 export interface Issue {
@@ -74,7 +76,9 @@ const GROUPS: Record<string, Record<string, GroupRule>> = {
 	exceptions: {},
 };
 
-const EXCEPTIONS = ['SPLIT', 'WORD'];
+const EXCEPTIONS = ['SPLIT', 'WORD', 'BR'];
+
+const CLASS_NAME = /^-?[A-Za-z_][\w-]*$/;
 
 /** Categories whose results have holes although the other entries of the group do not. */
 const CATEGORIES_WITH_HOLES = ['OPEN'];
@@ -92,6 +96,7 @@ class Validator {
 	private readonly entries: SnippetEntry[] = [];
 	private readonly split: [string, string][] = [];
 	private readonly words: string[] = [];
+	private readonly breaks: string[] = [];
 	private readonly issues: Issue[] = [];
 
 	run(root: ObjectNode): { data: SnippetData; issues: Issue[] } {
@@ -110,7 +115,7 @@ class Validator {
 		this.checkDuplicates();
 		this.checkReferences(root);
 		this.issues.sort((a, b) => a.line - b.line);
-		return { data: { entries: this.entries, split: this.split, words: this.words }, issues: this.issues };
+		return { data: { entries: this.entries, split: this.split, words: this.words, breaks: this.breaks }, issues: this.issues };
 	}
 
 	private readSection(name: string, node: ObjectNode, groups: Record<string, GroupRule>): void {
@@ -232,6 +237,11 @@ class Validator {
 			for (const word of entry.value.value.split(' ').filter((item) => item !== '')) {
 				if (entry.key === 'WORD') {
 					this.words.push(word);
+					continue;
+				}
+				if (entry.key === 'BR') {
+					if (CLASS_NAME.test(word)) this.breaks.push(word);
+					else this.report(entry, path, `Write the class of a span, such as \`caption\`: \`${word}\``);
 					continue;
 				}
 				const [left, right, ...rest] = word.split('|');
