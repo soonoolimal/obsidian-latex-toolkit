@@ -1,4 +1,5 @@
 /** Shows colour names in the colours of the palette (docs/features.md 8.3). */
+import { maskUnread } from '../tex/tokens';
 
 export interface PaletteColor {
 	/** As written in notes, such as `green`. */
@@ -12,12 +13,15 @@ const PIECE = /\\\\|(\\(?:text)?color|\\colorbox|\\fcolorbox)(\s*\{)([^{}]*)(\})
 
 /** Puts the colours of the palette into a formula, as in `\textcolor{limegreen}{x}` for `green`. */
 export function paintFormula(tex: string, palette: ReadonlyMap<string, string>): string {
+	const read = maskUnread(tex);
 	const paint = (name = ''): string => palette.get(name.trim()) ?? name;
-	return tex.replace(PIECE, (piece: string, command?: string, ...groups: (string | undefined)[]) => {
-		if (command === undefined) return piece;
-		const [open, first, close, nextOpen = '', next = '', nextClose = ''] = groups;
+	return tex.replace(PIECE, (piece: string, ...groups: (string | number | undefined)[]) => {
+		const [command, open, first, close, nextOpen = '', next = '', nextClose = '', index] = groups;
+		// A command in a comment or in verbatim text is none.
+		if (typeof command !== 'string' || typeof index !== 'number' || !read.startsWith(command, index)) return piece;
 		// Only `\fcolorbox` has a second colour, that of the background.
-		return [command, open, paint(first), close, nextOpen, command === '\\fcolorbox' ? paint(next) : next, nextClose].join('');
+		const second = command === '\\fcolorbox' && typeof next === 'string' ? paint(next) : next;
+		return [command, open, typeof first === 'string' ? paint(first) : first, close, nextOpen, second, nextClose].join('');
 	});
 }
 

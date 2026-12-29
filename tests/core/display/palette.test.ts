@@ -20,6 +20,7 @@ describe('paintFormula', () => {
 		['\\textcolor{blue}{x}', '\\textcolor{red}{x}'],
 		['\\textcolor{green}{red}', '\\textcolor{limegreen}{red}'],
 		['\\colorbox{green}{red}', '\\colorbox{limegreen}{red}'],
+		['\\text{50% of} \\textcolor{green}{x}', '\\text{50% of} \\textcolor{limegreen}{x}'],
 	])('shows the colour of the palette: %j', (tex, expected) => {
 		expect(paint(tex)).toBe(expected);
 	});
@@ -33,6 +34,9 @@ describe('paintFormula', () => {
 		'\\text{green}',
 		'a \\\\color{green}',
 		'\\textcolor{gre',
+		'% \\textcolor{green}{x}',
+		'x % {\\color{green} y}\nz',
+		'\\verb|\\color{green}|',
 		'',
 	])('leaves %j alone', (tex) => {
 		expect(paint(tex)).toBe(tex);

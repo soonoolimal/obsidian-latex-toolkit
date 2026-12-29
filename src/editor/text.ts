@@ -7,7 +7,7 @@ import type { EditorState, SelectionRange, Transaction, TransactionSpec } from '
 import { type FilledTemplate, fillTemplate, indentLines } from '../core/engine/template';
 import type { TextTable } from '../core/snippets/text-table';
 import { nextLineStart } from '../core/tex/lines';
-import { nextLabel } from '../core/text/spans';
+import { BLANK_LINE, nextLabel } from '../core/text/spans';
 import { findFormula, isInCode } from './context';
 import { atFirstHole, type Edit, insertPlainly, plain, replaceTexts } from './edit';
 import { getSession, runAt, type TextRun } from './session';
@@ -106,10 +106,10 @@ function replaceBy(state: EditorState, from: number, to: number, insert: string)
 	return { from, to, text, rendered, run: { ...rendered, kind: 'text', typed: `${text}\n`, from } };
 }
 
-/** Where the paragraph of a line starts: after the last empty line above it. */
+/** Where the paragraph of a line starts: after the last blank line above it. */
 function paragraphStart(state: EditorState, lineNumber: number): number {
 	let first = lineNumber;
-	while (first > 1 && lineNumber - first < MAX_PARAGRAPH_LINES && !/^[\s>]*$/.test(state.doc.line(first - 1).text)) first--;
+	while (first > 1 && lineNumber - first < MAX_PARAGRAPH_LINES && !BLANK_LINE.test(state.doc.line(first - 1).text)) first--;
 	return state.doc.line(first).from;
 }
 

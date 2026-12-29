@@ -27,6 +27,12 @@ describe('bracketPairs', () => {
 		['\\lbrace a\\rbrace\\lbrack b\\rbrack\\ulcorner c\\urcorner', ['\\lbrace a\\rbrace', '\\lbrack b\\rbrack', '\\ulcorner c\\urcorner']],
 		['[0,1)', []],
 		['(a', []],
+		['\\xmapsto[a]{b}\\xRightarrow [c]{d}', []],
+		// What MathJax does not read holds no brackets.
+		['(a % (b\n+ c)', ['(a % (b\n+ c)']],
+		['(a % )\n)', ['(a % )\n)']],
+		['\\verb|(| (x)', ['(x)']],
+		['(\\mathbf{a % (}) b', ['(\\mathbf{a % (})']],
 	])('in %j', (source, expected) => {
 		expect(pairs(source)).toEqual(expected);
 	});

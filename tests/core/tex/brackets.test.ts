@@ -11,6 +11,9 @@ describe('openBrackets', () => {
 		['{(}', []],
 		['\\\\[0.5em]', []],
 		['\\left|x\\right|(', ['bracket']],
+		['(a % )', ['bracket']],
+		['\\text{50% of}', []],
+		['\\verb|(|', []],
 	])('finds what is open after %j', (source, expected) => {
 		expect(openBrackets(source)).toEqual(expected);
 	});
@@ -33,6 +36,9 @@ describe('closingAfter', () => {
 		['(a‸ & b)', null],
 		['(a‸ \\\\ b)', null],
 		['(a‸\\end{matrix})', null],
+		// The two sides are one text: the comment ends at the brace that opens before the position.
+		['\\text{50‸% of} b', '% of}'],
+		['(a‸ % )\n) b', ' % )\n)'],
 	])('%j', (text, expected) => {
 		expect(leave(text)).toBe(expected);
 	});

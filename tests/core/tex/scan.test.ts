@@ -15,6 +15,8 @@ describe('scanTex', () => {
 		['\\begin{align*}\nf=\\begin{cases}\na\n\\end{cases}‸', ['align*']],
 		['\\begin{align*}x\\end{align*}‸', []],
 		['\\begin{cases} \\frac{a\\end{cases}‸', []],
+		['\\begin{align*}\na % \\end{align*}\n‸', ['align*']],
+		['\\verb|\\begin{align}| ‸', []],
 	])('finds the environments of %j', (text, expected) => {
 		expect(scan(text).environments).toEqual(expected);
 	});
@@ -27,6 +29,8 @@ describe('scanTex', () => {
 		['\\begin{align*}\nx &= \\begin{bmatrix} a & b & c \\end{bmatrix}‸', 1],
 		['\\begin{align*}\na \\& b‸', 0],
 		['\\begin{align*}\na % & b\n&c‸', 1],
+		['\\begin{align*}\na &= \\text{50% of} b \\\\\nc &‸', 1],
+		['\\begin{align*}\na & \\verb|&| ‸', 1],
 		['\\begin{align*}\n&\\substack{a \\\\ b}‸', 1],
 	])('counts the cells before the cursor in %j', (text, expected) => {
 		expect(scan(text).cellsBefore).toBe(expected);
@@ -38,6 +42,10 @@ describe('scanTex', () => {
 		['x_{y_{i‸}}', 2],
 		['\\{x‸\\}', 0],
 		['{\\begin{cases} \\sqrt{x‸', 1],
+		['\\frac{a % x}{b‸', 1],
+		// In a script, MathJax does not see the brace behind the `%`.
+		['x_{a % b} ‸', 1],
+		['\\verb|{| ‸', 0],
 	])('counts the open braces in %j', (text, expected) => {
 		expect(scan(text).braceDepth).toBe(expected);
 	});
@@ -45,6 +53,19 @@ describe('scanTex', () => {
 	it.each([
 		['\\text{if ‸', 'text', '\\text'],
 		['\\text{if}‸', 'math', null],
+		['\\text{50% of} ‸', 'math', null],
+		// What MathJax does not read stays as typed.
+		['\\text{50% of‸', 'name', '%'],
+		['\\text{50% of‸} b', 'name', '%'],
+		['a % b‸', 'name', '%'],
+		['a %‸ b\nc', 'name', '%'],
+		['a ‸% b', 'math', null],
+		['a % b\n‸c', 'math', null],
+		['a \\% b‸', 'math', null],
+		['\\verb|a‸b| c', 'name', '\\verb'],
+		['\\verb|ab‸', 'name', '\\verb'],
+		['\\verb‸', 'name', '\\verb'],
+		['\\verb|ab|‸ c', 'math', null],
 		['\\text {if {so‸', 'text', '\\text'],
 		['\\begin{ali‸', 'name', '\\begin'],
 		['\\begin{ali‸}', 'name', '\\begin'],

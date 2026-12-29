@@ -87,7 +87,7 @@ export function render(pieces: Piece[], table: NameTable, around: Surroundings):
 		const floor = open[open.length - 1]?.contentStart ?? 0;
 		const isNew = typed + (pieces[index]?.typed.length ?? 0) > around.literal;
 		const spot = spotAt(around, text);
-		const added = add(pieces, index, table, left, around.before.length + floor, isNew, spot);
+		const added = spot.isMath ? add(pieces, index, table, left, around.before.length + floor, isNew, spot) : written(pieces[index]);
 		const { length, isConverted, replaces } = added;
 		if (added.hangsOnRowAbove) hangsOnRowAbove = true;
 		const parts = onOwnLine(indentLines(added.parts, around.lineStart), currentLine(around, text), around.lineStart);
@@ -100,7 +100,7 @@ export function render(pieces: Piece[], table: NameTable, around: Surroundings):
 		} else if (first.startsWith('\n')) {
 			// Nothing stands between the formula and the end of its line.
 			text = dropSpaces(text);
-		} else if (isNew && needsSpace(currentLine(around, text), first, cellsAt(spot))) {
+		} else if (isNew && spot.isMath && needsSpace(currentLine(around, text), first, cellsAt(spot))) {
 			text = `${index === 0 ? dropSpace(text) : text} `;
 		} else if (index === 0 && !first.startsWith(letters.join(''))) {
 			// Only a name that turns into something else takes away the space before it.
@@ -146,16 +146,25 @@ function onOwnLine(parts: TemplatePart[], line: string, lineStart: string): Temp
 	return isAlone ? [first.slice(lineBreak.length), ...rest] : parts;
 }
 
-/** Where the end of the text stands. The text may have opened an environment. */
-function spotAt({ row, environment, lineStart }: Surroundings, text: string): Spot {
+/**
+ * Where the end of the text stands. The text may have opened an environment, or a place where
+ * names stay as typed, such as a comment.
+ */
+function spotAt({ row, environment, lineStart }: Surroundings, text: string): Spot & { isMath: boolean } {
 	const source = row + text.replaceAll(`\n${lineStart}`, '\n');
-	const { environments, braceDepth, cellsBefore, rowStart } = scanTex(source, source.length);
+	const { environments, braceDepth, cellsBefore, rowStart, mode } = scanTex(source, source.length);
 	return {
 		environment: environments[environments.length - 1] ?? environment,
 		braceDepth,
 		cellsBefore,
 		row: source.slice(rowStart),
+		isMath: mode === 'math',
 	};
+}
+
+/** A piece as its letters, with nothing around it. */
+function written(piece: Piece | undefined): Addition {
+	return { parts: [piece?.typed ?? ''], length: 1, isConverted: false };
 }
 
 /** In braces, `&` separates nothing. */

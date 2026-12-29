@@ -5,7 +5,7 @@
  * What takes a number is a row, or the formula as a whole, and it takes one: MathJax refuses a
  * second `\tag` there. Several tags of one row become one number.
  */
-import { rowBreakAtStart } from '../tex/tokens';
+import { maskUnread, rowBreakAtStart } from '../tex/tokens';
 
 /**
  * Environments that take `\tag` inside. A new one goes before their `\end`; in any other formula it
@@ -21,7 +21,7 @@ const TAGGED_ENVIRONMENTS = new Set([
 const ONE_NUMBER = /^(?:multline|equation)\*?$/;
 
 interface Token {
-	kind: 'tag' | 'notag' | 'comment' | 'row' | 'begin' | 'end' | 'other';
+	kind: 'tag' | 'notag' | 'row' | 'begin' | 'end' | 'other';
 	from: number;
 	to: number;
 	/** Number of environments around it. */
@@ -141,7 +141,7 @@ export function numberTags(tex: string, next: () => string): NumberedTags | null
 			writer.add(without(tex, found, unit.from, unit.to).trimEnd());
 			writer.addLines(`\\tag${star}{${number}}${mark}`);
 			// Empty lines below stay. Those above a `\\` would end up below it.
-			if (!unit.mark) writer.add(tex.slice(lastEnd(tokens, unit), unit.to).replace(/^[ \t]+/, ''));
+			if (!unit.mark) writer.add(tex.slice(lastEnd(tex, unit), unit.to).replace(/^[ \t]+/, ''));
 		}
 		start = stop;
 	}
@@ -149,9 +149,9 @@ export function numberTags(tex: string, next: () => string): NumberedTags | null
 	return { tex: writer.text, renamed };
 }
 
-/** Where the last thing in a unit ends. */
-function lastEnd(tokens: Token[], { from, to }: Unit): number {
-	return [...tokens].reverse().find((token) => token.from >= from && token.to <= to)?.to ?? from;
+/** Where the last thing in a unit ends, a comment too. */
+function lastEnd(tex: string, { from, to }: Unit): number {
+	return from + tex.slice(from, to).trimEnd().length;
 }
 
 /** Joins the pieces of a formula. What follows a line of tags starts a new line. */
@@ -172,12 +172,9 @@ class Writer {
 	}
 }
 
-/**
- * What MathJax draws the formula from: not the marks for its numbers, and not its comments. So a
- * row that holds a comment and nothing else is empty.
- */
+/** What MathJax draws the formula from: not the marks for its numbers. */
 function solidOf(tokens: Token[]): Token[] {
-	return tokens.filter(({ kind }) => kind !== 'tag' && kind !== 'notag' && kind !== 'comment');
+	return tokens.filter(({ kind }) => kind !== 'tag' && kind !== 'notag');
 }
 
 function unitsOf(tex: string, solid: Token[]): { units: Unit[]; isRows: boolean } {
@@ -238,8 +235,14 @@ function cutOut(text: string, from: number, to: number, startsLine: boolean): st
 	return text.slice(0, lineFrom) + left + gap + after + text.slice(lineTo);
 }
 
+/**
+ * Comments are not among them: MathJax does not read them, so a row that holds a comment and
+ * nothing else is empty. The text of a `\verb` is, since MathJax shows it. No tag and no row is
+ * read in either.
+ */
 function readTokens(tex: string): Token[] {
 	const tokens: Token[] = [];
+	const read = maskUnread(tex);
 	/** Number of open braces in each environment around the position. The first is the formula. */
 	const braces = [0];
 	let pos = 0;
@@ -249,15 +252,12 @@ function readTokens(tex: string): Token[] {
 		pos += length;
 	};
 
-	while (pos < tex.length) {
-		const rest = tex.slice(pos);
+	while (pos < read.length) {
+		const rest = read.slice(pos);
 		const space = /^\s+/.exec(rest);
 		const top = braces.length - 1;
 		if (space) {
 			pos += space[0].length;
-		} else if (rest.startsWith('%')) {
-			const end = rest.indexOf('\n');
-			add('comment', end < 0 ? rest.length : end);
 		} else if (rest.startsWith('{')) {
 			add('other', 1);
 			braces[top] = (braces[top] ?? 0) + 1;
@@ -268,7 +268,6 @@ function readTokens(tex: string): Token[] {
 			add('other', 1);
 		} else {
 			const [edge, kind, name] = /^\\(begin|end)\s*\{([^{}]*)\}/.exec(rest) ?? [];
-			const verbatim = /^\\verb\*?([^A-Za-z\s])/.exec(rest);
 			const command = /^\\(?:[A-Za-z]+|[^])?/.exec(rest)?.[0] ?? '\\';
 			if (edge !== undefined && kind === 'begin') {
 				add('begin', edge.length, name);
@@ -276,13 +275,11 @@ function readTokens(tex: string): Token[] {
 			} else if (edge !== undefined) {
 				if (braces.length > 1) braces.pop();
 				add('end', edge.length, name);
-			} else if (verbatim) {
-				const end = rest.indexOf(verbatim[1] ?? '', verbatim[0].length);
-				add('other', end < 0 ? verbatim[0].length : end + 1);
 			} else if (command === '\\\\') {
 				add('row', rowBreakAtStart(rest));
-			} else if (command === '\\tag' && tagLength(rest) > 0) {
-				add('tag', tagLength(rest));
+			} else if (command === '\\tag' && tagLength(tex.slice(pos)) > 0) {
+				// As it is written: a comment between `\tag` and a label is not skipped.
+				add('tag', tagLength(tex.slice(pos)));
 			} else {
 				// `\nonumber` is the same command under its older name.
 				add(command === '\\notag' || command === '\\nonumber' ? 'notag' : 'other', command.length);

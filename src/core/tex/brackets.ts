@@ -1,5 +1,5 @@
 /** Follows brackets that are open at a position to where they close. */
-import { CLOSING, CLOSING_OF, takesBracket, tokenize } from './tokens';
+import { CLOSING, CLOSING_OF, maskUnread, takesBracket, tokenize } from './tokens';
 
 /** `brace` is `{`, `left` is `\left` with its bracket, and `bracket` any other one. */
 export type Bracket = 'brace' | 'left' | 'bracket';
@@ -22,9 +22,11 @@ export function closingAfter(
 	after: string,
 	isDone: (open: Bracket[], next: string) => boolean,
 ): number | null {
-	const open = openBrackets(before);
+	// The two are parts of one text: a comment in `after` may end at a brace that `before` opens.
+	const read = maskUnread(before + after);
+	const open = openBrackets(read.slice(0, before.length));
 	const outside = open.length;
-	const tokens = tokenize(after);
+	const tokens = tokenize(read.slice(before.length));
 	let length = 0;
 	let environments = 0;
 	for (let index = 0; index < tokens.length; index++) {

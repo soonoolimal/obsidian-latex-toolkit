@@ -25,12 +25,31 @@ describe('resizeLabels', () => {
 
 	it.each([
 		['\\underbrace{x}_1', '\\underbrace{x}_{\\large 1}'],
-		['\\underbrace{x}_\\alpha y', '\\underbrace{x}_{\\large \\alpha} y'],
-		['\\underbrace{x}_\\text{why} y', '\\underbrace{x}_{\\large \\text{why}} y'],
-		['\\underbrace{x}_\\hat y z', '\\underbrace{x}_{\\large \\hat y} z'],
-		['\\underbrace{x}_\\frac12 z', '\\underbrace{x}_{\\large \\frac12} z'],
-		['\\underbrace{x}_\\sqrt[3]{y} z', '\\underbrace{x}_{\\large \\sqrt[3]{y}} z'],
-	])('puts braces around a label without them: %j', (tex, expected) => {
+		['\\underbrace{x}_a^b c', '\\underbrace{x}_{\\large a}^{\\large b} c'],
+		['\\overbrace{x}^가', '\\overbrace{x}^{\\large 가}'],
+	])('puts braces around a label of one letter or digit: %j', (tex, expected) => {
+		expect(resize(tex)).toBe(expected);
+	});
+
+	// Only MathJax knows where such a label ends. Some it draws and some it refuses, and so it stays.
+	it.each([
+		'\\underbrace{x}_\\alpha y',
+		'\\underbrace{x}_\\text{why} y',
+		'\\underbrace{x}_\\frac12 z',
+		'\\underbrace{x}_\\left( y \\right)',
+		'\\underbrace{x}_\\\\',
+		'\\underbrace{x}_( y',
+		'\\xrightarrow \\alpha b',
+		'\\xrightarrow \\text{a} b',
+	])('leaves a label without braces that is more than that: %j', (tex) => {
+		expect(resize(tex)).toBe(tex);
+	});
+
+	it.each([
+		['\\underbrace{x % note}_{a}', '\\underbrace{x % note}_{\\large a}'],
+		['\\underbrace{x}_{a % b}\nc}', '\\underbrace{x}_{\\large a % b}\nc}'],
+		['\\xrightarrow[a]{b % c}', '\\xrightarrow[\\large a]{\\large b % c}'],
+	])('reads a comment as MathJax does: %j', (tex, expected) => {
 		expect(resize(tex)).toBe(expected);
 	});
 
@@ -40,6 +59,7 @@ describe('resizeLabels', () => {
 		['\\xrightarrow[{b]}]{a}', '\\xrightarrow[\\large {b]}]{\\large a}'],
 		['\\xrightarrow[b]{}', '\\xrightarrow[\\large b]{}'],
 		['\\xleftarrow a b', '\\xleftarrow {\\large a} b'],
+		['\\xrightarrow[a] \\frac12', '\\xrightarrow[\\large a] \\frac12'],
 	])('sets the size of the labels of an arrow: %j', (tex, expected) => {
 		expect(resize(tex)).toBe(expected);
 	});
@@ -65,6 +85,8 @@ describe('resizeLabels', () => {
 		'\\underbrace{x}_',
 		'\\xrightarrow[a',
 		'% \\underbrace{x}_{1}',
+		'\\verb|\\underbrace{x}_{1}|',
+		'\\underbrace{x}_{ % a\n}',
 		'',
 	])('leaves %j alone', (tex) => {
 		expect(resize(tex)).toBe(tex);

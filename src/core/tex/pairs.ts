@@ -1,11 +1,8 @@
 /** Finds the brackets of a formula that belong together. */
 import { holdsWords } from './scan';
-import { CLOSING, CLOSING_OF, isGap, rowBreakAtStart, takesBracket, tokenize } from './tokens';
+import { CLOSING, CLOSING_OF, isGap, type Range, rowBreakAtStart, takesBracket, takesOption, tokenize } from './tokens';
 
-export interface Range {
-	from: number;
-	to: number;
-}
+export type { Range };
 
 /** `left` for `\left...\right`, `fixed` for `\big` and the like, `null` for a bracket alone. */
 export type BracketSize = 'left' | 'fixed' | null;
@@ -35,9 +32,6 @@ export interface Bar extends Range {
 	/** What follows `\middle`. `null` for `\mid`. */
 	sign: string | null;
 }
-
-/** After these, `[` starts an optional argument. */
-const TAKES_OPTION = /^\\(?:sqrt|cfrac|smash|x(?:left|right|leftright|Left|Right|Leftright)arrow)$/;
 
 interface Opening extends Pick<BracketPair, 'open' | 'size' | 'bars' | 'isArgument'> {
 	/** What closes it. `null` after `\left`, which any `\right` closes. */
@@ -108,7 +102,7 @@ export function matchBrackets(source: string): Brackets {
 		} else {
 			const opening = openingOf(token);
 			if (opening) {
-				const isArgument = text === '[' && (TAKES_OPTION.test(before?.text ?? '') || isRowGap(source, tokens, index));
+				const isArgument = text === '[' && (takesOption(before?.text ?? '') || isRowGap(source, tokens, index));
 				frame.open.push({ ...opening, open: { from, to }, bars: [], isArgument, cell: frame.cell });
 			} else if (isClosing(token)) {
 				const pair = close(frame, token, alone);

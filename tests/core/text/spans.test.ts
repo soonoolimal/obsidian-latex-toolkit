@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { captionKind, labelsOf, masked, nextLabel, openCaption, startsLine } from '../../../src/core/text/spans';
+import { BLANK_LINE, captionKind, labelsOf, masked, nextLabel, openCaption, PARAGRAPH_END, startsLine } from '../../../src/core/text/spans';
 
 const CLASSES = { breaks: ['caption', 'note'], items: ['list'] };
 
@@ -72,6 +72,36 @@ describe('openCaption', () => {
 
 	it('gives its content without the formulas and the code', () => {
 		expect(openCaption('<span class="list">(a). $(b).$ ` (c). ` x', CLASSES)?.content).toBe('(a). xxxxxx xxxxxxxx x');
+	});
+});
+
+describe('the line that ends a paragraph', () => {
+	it.each([
+		['', true],
+		[' \t ', true],
+		['>', true],
+		[' > >\t', true],
+		['x', false],
+		['> x', false],
+		['> <br>', false],
+		// Markdown takes only spaces and tabs for nothing.
+		['\u00a0', false],
+	])('%j: %s', (line, expected) => {
+		expect(BLANK_LINE.test(line)).toBe(expected);
+	});
+
+	it.each([
+		['a\n\nb', 1],
+		['a\n> \nb', 1],
+		['a\nb\n \t\nc', 3],
+		['\n\na', 0],
+		// The last line of a text may still go on.
+		['a\n', -1],
+		['a\n>', -1],
+		['a\nb', -1],
+		['a\n> b\nc', -1],
+	])('is found in %j at %i', (text, expected) => {
+		expect(PARAGRAPH_END.exec(text)?.index ?? -1).toBe(expected);
 	});
 });
 

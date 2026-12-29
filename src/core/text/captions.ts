@@ -2,7 +2,7 @@
 import { closesFence, fenceAt, propertiesEnd } from '../equations/note';
 import type { Change } from '../equations/number';
 import { isCalloutTitle, nextLineStart } from '../tex/lines';
-import { type CaptionClasses, captionKind, labelsOf, masked, NO_TEXT, SPAN_TAG, startsLine } from './spans';
+import { type CaptionClasses, captionKind, labelsOf, masked, NO_TEXT, PARAGRAPH_END, SPAN_TAG, startsLine } from './spans';
 
 export interface CaptionChanges {
 	/** One change for each caption that is not in shape, in the order of the note. */
@@ -10,8 +10,6 @@ export interface CaptionChanges {
 }
 
 const CLOSE = '</span>';
-/** A paragraph ends at a line that holds nothing but the marks of a callout. */
-const GAP = /\n[ \t>]*(?=\n)/;
 /** Spaces after the opening tag, and the line ends there with the marks of a callout behind them. */
 const LEADING = /^[ \t]*(?:\n[ \t>]*)*/;
 const TRAILING = /[ \t]*(?:\n[ \t>]*)*$/;
@@ -79,7 +77,7 @@ function withoutSpaces(body: string, plain: string): string {
 
 /** Where the `</span>` of a span starts whose content starts here. `null` when its paragraph ends first. */
 function closeOf(text: string, start: number): number | null {
-	const gap = GAP.exec(text.slice(start));
+	const gap = PARAGRAPH_END.exec(text.slice(start));
 	const paragraph = text.slice(start, gap ? start + gap.index : text.length);
 	let depth = 0;
 	for (const tag of paragraph.matchAll(SPAN_TAG)) {

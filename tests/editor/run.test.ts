@@ -59,8 +59,37 @@ describe('names', () => {
 		['$\\text{‸}$', 'alpha', '$\\text{alpha‸}$'],
 		['$\\begin{‸}$', 'pi', '$\\begin{pi‸}$'],
 		['$\\textcolor{‸}{x}$', 'pi', '$\\textcolor{pi‸}{x}$'],
+		// MathJax does not read these as formula.
+		['$x % ‸$', 'alpha', '$x % alpha‸$'],
+		['$x % no‸te$', 'sum', '$x % nosum‸te$'],
+		['$\\verb|‸|$', 'alpha', '$\\verb|alpha‸|$'],
 	])('does nothing in %s', (text, keys, expected) => {
 		expect(new Typist(text).type(keys).text).toBe(expected);
+	});
+
+	it.each([
+		['x%alpha sum if a', 'x%alpha sum if a‸'],
+		['x % check the sum', 'x % check the sum‸'],
+		['x%frac', 'x%frac‸'],
+		['x%,,', 'x%,,‸'],
+		['x%a1', 'x%a1‸'],
+		['x%,  b', 'x%,  b‸'],
+		['50% of x', '50% of x‸'],
+		['x%a\nalpha', 'x%a\n\\alpha‸'],
+		// `\%` is the sign, not a comment.
+		['x\\%alpha', 'x\\%\\alpha‸'],
+	])('keeps what is typed behind a `%%` as it is: %j', (keys, expected) => {
+		expect(type(keys)).toBe(expected);
+	});
+
+	it('does not put a space in front of `&` in a comment', () => {
+		expect(inAlign('%x&y', 'a &= b ‸')).toBe('a &= b %x&y‸');
+	});
+
+	it('reads names again once the `%` is gone', () => {
+		expect(type('al%⌫pha')).toBe('\\alpha‸');
+		expect(type('x%alphaa⌫')).toBe('x%alpha‸');
+		expect(type('x%a⌫⌫b1')).toBe('xb_{1}‸');
 	});
 
 	it('replaces a selection', () => {

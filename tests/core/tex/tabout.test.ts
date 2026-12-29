@@ -27,6 +27,9 @@ describe('behindNextClosing', () => {
 		['a‸ \\begin{matrix}(b)\\end{matrix}', 'a \\begin{matrix}(b)‸\\end{matrix}'],
 		['\\begin{mat‸}', '\\begin{mat}‸'],
 		['(x)‸y', null],
+		['f(x‸ % )\n)y', 'f(x % )\n)‸y'],
+		['\\text{50‸% of} b', '\\text{50% of}‸ b'],
+		['x‸ \\verb|)| y', null],
 	])('%j leads to %j', (text, expected) => {
 		expect(go(behindNextClosing, text)).toBe(expected);
 	});

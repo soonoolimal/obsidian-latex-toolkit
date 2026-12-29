@@ -151,6 +151,31 @@ describe('numberTags', () => {
 		expect(number(tex)).toBe(expected);
 	});
 
+	it.each([
+		['a = \\text{50% of} b \\tag{4}', lines('a = \\text{50% of} b', '\\tag{n1}')],
+		[
+			lines('\\begin{align}', 'a &= \\text{x % y} \\tag{3} \\\\', 'b &= \\mathbf{z % w} \\tag{4}', '\\end{align}'),
+			lines('\\begin{align}', 'a &= \\text{x % y}', '\\tag{n1} \\\\', 'b &= \\mathbf{z % w}', '\\tag{n2}', '\\end{align}'),
+		],
+		['\\begin{align} \\frac{x % note}{y} \\tag{7} \\\\ c \\tag{8} \\end{align}', lines('\\begin{align} \\frac{x % note}{y}', '\\tag{n1} \\\\', 'c', '\\tag{n2}', '\\end{align}')],
+		['x \\verb|\\tag{1}| \\verb+\\\\+ y', lines('x \\verb|\\tag{1}| \\verb+\\\\+ y', '\\tag{n1}')],
+		// Brackets with nothing in them belong to the `\\`: no row starts with them.
+		[lines('\\begin{align}', 'a \\\\[]', '\\end{align}'), lines('\\begin{align}', 'a', '\\tag{n1} \\\\[]', '\\end{align}')],
+	])('reads %j as MathJax does, where a command takes its argument', (tex, expected) => {
+		expect(number(tex)).toBe(expected);
+	});
+
+	// MathJax refuses these. The tag goes behind the text, where the next run finds it again.
+	it.each(['a \\verb', 'a \\verb|x', 'a \\verb|x \\tag{3}', lines('\\begin{align*}', 'a \\verb|x \\\\ b', '\\end{align*}')])(
+		'gives %j one number, however often it runs',
+		(tex) => {
+			const once = number(tex) ?? '';
+			expect(once.match(/\\tag\{n1\}/g)).toHaveLength(1);
+			expect(once.endsWith('\\tag{n1}') || once.endsWith('\\tag{n1}\n\\end{align*}')).toBe(true);
+			expect(number(once)).toBe(once);
+		},
+	);
+
 	it('reads no label out of a comment', () => {
 		expect(number('x \\tag % c\ny')).toBe(lines('x % c', 'y', '\\tag{n1}'));
 	});

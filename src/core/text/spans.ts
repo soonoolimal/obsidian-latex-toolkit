@@ -22,6 +22,11 @@ const CLASSES = /\bclass\s*=\s*(?:"([^"]*)"|'([^']*)')/;
 const LABEL = /(?:^|\s)\((\d+|[A-Za-z])\)\.(?=\s|$)/g;
 /** What an item may hold besides its text: spaces, line ends with the marks of a callout behind them, and `<br>`s. */
 export const NO_TEXT = /[ \t]|\n(?:[ \t]*>)*|<br\s*\/?>/g;
+/** What stands on a line that ends a paragraph: nothing but the marks of a callout. */
+const BLANK = '[ \\t>]*';
+export const BLANK_LINE = new RegExp(`^${BLANK}$`);
+/** Such a line in a text. A caption does not go past it. */
+export const PARAGRAPH_END = new RegExp(`\\n${BLANK}(?=\\n)`);
 /** A link to a note. Its name may hold spaces, and so what looks like a label: `[[Proof (a). First part]]`. */
 const NOTE_LINK = /\[\[[^\]\n]*\]\]/g;
 
