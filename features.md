@@ -78,6 +78,7 @@ Latex Suite의 기능 중 가져오지 않은 것: `/` 자동 분수(분수는 `
 바꾸지 않는 것:
 
 - **`\`를 직접 쳐서 쓴 명령어.** `\left`, `\right`, `\middle`, `\big` 계열은 바로 뒤의 괄호까지 명령어로 봅니다. 예: `\left|x\right|`를 그대로 치면 `|`가 `\mid`가 되지 않습니다.
+- **명령어 이름의 한가운데.** 커서의 바로 앞이 `\`로 시작한 이름이고 바로 뒤가 글자이면, 그 이름을 손으로 고치는 중이므로 친 글자를 그대로 넣습니다.
 - **글자를 적는 자리.** 아래 명령어의 중괄호 안에서는 이름이 친 대로 남습니다.
   - 글: `\text`, `\textrm`, `\textup`, `\textit`, `\textbf`, `\textsf`, `\texttt`, `\textnormal`, `\mbox`, `\hbox`, `\fbox`
   - 이름: `\tag`, `\label`, `\ref`, `\eqref`, `\operatorname`, `\color`, `\unicode`, `\require`, `\begin`, `\end`
@@ -90,6 +91,7 @@ Latex Suite의 기능 중 가져오지 않은 것: `/` 자동 분수(분수는 `
 | `\text{‸}` | `alpha` | `\text{alpha‸}` |
 | `\tag{‸}` | `alpha` | `\tag{alpha‸}` |
 | `\textcolor{red}{‸}` | `alpha` | `\textcolor{red}{\alpha‸}` |
+| `\al‸ha` | `p` | `\alp‸ha` |
 
 - 한글처럼 조합해서 입력하는 글자를 치는 동안에는 동작하지 않습니다.
 - 커서가 여러 개면 커서마다 따로 읽습니다.
@@ -726,6 +728,7 @@ caption 안에서는 Enter가 줄을 바꾸는 대신 다른 일을 합니다. �
 | `<span class="caption">첫 줄, ‸둘째 줄` | Enter Backspace | `<span class="caption">첫 줄, ‸둘째 줄` | 직후의 Backspace는 Enter를 누르기 전으로 돌아갑니다. |
 | `<span class="caption">a $x‸$ b` | Enter | `<span class="caption">a $x`<br>`‸$ b` | 수식과 코드 안에서는 줄을 바꿉니다. |
 | `<span class="caption">a</span> ‸b` | Enter | `<span class="caption">a</span> `<br>`‸b` | caption 밖 |
+| `` `<span class="caption">` a ‸b `` | Enter | `` `<span class="caption">` a  ``<br>`‸b` | 코드나 수식 안에 적힌 `<span>`은 caption을 열지 않습니다. |
 | `<span class="caption">a ‸b` | Shift+Enter | `<span class="caption">a `<br>`‸b` | Shift+Enter는 줄을 바꿉니다. |
 
 **`ITEM`의 class(`math-caption`)에서는 새 줄을 다음 번호로 시작합니다.** `(a).`, `(b).`처럼 번호를 붙여 한 줄에 하나씩 적는 설명입니다. 다음 번호는 커서 앞에서 마지막으로 나온 번호의 다음 글자나 숫자입니다.
@@ -741,6 +744,7 @@ caption 안에서는 Enter가 줄을 바꾸는 대신 다른 일을 합니다. �
 | `<span class="math-caption">x.‸` | Enter | `<span class="math-caption">x.`<br>`‸` | 번호가 없으면 줄만 바꿉니다. |
 
 - 두 경우 모두 커서가 있는 문단에서 그 class의 `<span>`이 열려 있고 아직 닫히지 않았을 때 동작합니다. 문단은 빈 줄에서 끝납니다.
+- caption을 읽는 방법은 명령 `Format captions`(18장)와 같습니다. 인라인 수식과 인라인 코드 안에 적힌 `<span>`과 번호는 세지 않습니다. `BR`과 `ITEM`의 class를 함께 가진 `<span>`은 번호가 있는 caption으로 봅니다.
 - 글을 선택한 채로 누르면 선택한 글이 지워지고 같은 일을 합니다.
 - 번호는 `(a).`처럼 괄호 안의 글자 하나나 숫자에 `.`이 붙은 것입니다. 커서 앞에 번호가 없거나 `(z).` 다음이면 줄만 바꿉니다.
 - `mk`와 `dm`이 연 수식 안에서 치는 글자는 수식의 규칙(2장)을 따릅니다.
