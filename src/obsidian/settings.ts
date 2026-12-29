@@ -37,6 +37,8 @@ export interface SettingsOwner extends Plugin {
 	/** Its names in the group `custom`. */
 	readonly customNames: SnippetEntry[];
 	changeSettings(change: Partial<Settings>): Promise<void>;
+	/** The text of snippets.js as it is now, or `null` if the file is not there. */
+	readSnippetsFile(): Promise<string | null>;
 }
 
 /** The class of every group, whose rows keep one gap between the description and the control (styles.css). */
@@ -45,9 +47,19 @@ const GROUP = 'latex-toolkit-settings';
 /** Stands before the names in the key of their switch, which are on lines of their own. */
 const CUSTOM = 'custom:';
 
-type ControlKey = keyof Settings | `${typeof CUSTOM}${string}`;
+/** The key of the switch that shows snippets.js. It is not a setting: it is off when Obsidian starts. */
+const VIEW = 'view:snippets';
+
+/** The class of the row that shows snippets.js (styles.css). */
+const SNIPPETS = 'latex-toolkit-snippets';
+
+type ControlKey = keyof Settings | `${typeof CUSTOM}${string}` | typeof VIEW;
 
 export class SettingsTab extends PluginSettingTab {
+	private showsSnippets = false;
+	/** Where snippets.js is shown. Each drawing of the screen makes a new one. */
+	private snippetsEl: HTMLElement | null = null;
+
 	constructor(app: App, private readonly owner: SettingsOwner) {
 		super(app, owner);
 	}
@@ -255,6 +267,23 @@ export class SettingsTab extends PluginSettingTab {
 			},
 			{
 				type: 'group',
+				heading: 'Snippets',
+				cls: GROUP,
+				items: [
+					{
+						name: 'View Snippets',
+						desc: 'Shows snippets.js below. It cannot be changed here.',
+						control: { type: 'toggle', key: VIEW },
+					},
+					{
+						name: 'snippets.js',
+						render: (setting: Setting) => this.renderSnippets(setting),
+						visible: (): boolean => this.showsSnippets,
+					},
+				],
+			},
+			{
+				type: 'group',
 				heading: 'Reset',
 				cls: GROUP,
 				items: [
@@ -271,6 +300,7 @@ export class SettingsTab extends PluginSettingTab {
 	}
 
 	getControlValue(key: string): unknown {
+		if (key === VIEW) return this.showsSnippets;
 		if (key.startsWith(CUSTOM)) {
 			return !namesIn(key).some((name) => this.owner.settings.customOff.includes(name));
 		}
@@ -278,7 +308,10 @@ export class SettingsTab extends PluginSettingTab {
 	}
 
 	async setControlValue(key: string, value: unknown): Promise<void> {
-		if (key.startsWith(CUSTOM)) {
+		if (key === VIEW) {
+			this.showsSnippets = value === true;
+			if (this.showsSnippets) await this.fillSnippets();
+		} else if (key.startsWith(CUSTOM)) {
 			const names = namesIn(key);
 			const others = this.owner.settings.customOff.filter((other) => !names.includes(other));
 			await this.owner.changeSettings({ customOff: value ? others : [...others, ...names] });
@@ -286,6 +319,19 @@ export class SettingsTab extends PluginSettingTab {
 			await this.owner.changeSettings({ [key]: value });
 		}
 		this.refreshDomState();
+	}
+
+	/** A row that is nothing but the text of snippets.js. */
+	private renderSnippets(setting: Setting): void {
+		setting.settingEl.addClass(SNIPPETS);
+		this.snippetsEl = setting.settingEl.createEl('pre');
+		if (this.showsSnippets) void this.fillSnippets();
+	}
+
+	/** Reads the file each time, so that it is shown as it is now. */
+	private async fillSnippets(): Promise<void> {
+		const text = await this.owner.readSnippetsFile();
+		this.snippetsEl?.setText(text ?? 'snippets.js not found.');
 	}
 
 	/**

@@ -109,6 +109,10 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 		return this.snippets.data?.entries.filter(({ group }) => group === 'text.custom') ?? [];
 	}
 
+	readSnippetsFile(): Promise<string | null> {
+		return this.snippets.read();
+	}
+
 	async changeSettings(change: Partial<Settings>): Promise<void> {
 		this.settings = { ...this.settings, ...change };
 		this.applySettings();
