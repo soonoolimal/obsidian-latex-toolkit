@@ -13,10 +13,8 @@ export function citationAt(state: EditorState): OpenCitation | null {
 	if (ranges.length > 1 || !main.empty) return null;
 	const formula = findFormula(state, main.head);
 	if (formula?.kind !== 'inline') return null;
-	const line = state.doc.lineAt(main.head);
-	const start = Math.max(formula.from, line.from);
-	const citation = openCitation(state.sliceDoc(start, line.to), main.head - start);
-	return citation && { ...citation, from: start + citation.from, to: start + citation.to };
+	const citation = openCitation(state.sliceDoc(formula.from, formula.to), main.head - formula.from);
+	return citation && { ...citation, from: formula.from + citation.from, to: formula.from + citation.to };
 }
 
 /**

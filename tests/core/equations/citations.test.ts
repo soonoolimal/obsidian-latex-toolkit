@@ -38,7 +38,6 @@ describe('renameCitations', () => {
 		['$\\ref{ eq:1.1}$', '$\\ref{ eq:1.2}$'],
 		['> $\\ref{eq:1.1}$\n- $\\ref{eq:1.1}$\n| $\\ref{eq:1.1}$ |', '> $\\ref{eq:1.2}$\n- $\\ref{eq:1.2}$\n| $\\ref{eq:1.2}$ |'],
 		['%% $\\ref{eq:1.1}$ %%', '%% $\\ref{eq:1.2}$ %%'],
-		['by $\\text{(}\\ref{eq:1.1}\\text{)}$', 'by $\\text{(}\\ref{eq:1.2}\\text{)}$'],
 	])('gives %j its new numbers', (text, expected) => {
 		expect(rename(text)).toBe(expected);
 	});
@@ -59,6 +58,10 @@ describe('renameCitations', () => {
 		'$\\ref{eq:7.1~3}$',
 		'$\\ref{fig:1.1}$ $\\ref{1.1}$ $\\eqref{eq:1.1}$',
 		'$\\ref{eq:1.1} \\ref{eq:1.2}$',
+		// A formula that holds something else as well is no citation.
+		'by $\\text{(}\\ref{eq:1.1}\\text{)}$',
+		'$x = \\ref{eq:1.1}$ and $\\ref{eq:1.1}.$',
+		'$\\ref{eq:1.1$ and $\\ref{eq:1.1}}$',
 		'`$\\ref{eq:1.1}$` and ``a ` $\\ref{eq:1.1}$``',
 		'```\n$\\ref{eq:1.1}$\n```',
 		'---\na: $\\ref{eq:1.1}$\n---',
@@ -145,6 +148,14 @@ describe('noteFootnotes', () => {
 			{ name: '1', link: 'Other note' },
 			{ name: 'a', link: 'folder/Note#Heading' },
 		]);
+	});
+
+	it('takes a footnote that holds nothing but the link', () => {
+		const names = (text: string): string[] => noteFootnotes(text).map(({ name }) => name);
+		expect(names('[^a]: [[Note]]  \n[^📘]: [[Note]]\n[^가]: [[Note|shown]]')).toEqual(['a', '📘', '가']);
+		// Text behind the link, a second link, an embedded note, a link of another kind.
+		expect(names('[^a]: [[Note]] p. 3\n[^b]: [[Note]].\n[^c]: [[Note]] [[Other]]\n[^d]: ![[Note]]\n[^e]: [Note](Note.md)')).toEqual([]);
+		expect(names(' [^a]: [[Note]]\n> [^b]: [[Note]]\n[^c d]: [[Note]]\n[^e]: [[]]')).toEqual([]);
 	});
 });
 
@@ -355,42 +366,70 @@ describe('flashCss', () => {
 });
 
 describe('openCitation', () => {
-	/** The number at `‸` as `[number|typed|others]`. */
+	/** The number at `‸` as `[number|typed|others]`. The text is what stands between the dollar signs. */
 	function open(marked: string): string | null {
-		const line = marked.replace('‸', '');
-		const citation = openCitation(line, marked.indexOf('‸'));
-		return citation && `[${line.slice(citation.from, citation.to)}|${citation.typed}|${citation.others.join(' ')}]`;
+		const tex = marked.replace('‸', '');
+		const citation = openCitation(tex, marked.indexOf('‸'));
+		return citation && `[${tex.slice(citation.from, citation.to)}|${citation.typed}|${citation.others.join(' ')}]`;
 	}
 
 	it.each([
-		['$\\ref{eq:‸}$', '[||]'],
-		['$\\ref{eq:1.‸}$', '[1.|1.|]'],
-		['$\\ref{eq:1.1‸}$', '[1.1|1.1|]'],
-		['$\\ref{ eq:‸1.1}$', '[1.1||]'],
+		['\\ref{eq:‸}', '[||]'],
+		['\\ref{eq:1.‸}', '[1.|1.|]'],
+		['\\ref{eq:1.1‸}', '[1.1|1.1|]'],
+		['\\ref{ eq:‸1.1}', '[1.1||]'],
 		// Inside a number: all of it is the number, what stands before the cursor was typed.
-		['$\\ref{eq:1.‸2}$', '[1.2|1.|]'],
+		['\\ref{eq:1.‸2}', '[1.2|1.|]'],
 		// The other numbers, also those of a range.
-		['$\\ref{eq:1.1, ‸}$', '[||1.1]'],
-		['$\\ref{eq:1.1, 1.‸3, 2.1~3}$', '[1.3|1.|1.1 2.1 2.2 2.3]'],
+		['\\ref{eq:1.1, ‸}', '[||1.1]'],
+		['\\ref{eq:1.1, 1.‸3, 2.1~3}', '[1.3|1.|1.1 2.1 2.2 2.3]'],
+		['\\ref{eq:1.1‸, 1.3}', '[1.1|1.1|1.3]'],
 		// The numbers of another note, with and without braces.
-		['$\\ref{eq:1^{1.1}, ‸}$', '[||1^1.1]'],
-		['$\\ref{eq:bc^{2.1~3}, bc^2.5, ‸}$', '[||bc^2.1 bc^2.2 bc^2.3 bc^2.5]'],
-		['$\\ref{eq:1.1, bc^{2.‸1}}$', '[bc^{2.1}|bc^{2.|1.1]'],
-		['$\\ref{eq:bc^2.‸}$', '[bc^2.|bc^2.|]'],
+		['\\ref{eq:1^{1.1}, ‸}', '[||1^1.1]'],
+		['\\ref{eq:bc^{2.1~3}, bc^2.5, ‸}', '[||bc^2.1 bc^2.2 bc^2.3 bc^2.5]'],
+		['\\ref{eq:1.1, bc^{2.‸1}}', '[bc^{2.1}|bc^{2.|1.1]'],
+		['\\ref{eq:bc^2.‸}', '[bc^2.|bc^2.|]'],
 		// In the space before a number, a new one starts.
-		['$\\ref{eq:1.1,‸ 1.3}$', '[||1.1 1.3]'],
-		// Not closed yet.
-		['$\\ref{eq:1.1‸', '[1.1|1.1|]'],
-		// The citation that the cursor is in.
-		['$\\ref{eq:1}$ and $\\ref{eq:‸2}$', '[2||]'],
-	])('reads %j as %j', (line, expected) => {
-		expect(open(line)).toBe(expected);
+		['\\ref{eq:1.1,‸ 1.3}', '[||1.1 1.3]'],
+		['\\ref{eq:‸ 1.1}', '[||1.1]'],
+		// What stands between two commas is one number, whatever it holds.
+		['\\ref{eq:1.1,2‸ 1.3}', '[2 1.3|2|1.1]'],
+		['\\ref{eq:1.1, b^{2.1, 2.‸}}', '[b^{2.1, 2.}|b^{2.1, 2.|1.1]'],
+		// A letter outside the basic plane takes two places.
+		['\\ref{eq:𝔸, 1.‸}', '[1.|1.|𝔸]'],
+		['\\ref{eq:📘^{2.‸}, 3}', '[📘^{2.}|📘^{2.|3]'],
+		// Over more than one line.
+		['\\ref{eq:1.1,\n1.‸}', '[1.|1.|1.1]'],
+	])('reads %j as %j', (tex, expected) => {
+		expect(open(tex)).toBe(expected);
 	});
 
-	it.each(['$\\ref{eq:1.1}‸$', '$\\ref{e‸q:1.1}$', '$\\re‸f{eq:1.1}$', '$\\ref{fig:‸}$', '$\\ref{‸}$', '$x‸$', '‸'])(
-		'finds no citation at the cursor in %j',
-		(line) => {
-			expect(open(line)).toBeNull();
-		},
-	);
+	it.each([
+		// Not among the numbers.
+		'\\ref{eq:1.1}‸',
+		'\\ref{e‸q:1.1}',
+		'\\re‸f{eq:1.1}',
+		'‸\\ref{eq:1.1}',
+		// No citation: another label, nothing in the braces, a brace that nothing closes, something else in the formula.
+		'\\ref{fig:‸}',
+		'\\ref{‸}',
+		'x‸',
+		'‸',
+		'\\ref{eq:1.1‸',
+		'\\ref{eq:bc^{2.‸}',
+		'x \\ref{eq:1.‸}',
+		'\\ref{eq:1.‸} + 1',
+		'\\ref{eq:1.‸}\\ref{eq:2}',
+		'\\ref{eq:1}\\ref{eq:2.‸}',
+	])('finds no citation at the cursor in %j', (tex) => {
+		expect(open(tex)).toBeNull();
+	});
+
+	it('never reaches beyond the braces of the citation', () => {
+		for (const marked of ['\\ref{eq:1.‸}', '\\ref{eq:‸}', '\\ref{eq:1.1, bc^{2.‸}}', '\\ref{eq:1.1,‸}', ' \\ref{eq:1.‸} ']) {
+			const tex = marked.replace('‸', '');
+			const citation = openCitation(tex, marked.indexOf('‸'));
+			expect(citation && citation.from >= tex.indexOf('eq:') + 3 && citation.to <= tex.lastIndexOf('}')).toBe(true);
+		}
+	});
 });

@@ -5,9 +5,13 @@
 /**
  * Citations of formulas: `$\ref{eq:1.1}$`, several at once as in `1.1, 1.3`, a range as in
  * `1.1~3`, and a formula of another note as in `1^{2.3}` with the footnote `[^1]: [[Other note]]`.
+ *
+ * A citation is an inline formula that holds `\ref{eq:…}` and nothing else. What is shown, what
+ * the list completes, what the keys do and what the numbering rewrites all read it in one place,
+ * `citationOf`.
  */
 import { inlines } from '../text/inline';
-import { closesFence, fenceAt, propertiesEnd, readNote } from './note';
+import { closesFence, fenceAt, formulaTex, propertiesEnd, readNote } from './note';
 import type { Change } from './number';
 import { tagLabels } from './tags';
 
@@ -18,7 +22,39 @@ export interface RenamedCitations {
 	cited: Set<string>;
 }
 
+const REF = '\\ref{';
 const PREFIX = /^\s*eq:/;
+
+interface Citation {
+	/** What stands in the braces, and where that starts in the formula. */
+	text: string;
+	from: number;
+	/** How it starts, up to its numbers: `eq:`, with the spaces before it. */
+	prefix: string;
+}
+
+/**
+ * @param tex What stands between the dollar signs.
+ * @returns `null` for a formula that is no citation: one that holds something else as well, and
+ * one whose brace nothing closes.
+ */
+function citationOf(tex: string): Citation | null {
+	const start = tex.length - tex.trimStart().length;
+	const end = tex.trimEnd().length;
+	if (!tex.startsWith(REF, start)) return null;
+	const from = start + REF.length;
+	let depth = 1;
+	for (let index = from; index < end; index++) {
+		const char = tex.charAt(index);
+		if (char === '{') depth++;
+		if (char !== '}' || --depth > 0) continue;
+		// The brace that closes it is the last thing in the formula.
+		const text = tex.slice(from, index);
+		const prefix = PREFIX.exec(text)?.[0];
+		return index === end - 1 && prefix !== undefined ? { text, from, prefix } : null;
+	}
+	return null;
+}
 
 /**
  * @param renamed The labels of the formulas of one note, and their numbers now.
@@ -40,14 +76,13 @@ export function renameCitations(
 
 	for (const { text: line, from } of proseLines(text)) {
 		for (const formula of formulasOf(line)) {
-			const label = labelOf(formula.tex);
-			const prefix = label ? PREFIX.exec(label.text)?.[0] : undefined;
-			if (!label || prefix === undefined) continue;
-			const list = label.text.slice(prefix.length);
-			const items = splitList(list).map((item) => renameItem(item, footnotes, rename));
-			const start = from + formula.from + label.from;
+			const citation = citationOf(formula.tex);
+			if (!citation) continue;
+			const { text: label, prefix } = citation;
+			const items = splitList(label.slice(prefix.length)).map((item) => renameItem(item, footnotes, rename));
+			const start = from + formula.from + citation.from;
 			const written = tidy ? `eq:${tidied(items.join(','))}` : prefix + items.join(',');
-			if (written !== label.text) changes.push({ from: start, to: start + label.text.length, insert: written });
+			if (written !== label) changes.push({ from: start, to: start + label.length, insert: written });
 		}
 	}
 	return { changes, cited };
@@ -84,18 +119,17 @@ export interface KnownNumbers {
 }
 
 /**
- * The numbers that an inline formula cites, if it is a citation and nothing else. A range such
- * as `1.1~3` stands for each of its numbers. A number of another note, written `bc^{2.3}` or
- * `bc^2.3`, is given as `bc^2.3`.
+ * The numbers that an inline formula cites, if it is a citation. A range such as `1.1~3` stands
+ * for each of its numbers. A number of another note, written `bc^{2.3}` or `bc^2.3`, is given as
+ * `bc^2.3`.
  *
  * @param tex What stands between the dollar signs.
  * @returns `null` for anything else.
  */
 export function readCitation(tex: string): string[] | null {
-	const label = labelOf(tex);
-	const prefix = label ? PREFIX.exec(label.text)?.[0] : undefined;
-	if (!label || prefix === undefined || tex.trim() !== `\\ref{${label.text}}`) return null;
-	const items = splitList(label.text.slice(prefix.length)).map((item) => item.trim());
+	const citation = citationOf(tex);
+	if (!citation) return null;
+	const items = splitList(citation.text.slice(citation.prefix.length)).map((item) => item.trim());
 	return items.filter((item) => item !== '').flatMap(numbersOfItem);
 }
 
@@ -151,10 +185,7 @@ export function noteLabels(text: string): Set<string> {
 	const labels = new Set<string>();
 	for (const part of parts) {
 		if (part.kind !== 'formula') continue;
-		const rows = lines.slice(part.firstLine, part.lastLine + 1);
-		rows[rows.length - 1] = (rows[rows.length - 1] ?? '').slice(0, part.to);
-		rows[0] = (rows[0] ?? '').slice(part.from);
-		for (const label of tagLabels(rows.join('\n'))) if (label !== '') labels.add(label);
+		for (const label of tagLabels(formulaTex(lines, part))) if (label !== '') labels.add(label);
 	}
 	return labels;
 }
@@ -187,7 +218,7 @@ function citationLines(text: string, test: (own: string[]) => boolean): number[]
 	return lines;
 }
 
-/** The number of a citation that the cursor is in. Places are those in the line. */
+/** The number of a citation that the cursor is in. Places are those in the formula. */
 export interface OpenCitation {
 	/** Where the number starts and ends. */
 	from: number;
@@ -199,37 +230,28 @@ export interface OpenCitation {
 }
 
 /**
- * @param column The place of the cursor in the line.
- * @returns `null` where the cursor is not in the braces of `\ref{eq:…}`.
+ * A number is what stands between two commas of the citation, without the spaces around it. So
+ * what takes its place never reaches beyond the braces of the citation.
+ *
+ * @param tex What stands between the dollar signs.
+ * @param column The place of the cursor in it.
+ * @returns `null` where the cursor is not among the numbers of a citation.
  */
-export function openCitation(line: string, column: number): OpenCitation | null {
-	const start = line.lastIndexOf('\\ref{', column - '\\ref{'.length);
-	const prefix = start < 0 ? undefined : PREFIX.exec(line.slice(start + '\\ref{'.length, column))?.[0];
-	if (prefix === undefined) return null;
-	const listFrom = start + '\\ref{'.length + prefix.length;
-
-	// The list ends at the brace that closes it, or with the line.
-	let listTo = line.length;
-	let depth = 0;
-	for (let index = listFrom; index < line.length; index++) {
-		const char = line.charAt(index);
-		if (char === '{') depth++;
-		if (char === '}' && --depth < 0) {
-			listTo = index;
-			break;
-		}
-	}
-	if (listTo < column) return null;
+export function openCitation(tex: string, column: number): OpenCitation | null {
+	const citation = citationOf(tex);
+	if (!citation) return null;
+	const listFrom = citation.from + citation.prefix.length;
+	if (column < listFrom || column > citation.from + citation.text.length) return null;
 
 	let from = listFrom;
 	const others: string[] = [];
 	let open: OpenCitation | null = null;
-	for (const item of splitList(line.slice(listFrom, listTo))) {
+	for (const item of splitList(citation.text.slice(citation.prefix.length))) {
 		const to = from + item.length;
 		const number = item.trim();
 		const numberFrom = from + item.length - item.trimStart().length;
 		if (open === null && column >= numberFrom && column <= to) {
-			open = { from: numberFrom, to: Math.max(numberFrom + number.length, column), typed: line.slice(numberFrom, column), others };
+			open = { from: numberFrom, to: Math.max(numberFrom + number.length, column), typed: tex.slice(numberFrom, column), others };
 		} else {
 			// In the space before a number, a new one starts.
 			if (open === null && column <= to) open = { from: column, to: column, typed: '', others };
@@ -292,7 +314,7 @@ function follows(before: string, number: string): boolean {
 export function noteFootnotes(text: string): { name: string; link: string }[] {
 	const footnotes: { name: string; link: string }[] = [];
 	for (const { text: line } of proseLines(text)) {
-		const [, name, link] = /^\[\^([^\]\s]+)\]:\s*\[\[([^|\]]+)(?:\|[^\]]*)?\]\]/.exec(line) ?? [];
+		const [, name, link] = /^\[\^([^\]\s]+)\]:\s*\[\[([^|\]]+)(?:\|[^\]]*)?\]\]\s*$/.exec(line) ?? [];
 		if (name !== undefined && link !== undefined) footnotes.push({ name, link: link.trim() });
 	}
 	return footnotes;
@@ -332,20 +354,6 @@ function formulasOf(line: string): { tex: string; from: number }[] {
 		.map(({ from, to }) => ({ tex: line.slice(from + 1, to - 1), from: from + 1 }));
 }
 
-/** What stands in the braces of the only `\ref` of a formula. */
-function labelOf(content: string): { text: string; from: number } | null {
-	const start = content.indexOf('\\ref{');
-	if (start < 0 || content.includes('\\ref{', start + 1)) return null;
-	const from = start + '\\ref{'.length;
-	let depth = 1;
-	for (let index = from; index < content.length; index++) {
-		const char = content.charAt(index);
-		if (char === '{') depth++;
-		if (char === '}' && --depth === 0) return { text: content.slice(from, index), from };
-	}
-	return null;
-}
-
 /** A list with one space behind each comma, and no other spaces. */
 function tidied(list: string): string {
 	return list.replace(/\s+/g, '').replace(/,/g, ', ');
@@ -356,7 +364,8 @@ function splitList(list: string): string[] {
 	const items: string[] = [];
 	let depth = 0;
 	let start = 0;
-	for (const [index, char] of [...list].entries()) {
+	for (let index = 0; index < list.length; index++) {
+		const char = list.charAt(index);
 		if (char === '{') depth++;
 		if (char === '}') depth--;
 		if (char === ',' && depth === 0) {
