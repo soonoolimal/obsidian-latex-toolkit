@@ -1566,6 +1566,8 @@ Obsidian이 인라인 수식을 그리는 곳이면 어디서나 보입니다.
 |---|---|
 | `<span class="caption">첫 줄, <br> 둘째 줄`<br>`</span>` | `<span class="caption">첫 줄,<br>둘째 줄`<br>`</span>` |
 
+- 수식(`$…$`)과 인라인 코드 안에 적은 `<br>`은 그대로 둡니다.
+
 ### 18.3 항목
 
 `ITEM`의 caption에서는 항목마다 두 가지를 맞춥니다. 항목은 `(a).` 같은 번호에서 다음 번호 앞까지입니다.
@@ -1578,6 +1580,7 @@ Obsidian이 인라인 수식을 그리는 곳이면 어디서나 보입니다.
 | `<span class="math-caption">(a). x. (b). $y$ (c). z`<br>`</span>` | `<span class="math-caption">(a). x. (b). $y$. (c). z.`<br>`</span>` | 수식으로 끝나면 `$` 밖에 넣습니다. |
 | `<span class="math-caption">(a). x ($y$)`<br>`</span>` | `<span class="math-caption">(a). x ($y$).`<br>`</span>` | 닫는 괄호 뒤에 넣습니다. |
 | `<span class="math-caption">(a). x (y.)`<br>`</span>` | *(그대로)* | 괄호 안에서 문장이 끝났으면 넣지 않습니다. |
+| `<span class="math-caption">(a). x <br>`<br>`(b). y`<br>`</span>` | `<span class="math-caption">(a). x. <br>`<br>`(b). y.`<br>`</span>` | 항목 끝의 `<br>` 앞에 넣습니다. |
 | `<span class="math-caption">(a). x?`<br>`</span>` | *(그대로)* |  |
 | `<span class="math-caption">(a). `<br>`(b). y`<br>`</span>` | `<span class="math-caption">(a). `<br>`(b). y.`<br>`</span>` | 빈 항목은 그대로 둡니다. |
 | `<span class="math-caption">설명`<br>`</span>` | *(그대로)* | 번호가 없는 caption은 그대로 둡니다. |
@@ -1607,4 +1610,6 @@ Obsidian이 인라인 수식을 그리는 곳이면 어디서나 보입니다.
 - 알림은 고친 caption의 수를 알려 줍니다.
 - 편집 모드에서는 노트가 한 번에 바뀌므로 Ctrl+Z 한 번으로 돌아갑니다. 읽기 모드에서는 파일을 고치므로 되돌릴 수 없습니다.
 - 코드 블록, 인라인 코드, properties 안의 caption은 건드리지 않습니다.
+- 표의 칸과 제목 줄에 있는 caption도 건드리지 않습니다. 한 줄이어야 하는 곳이라 `</span>`을 새 줄로 내릴 수 없습니다.
+- 노트가 Windows 방식의 줄바꿈(CRLF)을 쓰면 새 줄도 그 방식으로 넣습니다.
 - 같은 문단 안에서 닫히지 않은 caption과 내용이 없는 caption도 그대로 둡니다. 문단은 빈 줄에서 끝납니다.
