@@ -98,7 +98,7 @@ export class SettingsTab extends PluginSettingTab {
 					},
 					{
 						name: 'Leading Symbols',
-						desc: 'Separate commands with spaces. At the start of a row in align, typing => gives \\Rightarrow\\;&. If empty, no symbols are used.',
+						desc: 'Separate commands with spaces. At the start of a row in align, each gets \\;& behind it, as in \\Rightarrow\\;&. If empty, no symbols are used.',
 						control: {
 							type: 'text',
 							key: 'leadingSymbols',
@@ -206,22 +206,6 @@ export class SettingsTab extends PluginSettingTab {
 						control: { type: 'toggle' as const, key: `${CUSTOM}${names.join('\n')}` as const },
 						visible: (): boolean => this.owner.settings.custom,
 					})),
-				],
-			},
-			{
-				type: 'group',
-				...this.headingOf('Captions', ['itemLabel', 'itemPeriod']),
-				items: [
-					{
-						name: 'Number the Next Item',
-						desc: 'In a span whose class is listed in exceptions.ITEM of snippets.js, Enter starts a new line with the next label, such as (b). after (a).',
-						control: { type: 'toggle', key: 'itemLabel' },
-					},
-					{
-						name: 'End Items with a Period',
-						desc: 'In such a span, Enter puts a period behind the item if it has none, and one behind the cursor in the new item.',
-						control: { type: 'toggle', key: 'itemPeriod' },
-					},
 				],
 			},
 			{

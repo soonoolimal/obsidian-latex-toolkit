@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { needsPeriod, nextLabel, openSpans, spanEnd } from '../../../src/core/text/spans';
+import { nextLabel, openSpans } from '../../../src/core/text/spans';
 
 describe('openSpans', () => {
 	it('lists the spans that are not closed yet, the outermost first', () => {
@@ -9,17 +9,6 @@ describe('openSpans', () => {
 		]);
 		expect(openSpans("<span id='a' class='x'>b</span> c")).toEqual([]);
 		expect(openSpans('</span> a')).toEqual([]);
-	});
-});
-
-describe('spanEnd', () => {
-	it.each([
-		['a</span> b', 1],
-		['a <span>b</span> c</span> d', 18],
-		['a b', 3],
-		['', 0],
-	])('finds where the open span ends in %s', (text, end) => {
-		expect(spanEnd(text)).toBe(end);
 	});
 });
 
@@ -38,21 +27,5 @@ describe('nextLabel', () => {
 
 	it.each([['x'], ['(a) x'], ['f(a). x'], ['(ab). x'], ['(z). x'], ['(a).x'], ['']])('finds none in %s', (text) => {
 		expect(nextLabel(text)).toBeNull();
-	});
-});
-
-describe('needsPeriod', () => {
-	it.each([
-		['x', true],
-		['x ', true],
-		['', true],
-		['x,', true],
-		['x.', false],
-		['x. ', false],
-		['x?', false],
-		['x:', false],
-		['($x$).', false],
-	])('%s: %s', (item, expected) => {
-		expect(needsPeriod(item)).toBe(expected);
 	});
 });

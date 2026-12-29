@@ -34,10 +34,6 @@ export interface Settings {
 	custom: boolean;
 	/** The names of that group that are turned off one by one. New names are on. */
 	customOff: string[];
-	/** Whether Enter in a caption with items starts the new line with the next label, as `(b).` after `(a).`. */
-	itemLabel: boolean;
-	/** Whether Enter there ends the item with a period, and puts one behind the cursor in the new item. */
-	itemPeriod: boolean;
 	/** Whether the number of an equation starts with those of the headings above it, as in `1.2.3`. */
 	numberByHeadings: boolean;
 	/** The colour of a citation such as `Eq. 1.1`: a name of the palette or a CSS colour. Empty for Obsidian's accent colour. */
@@ -78,8 +74,6 @@ export const DEFAULT_SETTINGS: Settings = {
 	leadingSymbols: '\\Leftrightarrow \\Rightarrow \\because \\therefore',
 	custom: true,
 	customOff: [],
-	itemLabel: true,
-	itemPeriod: true,
 	numberByHeadings: true,
 	citationColor: '',
 	otherColor: '',
@@ -118,8 +112,6 @@ export function readSettings(data: unknown): Settings {
 		leadingSymbols: typeof leadingSymbols === 'string' ? leadingSymbols : DEFAULT_SETTINGS.leadingSymbols,
 		custom: flag('custom', DEFAULT_SETTINGS.custom),
 		customOff: Array.isArray(customOff) ? customOff.filter((name) => typeof name === 'string') : [],
-		itemLabel: flag('itemLabel', DEFAULT_SETTINGS.itemLabel),
-		itemPeriod: flag('itemPeriod', DEFAULT_SETTINGS.itemPeriod),
 		numberByHeadings: flag('numberByHeadings', DEFAULT_SETTINGS.numberByHeadings),
 		citationColor: typeof citationColor === 'string' ? citationColor.trim() : '',
 		otherColor: typeof otherColor === 'string' ? otherColor.trim() : '',

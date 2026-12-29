@@ -171,7 +171,7 @@ export default {
 			callout: '> [!callout] $0\n> \n> $1',
 			'call-center': '> [!center] \n> $0',
 			'css-caption': '<span class="caption">$0\n</span>$1',
-			'css-math-caption': '<span class="math-caption">(${0:a}). $1.$2\n</span>$3',
+			'css-math-caption': '<span class="math-caption">(${0:a}). $1\n</span>$2',
 		},
 	},
 

@@ -66,7 +66,6 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 				getTables: () => this.snippets.names,
 				measureBrackets,
 				getCasesComma: () => this.settings.casesComma,
-				getItemOptions: () => ({ label: this.settings.itemLabel, period: this.settings.itemPeriod }),
 			}),
 		);
 		this.registerEditorExtension(formulaHighlight);
