@@ -1233,10 +1233,12 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 | `See $\ref{eq:7}$.`<br>`$$`<br>`x`<br>`\tag{7}`<br>`$$` | `See $\ref{eq:1}$.`<br>`$$`<br>`x`<br>`\tag{1}`<br>`$$` | `Numbered 1 equation.`<br>`Updated 1 citation in this note.` |
 | `$\ref{eq:6, 4}$ and $\ref{eq:4~6}$`<br>`$$`<br>`x`<br>`\tag{4}`<br>`$$`<br>`$$`<br>`y`<br>`\tag{5}`<br>`$$`<br>`$$`<br>`z`<br>`\tag{6}`<br>`$$` | `$\ref{eq:3, 1}$ and $\ref{eq:1~3}$`<br>`$$`<br>`x`<br>`\tag{1}`<br>`$$`<br>`$$`<br>`y`<br>`\tag{2}`<br>`$$`<br>`$$`<br>`z`<br>`\tag{3}`<br>`$$` | `Numbered 3 equations.`<br>`Updated 2 citations in this note.` |
 | `$\ref{eq:5}$`<br>`$$`<br>`x`<br>`\tag{5}`<br>`$$`<br>`$$`<br>`y`<br>`\tag{5}`<br>`$$` | `$\ref{eq:1}$`<br>`$$`<br>`x`<br>`\tag{1}`<br>`$$`<br>`$$`<br>`y`<br>`\tag{2}`<br>`$$` | `Numbered 2 equations.`<br>`Updated 1 citation in this note.`<br>`More than one equation had the number 5. Its citations now point to the first one.` |
+| `$\ref{eq:1,2}$ and $\ref{eq: 1 ,  2 }$`<br>`$$`<br>`x`<br>`\tag{1}`<br>`$$`<br>`$$`<br>`y`<br>`\tag{2}`<br>`$$` | `$\ref{eq:1, 2}$ and $\ref{eq:1, 2}$`<br>`$$`<br>`x`<br>`\tag{1}`<br>`$$`<br>`$$`<br>`y`<br>`\tag{2}`<br>`$$` | `All 2 equations have their numbers already.`<br>`Updated 2 citations in this note.` |
 
 - 목록 `1.1, 1.2`와 범위 `1.1~3`도 고칩니다. 범위는 풀어서 고친 뒤, 이어지는 번호끼리 다시 묶습니다.
 - 다른 노트는 이 노트의 수식을 `[^1]: [[노트]]`라는 각주와 `$\ref{eq:1^{1.1}}$`로 인용합니다. 이 노트를 링크한 노트에서 그런 인용을 찾아 고칩니다.
 - 같은 번호가 두 수식에 있었으면 인용은 첫 수식을 따라가고, 알림으로 알려 줍니다.
+- 이 노트의 인용은 공백도 바로잡습니다. 쉼표 뒤에 한 칸을 두고, 그 밖의 공백은 지웁니다(15.3). 번호가 바뀌지 않는 인용도 같습니다. 붙여 넣은 인용과 예전에 적은 인용이 이렇게 한 모양이 됩니다. 다른 노트의 인용은 번호만 고칩니다.
 - 코드 블록과 인라인 코드 안의 `\ref`는 고치지 않습니다.
 
 ### 13.6 되돌리기와 커서
@@ -1375,18 +1377,23 @@ Obsidian이 인라인 수식을 그리는 곳이면 어디서나 보입니다.
 
 ### 15.3 여러 번호
 
-번호 뒤에서 `,`를 치면 `, `가 되고, 목록이 다시 열립니다. 바로 이어서 Space를 쳐도 공백은 한 칸입니다.
+`\ref{eq:…}` 안의 공백은 쉼표 뒤의 한 칸뿐입니다. 화면에 `Eq. 1.1, 1.3`으로 보이는 그대로 적는 것이고([editing-rules.md](editing-rules.md) 3.10), 공백을 치는 방법에 따라 같은 인용이 다르게 적히지 않게 합니다.
+
+- `,`를 치면 `, `가 되고, 목록이 다시 열립니다.
+- Space는 인용 안 어디에서도 아무것도 넣지 않습니다.
+- `, ` 뒤의 Backspace는 쉼표와 공백을 함께 지웁니다.
 
 | 치는 것 | 노트 | 목록 | 설명 |
 |---|---|---|---|
 | `Eq.` Space Enter `,` | `$\ref{eq:1.1, ‸}$` | Eq. 1.2, Eq. 1.3, Eq. 1.1.1, Eq. 2 |  |
-| `Eq.` Space Enter `,` Space | `$\ref{eq:1.1, ‸}$` | Eq. 1.2, Eq. 1.3, Eq. 1.1.1, Eq. 2 | 위와 같습니다. |
+| `Eq.` Space Enter `,` Space | `$\ref{eq:1.1, ‸}$` | Eq. 1.2, Eq. 1.3, Eq. 1.1.1, Eq. 2 | Space는 넣지 않습니다. |
+| `Eq.` Space `1.1` Space | `$\ref{eq:1.1‸}$` | Eq. 1.1, Eq. 1.1.1 | 번호 뒤에서도 같습니다. |
 | `Eq.` Space Enter `,` Enter `,` Enter Tab `.` | `$\ref{eq:1.1, 1.2, 1.3}$.‸` | *(닫힘)* |  |
 | `Eq.` Space `1.1,1.3` Tab | `$\ref{eq:1.1, 1.3}$‸` | *(닫힘)* | 번호를 손으로 쳐도 같습니다. |
-| `Eq.` Space Enter `,` Backspace | `$\ref{eq:1.1,‸}$` | Eq. 1.2, Eq. 1.3, Eq. 1.1.1, Eq. 2 | Backspace는 공백과 쉼표를 하나씩 지웁니다. |
-| `Eq.` Space `,` | `$\ref{eq:,‸}$` | Eq. 1.1, Eq. 1.2, Eq. 1.3, Eq. 1.1.1, Eq. 2 | 번호가 없는 곳의 쉼표는 그대로입니다. |
+| `Eq.` Space Enter `,` Backspace | `$\ref{eq:1.1‸}$` | Eq. 1.1, Eq. 1.1.1 | 쉼표와 공백을 함께 지웁니다. |
 
-- 이 동작은 `\ref{eq:…}` 안에서만 있습니다. 다른 수식과 본문의 쉼표는 그대로입니다.
+- 이 동작은 `\ref{eq:…}` 안에서만 있습니다. 다른 수식과 본문의 쉼표와 공백은 그대로입니다.
+- 붙여 넣은 인용의 공백은 `Autonumber equations`가 바로잡습니다(13.5).
 
 ### 15.4 목록의 크기
 
