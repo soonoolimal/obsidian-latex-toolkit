@@ -6,18 +6,18 @@ import {
 	type Plugin,
 	PluginSettingTab,
 	type Setting,
+	type SettingDefinition,
 	type SettingDefinitionItem,
 	type TextComponent,
 } from 'obsidian';
 import { hasLabel, SIZES, type Size } from '../core/display/label-size';
 import type { PaletteColor } from '../core/display/palette';
+import { ENVIRONMENTS, readEnvironments } from '../core/display/row-gap';
 import { FLASH_DEFAULT, OTHER_DEFAULT } from '../core/equations/citations';
 import {
 	checkBlockSize,
-	checkEnvironments,
 	checkListSize,
 	checkLabelSize,
-	checkLeadingSymbols,
 	checkNoteWords,
 	checkPaletteColor,
 	checkRowGapSize,
@@ -27,9 +27,12 @@ import {
 	HEADING_LEVELS,
 	type HeadingLevels,
 	type LabelSize,
+	NOTE_WORDS,
 	readSettings,
+	readWords,
 	type Settings,
 } from '../core/settings';
+import { relationsOf } from '../core/snippets/table';
 import type { SnippetEntry } from '../core/snippets/validate';
 
 /** The plugin, which keeps the settings and puts them to use. */
@@ -56,10 +59,44 @@ const VIEW = 'view:snippets';
 /** The class of the row that shows snippets.js (styles.css). */
 const SNIPPETS = 'latex-toolkit-snippets';
 
+/**
+ * The classes of a setting whose items are chosen from a list (styles.css): its row, the chosen
+ * items there, and the row below, with the list, the field for more items and what is wrong with them.
+ */
+const PICK = 'latex-toolkit-pick';
+const CHOSEN = 'latex-toolkit-chosen';
+const CHOICES = 'latex-toolkit-choices';
+const CHOICE_BOX = 'latex-toolkit-choice-box';
+const CHOICE_LIST = 'latex-toolkit-choice-list';
+const CHOICE_OWN = 'latex-toolkit-choice-own';
+const CHOICE_ERROR = 'latex-toolkit-choice-error';
+
 type ControlKey = keyof Settings | `${typeof CUSTOM}${string}` | typeof VIEW;
+
+/** The settings whose items are chosen from a list. Each is kept as a text with spaces between the items. */
+type ListKey = 'noteWords' | 'leadingSymbols' | 'rowGapEnvironments';
+
+interface PickList {
+	key: ListKey;
+	name: string;
+	desc: string;
+	/** What the list offers, in its order. Chosen items that are not among them stand behind them. */
+	offered: string[];
+	/** Reads the items of the setting. */
+	read?: (text: string) => Iterable<string>;
+	/** With it, the list ends with a field for items of one's own. */
+	own?: {
+		placeholder: string;
+		/** What is wrong with a text of items, or `null`. */
+		check: (text: string) => string | null;
+	};
+	visible?: () => boolean;
+}
 
 export class SettingsTab extends PluginSettingTab {
 	private showsSnippets = false;
+	/** The lists that are unfolded. Like the text of snippets.js, none is when Obsidian starts. */
+	private readonly openLists = new Set<ListKey>();
 	/** Where snippets.js is shown. Each drawing of the screen makes a new one. */
 	private snippetsEl: HTMLElement | null = null;
 
@@ -70,6 +107,7 @@ export class SettingsTab extends PluginSettingTab {
 	getSettingDefinitions(): SettingDefinitionItem<ControlKey>[] {
 		const { settings, formulaNames, customNames } = this.owner;
 		const notes = formulaNames.filter(({ group }) => group === 'env.annotations').map(({ name }) => name);
+		const isName = (word: string): boolean => formulaNames.some(({ name }) => name === word);
 		const hasGap = (): boolean => this.owner.settings.rowGap;
 		// Whether an entry repeats another one depends on the whole list.
 		const checkLabelSizes: (() => void)[] = [];
@@ -84,31 +122,25 @@ export class SettingsTab extends PluginSettingTab {
 						desc: 'Shift+Enter ends each row of cases with a comma.',
 						control: { type: 'toggle', key: 'casesComma' },
 					},
-					{
+					...this.pickList({
+						key: 'noteWords',
 						name: 'Words for Notes',
-						desc: 'Separate words with spaces. Typing where gives \\text{where }. If empty, no words are used.',
-						control: {
-							type: 'text',
-							key: 'noteWords',
-							placeholder: 'None',
-							validate: (value) => checkNoteWords(value, (word) => formulaNames.some(({ name }) => name === word)) ?? undefined,
-						},
-					},
+						desc: 'Typing a chosen word such as where gives \\text{where }. If none is chosen, no words are used.',
+						// A name of snippets.js goes first, so a word like it would do nothing.
+						offered: NOTE_WORDS.filter((word) => !isName(word)),
+						own: { placeholder: 'Add a word', check: (words) => checkNoteWords(words, isName) },
+					}),
 					{
 						name: 'Column for Notes',
 						desc: `Puts && (align and its variants), & (cases) or \\qquad (elsewhere) before ${listOf([...notes, 'the words above'])}.`,
 						control: { type: 'toggle', key: 'annotationPrefix' },
 					},
-					{
+					...this.pickList({
+						key: 'leadingSymbols',
 						name: 'Leading Symbols',
-						desc: 'Separate commands with spaces. At the start of a row in align, each gets \\;& behind it, as in \\Rightarrow\\;&. If empty, no symbols are used.',
-						control: {
-							type: 'text',
-							key: 'leadingSymbols',
-							placeholder: 'None',
-							validate: (value) => checkLeadingSymbols(value) ?? undefined,
-						},
-					},
+						desc: 'At the start of a row in align, a chosen symbol gets \\;& behind it, as in \\Rightarrow\\;&. The list holds the relation symbols that snippets.js has names for. If none is chosen, no symbols are used.',
+						offered: relationsOf(formulaNames),
+					}),
 				],
 			},
 			{
@@ -126,17 +158,14 @@ export class SettingsTab extends PluginSettingTab {
 						control: { type: 'text', key: 'rowGapSize', validate: (value) => checkRowGapSize(value) ?? undefined },
 						visible: hasGap,
 					},
-					{
+					...this.pickList({
+						key: 'rowGapEnvironments',
 						name: 'Environments',
-						desc:
-							'Separate names with spaces. Supported: align, gather, cases, split, multline, alignat, flalign, eqnarray, array, and matrices such as bmatrix. Each includes its * version. Versions with -ed, such as aligned, can be added too.',
-						control: {
-							type: 'text',
-							key: 'rowGapEnvironments',
-							validate: (value) => checkEnvironments(value) ?? undefined,
-						},
+						desc: 'The rows of the chosen environments get the gap. Each includes its * version. If none is chosen, no gap is shown.',
+						offered: ENVIRONMENTS,
+						read: readEnvironments,
 						visible: hasGap,
-					},
+					}),
 				],
 			},
 			{
@@ -354,6 +383,110 @@ export class SettingsTab extends PluginSettingTab {
 	private async fillSnippets(): Promise<void> {
 		const text = await this.owner.readSnippetsFile();
 		this.snippetsEl?.setText(text);
+	}
+
+	/**
+	 * A setting whose items are chosen from a list, in two rows: the row of the setting, which shows
+	 * the chosen items, and below it the list, which a click on the row unfolds. Each click in the
+	 * list is saved at once. Obsidian has no control that chooses several items.
+	 */
+	private pickList({ key, name, desc, offered, read = readWords, own, visible = () => true }: PickList): SettingDefinition<ControlKey>[] {
+		const chosen = (): string[] => [...new Set(read(this.owner.settings[key]))];
+		// The row of the setting fills this in for the row of the list.
+		let showChosen = (): void => {};
+		const choose = (items: string[]): void => {
+			void this.owner.changeSettings({ [key]: items.join(' ') });
+			showChosen();
+		};
+		return [
+			{
+				name,
+				desc,
+				visible,
+				render: (setting: Setting) => {
+					setting.settingEl.addClass(PICK);
+					const chosenEl = setting.controlEl.createDiv(CHOSEN);
+					showChosen = (): void => {
+						const items = chosen();
+						chosenEl.empty();
+						for (const item of items) chosenEl.createSpan({ text: item });
+						if (items.length === 0) chosenEl.setText('None');
+						setting.setErrorMessage(own?.check(this.owner.settings[key]) ?? null);
+					};
+					showChosen();
+					setting.addExtraButton((arrow) => {
+						const showArrow = (): void => {
+							const isOpen = this.openLists.has(key);
+							arrow.setIcon(isOpen ? 'chevron-up' : 'chevron-down').setTooltip(isOpen ? 'Hide the list' : 'Show the list');
+						};
+						showArrow();
+						setting.settingEl.addEventListener('click', () => {
+							if (!this.openLists.delete(key)) this.openLists.add(key);
+							showArrow();
+							this.refreshDomState();
+						});
+					});
+				},
+			},
+			{
+				name: `${name}: list`,
+				searchable: false,
+				visible: () => visible() && this.openLists.has(key),
+				render: (setting: Setting) => this.renderChoices(setting, [...new Set([...offered, ...chosen()])], chosen, choose, own),
+			},
+		];
+	}
+
+	/**
+	 * A row that is nothing but a list: a checkbox for each item, and with `own` a field for more.
+	 *
+	 * @param chosen The chosen items as they are now.
+	 * @param choose Takes the chosen items after a click.
+	 */
+	private renderChoices(
+		setting: Setting,
+		items: string[],
+		chosen: () => string[],
+		choose: (items: string[]) => void,
+		own: PickList['own'],
+	): void {
+		setting.settingEl.addClass(CHOICES);
+		const box = setting.settingEl.createDiv(CHOICE_BOX);
+		const list = box.createDiv(CHOICE_LIST);
+		const checkboxes = new Map<string, HTMLInputElement>();
+		const offer = (item: string): HTMLInputElement => {
+			const label = list.createEl('label');
+			const checkbox = label.createEl('input', { type: 'checkbox' });
+			label.createSpan({ text: item });
+			checkbox.addEventListener('change', () => {
+				choose(checkbox.checked ? [...chosen(), item] : chosen().filter((other) => other !== item));
+			});
+			checkboxes.set(item, checkbox);
+			return checkbox;
+		};
+		for (const item of items) offer(item).checked = chosen().includes(item);
+		if (!own) return;
+
+		const line = box.createDiv(CHOICE_OWN);
+		const field = line.createEl('input', { type: 'text', placeholder: own.placeholder });
+		const button = line.createEl('button', { text: 'Add' });
+		const errorEl = box.createDiv(CHOICE_ERROR);
+		const add = (): void => {
+			const added = [...new Set(readWords(field.value))];
+			const error = own.check(added.join(' '));
+			errorEl.setText(error ?? '');
+			if (error !== null) return;
+			field.value = '';
+			const fresh = added.filter((item) => !chosen().includes(item));
+			for (const item of fresh) (checkboxes.get(item) ?? offer(item)).checked = true;
+			if (fresh.length > 0) choose([...chosen(), ...fresh]);
+		};
+		button.addEventListener('click', add);
+		field.addEventListener('input', () => errorEl.setText(''));
+		field.addEventListener('keydown', (event) => {
+			// Enter may also end the composition of a letter, as in Korean.
+			if (event.key === 'Enter' && !event.isComposing) add();
+		});
 	}
 
 	/**

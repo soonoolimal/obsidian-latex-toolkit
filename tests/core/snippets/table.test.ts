@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { buildTables } from '../../../src/core/snippets/table';
+import { NOTE_WORDS } from '../../../src/core/settings';
+import { buildTables, relationsOf } from '../../../src/core/snippets/table';
 import type { SnippetEntry } from '../../../src/core/snippets/validate';
-import { data, tables } from '../../snippets';
+import { data, leadingSymbols, tables } from '../../snippets';
 
 function text(name: string): string | null {
 	const output = tables.inline.outputOf(name);
@@ -86,5 +87,44 @@ describe('buildTables', () => {
 
 	it('has no leading symbols unless they are given', () => {
 		expect(buildTables(data).block.outputOf('<>')).toEqual({ kind: 'text', text: '\\Leftrightarrow' });
+	});
+
+	it('leaves the words that the settings offer for notes to them', () => {
+		expect(NOTE_WORDS.filter((word) => buildTables(data).block.names.has(word))).toEqual([]);
+	});
+});
+
+describe('relationsOf', () => {
+	const entry = (name: string, group: string, category: string | null, result = name): SnippetEntry => ({
+		name,
+		group,
+		category,
+		result: { block: result, inline: result },
+		line: 0,
+	});
+
+	it('lists the relations that names stand for, in the order of the file', () => {
+		const entries = [
+			entry('alpha', 'math.names', 'LETTER'),
+			entry('leq', 'math.names', 'REL'),
+			// Stands before a relation, and is none itself.
+			entry('not', 'math.names', 'REL'),
+			entry('times', 'math.names', 'BIN'),
+			entry('inn', 'math.aliases', null, '\\in'),
+			entry('<=', 'math.aliases', null, '\\leq'),
+			// More than the relation.
+			entry('nonzero', 'math.aliases', null, '\\neq 0'),
+			entry('cause', 'env.annotations', null, '\\because'),
+			// A key on a selection, which is no name.
+			entry('T', 'math.visual', null, '\\to'),
+		];
+		expect(relationsOf(entries)).toEqual(['\\leq', '\\in', '\\because']);
+	});
+
+	it('has the default leading symbols among those of the real file', () => {
+		const relations = relationsOf(data.entries);
+		expect(relations).toEqual(expect.arrayContaining(leadingSymbols));
+		expect(relations).toContain('\\rightarrow');
+		expect(relations).not.toContain('\\not');
 	});
 });
