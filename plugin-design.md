@@ -100,9 +100,9 @@ src/
    ├─ bracket-size.ts       MathJax로 괄호의 크기 재기
    ├─ status-bar.ts         커서의 상황 표시
    ├─ note-file.ts          노트의 파일 읽기와 쓰기
-   ├─ captions.ts           명령 "Format captions": 노트의 caption 고치기
+   ├─ captions.ts           명령 "Format captions in current file": 노트의 caption 고치기
    ├─ equations/
-   │  ├─ numbering.ts       명령 "Autonumber equations": 노트와 다른 노트의 인용 고치기
+   │  ├─ numbering.ts       명령 "Autonumber equations in current file": 노트와 다른 노트의 인용 고치기
    │  ├─ citations.ts       인용을 `Eq. 1.1`로 그리기, 수식이 없는 번호 표시하기
    │  ├─ completion.ts      인용의 번호를 고르는 목록
    │  ├─ entry.ts           목록과 미리보기의 항목 그리기
@@ -158,6 +158,12 @@ $$r_t = r_{t-1}\,k_t, \qquad D_t = R(C(r_t);\ c)$$
   - `set`에서 `\{‸\}`가 나오지만, 이어서 `minus`를 치면 틀이 물러나고 `\setminus`가 됩니다. `var`와 `varphi`도 같습니다.
   - 물러난 틀은 실행 취소 기록에도 남지 않습니다. `\setminus` 직후의 Ctrl+Z는 `setminus`입니다.
 - 첫 칸이 수식이 아니면(`\text{}`, 색 이름) 묶음은 거기서 닫히고, 그 뒤의 글자는 보통의 입력입니다.
+- 글을 적는 자리(`\text{…}` 등)에서는 묶음을 시작하지 않습니다. 예외는 `\`를 붙여야 하는 기호(`NameTable.escapes`, 지금의 `snippets.js`에서는 `%`)를 칠 때입니다.
+  - 그 기호에서 시작하는 묶음을 만듭니다. `getPlace`가 커서 앞의 글을 묶음에 넣지 않으므로(`line`을 비워서 냅니다), 앞의 공백과 글자는 묶음의 범위 밖이고 바뀔 수 없습니다.
+  - 다시 그릴 때는 조각마다 그 자리가 글인지 묻고(`render.ts`의 `spotAt`), 글이면 이 기호에만 `\`를 붙입니다(`written`). 뒤에 친 글자는 글 안의 조각이므로 친 대로 남습니다.
+  - Backspace와 Ctrl+Z는 묶음의 규칙 그대로여서 따로 만든 것이 없습니다. `\%`는 친 글자 하나(`%`)의 결과이므로 통째로 지워지고, 직후의 Ctrl+Z는 `%`로 되돌립니다.
+  - 기준을 `snippets.js`의 약어로 둔 것은, 수식에서 `%`를 바꾸는 약어를 지우면 글에서도 바꾸지 않아야 하기 때문입니다. 대상을 TeX의 특수 문자(`# $ % & _ { }`)로 좁힌 것은, `\`를 붙인 것이 그 문자 자신을 뜻하는 경우가 이들뿐이기 때문입니다. `\|`는 `|`가 아닌 다른 기호입니다.
+  - 커서 바로 앞이 직접 친 `\` 하나이면 기호는 이미 `\`를 가진 것이므로 묶음을 만들지 않습니다.
 
 ### 2.3 결과 만들기
 
@@ -186,7 +192,7 @@ $$r_t = r_{t-1}\,k_t, \qquad D_t = R(C(r_t);\ c)$$
 
 본문에서는 끊지 않습니다. 커서 앞의 글자와 맞는 이름 중 가장 긴 것 하나를 찾는 별도의 짧은 경로입니다(`editor/text.ts`). 한글을 조합하는 중에는 동작하지 않습니다.
 
-Enter는 한 곳에서만 받습니다(`enterInSpan`). 커서가 있는 문단을 빈 줄(`BLANK_LINE`, 16장)까지 거슬러 읽어, `exceptions.BR`이나 `exceptions.ITEM`의 class를 가진 `<span>`이 열려 있는지 봅니다(`core/text/spans.ts`의 `openCaption`, 안쪽 것이 우선). `BR`이면 `<br>`을 넣고, `ITEM`이면 줄바꿈, 줄 앞의 표시(callout, 목록), 다음 번호(`nextLabel`)를 한 번에 넣습니다. 무엇이 번호인지는 명령 `Format captions`와 같은 함수(`labelsOf`, 16장)가 읽습니다. 그 밖에서는 `null`을 돌려주어 Obsidian이 처리합니다. 바꾼 것은 본문의 이름과 같은 기록(`TextRun`)으로 남겨서, 직후의 Backspace가 지운 공백까지 되돌립니다. 기록의 `typed` 끝에 줄 끝 글자를 두므로 이 기록은 다른 이름으로 이어지지 않습니다.
+Enter는 한 곳에서만 받습니다(`enterInSpan`). 커서가 있는 문단을 빈 줄(`BLANK_LINE`, 16장)까지 거슬러 읽어, `exceptions.BR`이나 `exceptions.ITEM`의 class를 가진 `<span>`이 열려 있는지 봅니다(`core/text/spans.ts`의 `openCaption`, 안쪽 것이 우선). `BR`이면 `<br>`을 넣고, `ITEM`이면 줄바꿈, 줄 앞의 표시(callout, 목록), 다음 번호(`nextLabel`)를 한 번에 넣습니다. 무엇이 번호인지는 명령 `Format captions in current file`과 같은 함수(`labelsOf`, 16장)가 읽습니다. 그 밖에서는 `null`을 돌려주어 Obsidian이 처리합니다. 바꾼 것은 본문의 이름과 같은 기록(`TextRun`)으로 남겨서, 직후의 Backspace가 지운 공백까지 되돌립니다. 기록의 `typed` 끝에 줄 끝 글자를 두므로 이 기록은 다른 이름으로 이어지지 않습니다.
 
 - 이름을 다 친 상태를 먼저 문서에 적고, 그다음 결과로 바꿉니다. 둘을 실행 취소 기록에 따로 남기므로, 나중에 Ctrl+Z로 돌아와도 `$$`의 바로 앞은 `mk`입니다.
 - 바꾼 이름은 커서를 옮기기 전까지 기억합니다. Backspace가 글자 하나를 되돌리는 데 쓰고, `<-` 다음에 `<->`처럼 더 긴 이름이 완성되는 경우에도 씁니다.
@@ -231,6 +237,7 @@ Enter는 한 곳에서만 받습니다(`enterInSpan`). 커서가 있는 문단�
 - 주석의 끝은 MathJax 4.1.3이 읽는 대로 정합니다. MathJax는 명령의 인자(`GetArgument`)를 중괄호의 짝만 세어 먼저 잘라 내고, 그때는 `%`를 보통 글자로 봅니다. `%`가 줄의 끝까지를 지우는 것은 수식을 차례로 읽는 동안뿐입니다. 그래서 인자인 `{…}` 안의 주석은 그 인자를 닫는 `}` 앞에서 끝나고, 그 밖(`_{…}`, 환경의 본문, 맨 바깥)에서는 줄의 끝까지입니다. `{`가 인자를 여는지는 바로 앞이 영문자 명령어, `]`, 인자를 닫은 `}`인지로 정하고, 인자 안의 `{…}`는 모두 인자로 봅니다. 명령마다 인자의 수를 적은 표를 두지 않으려고 이렇게 정했고, 이 때문에 MathJax와 달라지는 경우는 [features.md](features.md) 12장에 있습니다.
 - 닫히지 않은 `\verb`는 `\verb`가 있는 줄의 끝까지로 읽습니다. MathJax가 거부하는 수식이지만 두 가지 때문에 범위가 필요합니다. 치는 도중에는 닫는 글자가 아직 없으므로, 커서 앞의 글을 `\verb`의 글자로 읽어야 친 대로 둘 수 있습니다. 그리고 번호 매기기가 다음 줄에 넣는 `\tag`는 그 범위 밖에 있어야, 다시 실행했을 때 읽혀서 하나 더 붙지 않습니다.
 - 커서가 주석이나 `\verb` 안에 있으면 `scanTex`는 `mode: 'name'`(친 대로 두는 자리)을 답합니다(`unreadAt`). 묶음을 다시 그릴 때도 조각마다 그 자리가 수식인지 묻고(`core/engine/render.ts`의 `spotAt`), 아니면 조각을 친 글자 그대로 두고 공백도 넣지 않습니다. 그래서 묶음 도중에 친 `%` 뒤의 글자도, Backspace로 다시 그릴 때도 결과가 같습니다.
+- Obsidian의 MathJax는 `textmacros`를 씁니다. `\text{…}`, `\textbf{…}`, `\mbox{…}`, `\fbox{…}`, `\colorbox`의 글 안도 TeX의 글로 읽으므로, 거기서도 `%`는 주석이고 `_`, `^`, `#`, `&`는 오류이며 `\%`, `\_`, `\#`, `\&`, `\$`, `\{`, `\}`가 그 문자를 그립니다. Obsidian 1.16.2에서 `$\text{a_b}$`가 오류로 그려지는 것, 그리고 node에서 돌린 MathJax 4.1.3에 `textmacros`를 넣었을 때와 뺐을 때의 차이로 확인했습니다. `scanTex`의 `mode: 'text'`가 이 자리이고, 2.2의 `\`를 붙이는 기호가 여기서 동작하는 근거입니다. `\tag{…}`도 MathJax는 글로 읽지만 플러그인은 이름을 적는 자리(`'name'`)로 두어 친 대로 남깁니다.
 - 환경의 첫 행은 `\begin{...}`의 인수가 끝난 뒤에 시작합니다. `\begin{array}{cc}`, `\begin{alignat}{2}`의 `{cc}`, `{2}`는 행의 내용이 아닙니다.
 
 Obsidian 1.16.2에서 확인한 구조는 다음과 같습니다. 문서로 공개된 것이 아니므로, 버전을 올린 뒤 이상하면 명령 `Copy diagnostics`로 다시 확인합니다.
@@ -364,16 +371,18 @@ Tab, Enter, Shift+Enter는 다른 플러그인이나 Obsidian의 동작(표, 목
 
 Equation Citator에서 가져오는 부분은 층마다 `equations`라는 폴더에 둡니다(`core/equations/`, `obsidian/equations/`, 편집기 코드가 생기면 `editor/equations/`). Latex Suite에서 가져온 부분과 폴더로 구분하면서, 층 사이의 규칙은 그대로 지킵니다. 두 부분이 함께 쓰는 것은 수식 문자열을 읽는 `core/tex/`와 설정뿐입니다.
 
-명령 `Autonumber equations`는 노트 전체의 글을 받아 "고칠 곳의 목록"과 알림에 쓸 줄을 내는 함수 하나(`core/equations/plan.ts`의 `planNumbering`)를 부릅니다. 편집기와 Obsidian을 모르는 함수이므로, 규칙은 모두 자동 시험으로 확인합니다. 동작은 [features.md](features.md) 13장, 규칙은 [editing-rules.md](editing-rules.md) 3.9에 있습니다.
+명령 `Autonumber equations in current file`은 노트 전체의 글을 받아 "고칠 곳의 목록"과 알림에 쓸 줄을 내는 함수 하나(`core/equations/plan.ts`의 `planNumbering`)를 부릅니다. 편집기와 Obsidian을 모르는 함수이므로, 규칙은 모두 자동 시험으로 확인합니다. 동작은 [features.md](features.md) 13장, 규칙은 [editing-rules.md](editing-rules.md) 3.9에 있습니다.
 
 | 단계 | 파일 | 하는 일 |
 |---|---|---|
-| 1 | `note.ts` | 노트를 줄 단위로 읽어 제목과 별행 수식을 차례로 냅니다. frontmatter, 코드 블록, 인라인 코드, `%%`와 `<!-- -->` 주석, 인라인 수식을 건너뛰고, 각주(`[^이름]:` 줄부터 다음 빈 줄까지, 그 뒤로는 들여 쓴 줄)의 수식은 내지 않습니다. 수식마다 줄 앞에 이어 갈 글자(`> `, 들여쓰기)와, 글과 같은 줄에 있는지를 함께 냅니다. |
+| 1 | `note.ts` | 노트를 줄 단위로 읽어 제목(`#`의 수와 그 뒤의 글)과 별행 수식을 차례로 냅니다. frontmatter, 코드 블록, 인라인 코드, `%%`와 `<!-- -->` 주석, 인라인 수식을 건너뛰고, 각주(`[^이름]:` 줄부터 다음 빈 줄까지, 그 뒤로는 들여 쓴 줄)의 수식은 내지 않습니다. 수식마다 줄 앞에 이어 갈 글자(`> `, 들여쓰기)와, 글과 같은 줄에 있는지를 함께 냅니다. |
 | 2 | `tags.ts` | 수식 하나를 받아 번호를 넣은 수식을 냅니다. 수식을 "번호를 하나씩 갖는 단위"로 나누고, `\tag`를 단위마다 모은 뒤, 단위의 끝에 줄을 바꿔 다시 적습니다. |
-| 3 | `number.ts` | 제목을 세어 다음 번호를 만들고, 수식마다 2단계를 불러 결과를 모읍니다. 바뀐 번호의 표(옛 번호 → 새 번호)도 만듭니다. 설정 Number by Headings를 끄면 제목을 세지 않으므로 번호가 1, 2, 3이 됩니다. |
+| 3 | `number.ts` | 제목을 세어 다음 번호를 만들고, 수식마다 2단계를 불러 결과를 모읍니다. 바뀐 번호의 표(옛 번호 → 새 번호)도 만듭니다. 제목을 세는 방법은 `HeadingRule`로 받습니다: 번호가 따르는 단계 수(`levels`)와, 첫 제목의 숫자에서 시작할지(`fromFirst`). |
 | 4 | `citations.ts` | 그 표로 인용을 고칩니다. 무엇이 인용인지는 13장의 정의 하나(`citationOf`)가 정합니다. 묶음은 쉼표로 나누고, 범위는 풀어서 고친 뒤 다시 묶습니다. 번호가 하나도 바뀌지 않는 항목은 적힌 대로 둡니다. 이 노트에서는 인용의 공백도 고쳐 적습니다(`tidy`: 쉼표 뒤에 한 칸, 그 밖에는 없음). |
 | 5 | `plan.ts` | 3과 4를 차례로 불러 변경을 노트의 순서로 모으고, 알림이 알려 줄 줄을 찾습니다: 고친 뒤에도 수식이 없는 번호를 가리키는 인용, 그리고 수식이 없던 번호를 가리켰는데 이제 그 번호의 수식이 생긴 인용. 뒤의 것은 고치기 전과 후의 번호 목록을 비교해 "새로 생긴 번호"를 구하고, 고치기 전의 글에서 그 번호를 가리키는 인용을 찾습니다. |
 | 6 | `obsidian/equations/numbering.ts` | 5의 변경을 편집기에 한 번에 넣고(읽기 모드에서는 파일에 적고), 이 노트를 링크한 노트의 파일을 고치고, 알림을 띄웁니다. |
+
+**제목 세기.** `number.ts`의 `Sections`가 열려 있는 제목을 스택으로 가집니다. 새 제목은 자기와 같거나 더 깊은 제목을 닫고 들어가며, 그때의 스택 깊이가 그 제목의 단계입니다. `#`의 개수가 아니라 깊이로 세므로, 단계를 건너뛴 제목(`#` 아래의 `###`)에도 빈 자리가 생기지 않습니다. 번호는 단계마다 둔 셈(`counts`)의 앞부분에, 가장 안쪽의 센 제목 아래에서 몇 번째 수식인지를 붙인 것입니다. 두 수식의 번호는 감싸는 제목이 다르면 앞부분이 다르고 같으면 순서가 다르므로, 제목이 어떻게 섞여 있어도 겹치지 않습니다. 그래서 제목의 순서를 검사하거나 경고하지 않습니다. 고른 단계 수보다 깊은 제목은 자리를 더하지 않고 순서도 새로 시작하지 않습니다. `levels`가 0이면 모든 수식을 "첫 제목 위"와 같은 셈 하나로 셉니다. `fromFirst`는 첫 단계의 셈을 첫 제목의 숫자 바로 앞에서 시작하게 할 뿐이므로, 그 뒤의 제목은 적힌 숫자와 관계없이 하나씩 올라갑니다. 숫자를 읽는 식(`numberOf`)은 CommonMark가 번호 목록의 표시로 읽는 모양(숫자 1~9자리와 마침표, 그 뒤의 공백이나 줄의 끝)과 같습니다. 단계 수의 상한 3은 `core/settings.ts`의 `HEADING_LEVELS`에만 있고, 세는 쪽에는 상한이 없습니다.
 
 **단위.** 2단계의 핵심입니다. 수식 전체가 `\tag`를 안에 둘 수 있는 환경 하나이면 행마다 단위 하나이고, 그 뒤에 "`\end` 뒤"라는 단위가 하나 더 있습니다. 그 밖의 수식은 전체가 단위 하나입니다. `multline`과 `equation`은 안에 `\tag`를 두지만 번호가 하나이므로, 행으로 나누지 않습니다. 행을 나누는 `\\`는 그 환경 바로 안에 있고 중괄호 밖에 있는 것만 셉니다. 그래서 `align*` 안의 `cases`가 가진 `\\`는 행을 나누지 않습니다. 주석과 `\verb`는 3장의 읽기 하나(`maskUnread`)로 읽습니다. 주석은 MathJax가 읽지 않으므로 단위를 나눌 때 없는 것이고, `\verb`의 글자는 MathJax가 그리므로 행의 내용입니다. 둘 다 그 안에 적힌 `\tag`와 `\\`는 읽지 않습니다.
 
@@ -417,7 +426,7 @@ Equation Citator에서 가져오는 부분은 층마다 `equations`라는 폴더
 
 끼워 넣은 노트(`![[노트]]`)의 인용은 그 노트의 번호로 판단해야 하므로, post processor가 인용마다 노트의 경로를 기억해 두고 편집기 extension은 다른 노트의 인용을 건드리지 않습니다. 노트의 번호는 `noteLabels`가 12장의 `note.ts`와 `tags.ts`로 읽습니다. 수식의 글은 번호 목록의 `candidates`와 같은 함수(`formulaTex`)로 꺼내므로, 있다고 보는 번호와 목록에 나오는 번호가 같습니다.
 
-**알림.** `Autonumber equations`는 변경을 적용한 뒤의 글에서 `missingCitations`로 수식이 없는 인용의 줄을 찾아 알림에 더합니다.
+**알림.** `Autonumber equations in current file`은 변경을 적용한 뒤의 글에서 `missingCitations`로 수식이 없는 인용의 줄을 찾아 알림에 더합니다.
 
 **다른 노트의 번호.** `readCitation`은 `b^{2.1.3}`을 `b^2.1.3`이라는 번호 하나로 냅니다(`NOTE_MARK`, `splitNumber`). 각주의 이름이 번호의 일부이므로 범위 묶기와 없는 번호 찾기는 그대로 동작하고, 한 범위가 두 노트에 걸치지 않습니다. `citationPieces`는 조각마다 `isOther`를 내고, 그 조각의 span에 class `latex-toolkit-other`가 붙습니다. 색은 `citationCss`가 만드는 규칙이며 설정이 비어 있으면 `OTHER_DEFAULT`(`green`, 팔레트에 그 이름이 있으면 팔레트의 색)입니다. 번호가 있는지는 `CitationMarks.known`이 답합니다. 노트의 글에서 노트를 가리키는 각주(`noteFootnotes`: 내용이 노트 링크 하나뿐인 `[^이름]:` 줄)를 읽고, `metadataCache.getFirstLinkpathDest`로 파일을 찾고, 그 파일의 번호(`noteLabels`)를 `others`에 기억합니다. 아직 읽지 않은 노트의 번호는 있는 것으로 보고, 읽은 뒤 `fillAll`이 그려진 인용을 모두 다시 채웁니다. `metadataCache`의 `changed`(노트의 내용)와 `resolved`(링크가 가리키는 곳)에서도 `fillAll`을 부릅니다.
 
@@ -472,7 +481,7 @@ Equation Citator에서 가져오는 부분은 층마다 `equations`라는 폴더
 
 ## 16. caption 정리
 
-명령 `Format captions`는 `Autonumber equations`와 같은 구조입니다. 노트 전체의 글을 받아 "고칠 곳의 목록"을 내는 함수 하나(`core/text/captions.ts`의 `formatCaptions`)를 부르고, `obsidian/captions.ts`가 그 목록을 편집기에 한 번에 넣거나(읽기 모드에서는 파일에 적고) 알림을 띄웁니다. 동작은 [features.md](features.md) 18장에 있습니다.
+명령 `Format captions in current file`은 `Autonumber equations in current file`과 같은 구조입니다. 노트 전체의 글을 받아 "고칠 곳의 목록"을 내는 함수 하나(`core/text/captions.ts`의 `formatCaptions`)를 부르고, `obsidian/captions.ts`가 그 목록을 편집기에 한 번에 넣거나(읽기 모드에서는 파일에 적고) 알림을 띄웁니다. 동작은 [features.md](features.md) 18장에 있습니다.
 
 - **가린 글.** `<span>`, `<br>`, 번호는 원래 글이 아니라 가린 글에서 찾습니다. `core/text/spans.ts`의 `masked`가 수식(인라인과 별행), 인라인 코드, 노트 링크를 같은 길이의 글자로 가리고, 명령은 여기에 코드 블록과 properties의 줄을 공백으로 더 가립니다(`withoutCode`). 무엇이 인라인 수식이고 코드인지는 수식 번호와 같은 곳에서 읽고(12장의 "한 줄 읽기"), 별행 수식과 코드 블록도 수식 번호가 읽는 것(`readNote`, `fenceAt`, `propertiesEnd`)을 그대로 씁니다. 찾은 자리는 길이가 같으므로 원래 글에 그대로 씁니다. 그래서 가린 곳에 적힌 것은 읽지도 고치지도 않습니다.
 - **찾기.** 가린 글에서 `<span …>`을 차례로 보고, class가 `exceptions.BR`이나 `exceptions.ITEM`에 있는 것만 다룹니다. 닫는 `</span>`은 같은 문단 안에서 찾고, 안에 든 다른 `<span>`의 짝은 세어서 건너뜁니다. 문단은 공백과 callout 표시만 있는 줄에서 끝납니다. 이 정의는 `spans.ts`의 `BLANK_LINE`과 `PARAGRAPH_END` 하나이고, Enter가 문단의 처음을 찾을 때도 같은 것을 씁니다. 코드 블록의 줄은 공백으로 가렸으므로 문단은 거기서도 끝나고, caption이 코드 블록으로 이어지면 닫히지 않은 것이 됩니다.
