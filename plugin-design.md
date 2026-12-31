@@ -315,11 +315,23 @@ Obsidian 1.16.2에서 확인한 구조는 다음과 같습니다. 문서로 공�
 
 설정 화면은 Obsidian 1.13부터 있는 방식(항목의 목록을 넘기면 Obsidian이 그리는 방식)으로 만들었습니다. 그래서 지원하는 최소 버전은 1.13.0입니다. 모든 묶음에는 class `latex-toolkit-settings`를 붙이고, 설명과 그 뒤의 스위치나 입력칸 사이의 간격은 `styles.css`의 규칙 하나로 정합니다. 목록 묶음에서는 Obsidian이 이 간격을 두지 않아, 긴 설명이 스위치에 닿았기 때문입니다. Color Palette에서 기본 이름의 색 칸이 비어 있을 때 쓰는 기본 색은 `core/settings.ts`의 `defaultColorOf`가 정하고, 설정 화면의 흐린 글자와 `colorsOf`가 같이 씁니다.
 
-`data.json`은 `core/settings.ts`의 `readSettings`가 읽습니다. 없거나 종류가 다른 값은 기본값이 되고, 글로 적는 설정은 설정 화면과 같은 검사 함수(`checkRowGapSize`, `checkEnvironments`, `checkBlockSize`, `checkNoteWords`, `checkLeadingSymbols`, `checkListSize`)를 통과해야 쓰입니다. 통과하지 못하면 기본값입니다. 그래서 설정 화면이 받는 값만 쓰이고, 값을 쓰는 쪽은 형식을 다시 볼 필요가 없습니다. Obsidian의 설정 화면은 검사에 걸린 값을 저장하지 않지만 이미 저장된 값은 고치지 않으며, 저장된 값의 조건은 설정을 읽을 때 다시 검사하라는 것이 Obsidian API 문서(`validate`의 설명)의 안내입니다. Words for Notes의 단어가 `snippets.js`의 이름과 겹치는지는 읽을 때 보지 않습니다. 표를 만들 때 파일의 이름이 먼저이므로 겹치는 단어는 쓰이지 않습니다.
+`data.json`은 `core/settings.ts`의 `readSettings`가 읽습니다. 없거나 종류가 다른 값은 기본값이 되고, 글로 저장하는 설정은 검사 함수(`checkRowGapSize`, `checkEnvironments`, `checkBlockSize`, `checkNoteWords`, `checkLeadingSymbols`, `checkListSize`)를 통과해야 쓰입니다. 통과하지 못하면 기본값입니다. 입력칸이 있는 설정은 화면도 같은 함수로 검사하고, 목록에서 고르는 설정은 화면이 이 검사를 통과하는 값만 만듭니다. 그래서 설정 화면이 받는 값만 쓰이고, 값을 쓰는 쪽은 형식을 다시 볼 필요가 없습니다. Obsidian의 설정 화면은 검사에 걸린 값을 저장하지 않지만 이미 저장된 값은 고치지 않으며, 저장된 값의 조건은 설정을 읽을 때 다시 검사하라는 것이 Obsidian API 문서(`validate`의 설명)의 안내입니다. Words for Notes의 단어가 `snippets.js`의 이름과 겹치는지는 읽을 때 보지 않습니다. 표를 만들 때 파일의 이름이 먼저이므로 겹치는 단어는 쓰이지 않습니다.
 
 인용의 색 넷(Color, Color of Other Notes, Color of Missing Numbers, Highlight Color)은 `core/settings.ts`의 `colorOf` 한 곳에서 읽습니다. 팔레트의 이름이면 그 색이고, 아니면 적은 값입니다. 그 값이 온전하고(`isWhole`) 브라우저가 아는 색일 때만(`CSS.supports('color', …)`, `obsidian` 층이 넘겨 줍니다) 색으로 치고, 아니면 빈 값이 되어 칸을 비운 것과 같아집니다. 규칙을 만드는 `citationCss`와 `flashCss`, 설정 화면의 알림과 색 선택기가 모두 이 함수를 쓰므로, 화면이 알리는 것과 실제로 쓰이는 것이 같습니다. 온전한지를 따로 보는 이유는 두 가지입니다. 색은 `<style>` 안에 적은 그대로 들어가고, 닫지 않은 괄호나 따옴표, 주석은 그 뒤의 규칙(다른 색, 목록의 크기)을 삼킵니다. 그리고 브라우저의 검사만으로는 이것을 거르지 못합니다. Chromium은 `rgb(1,2,3`, `red /*`, `var(--x`를 스스로 닫아 읽고 색으로 받아들입니다. `isWhole`은 색을 적는 데 쓰는 글자(영문자, 숫자, 공백, `# % . , ( ) / + - _`)만 있고 괄호의 짝이 맞는지 봅니다. Color Palette의 색은 받는 형식(색 이름과 hex)이 이미 좁아서 이 검사가 필요 없습니다.
 
 색 선택기에 보일 값(`toHex`)은 문서에 잠깐 넣은 요소에 `color-mix(in srgb, 색, 색)`을 입히고 계산된 값을 읽어서 만듭니다. 문서의 요소여야 테마의 변수(`var(--color-accent)`)가 풀리고, 자기 자신과 섞으면 어떤 표기든 `color(srgb …)` 한 가지 모양으로 돌아옵니다.
+
+목록에서 고르는 설정(Words for Notes, Leading Symbols, Environments)은 `SettingsTab.pickList`가 줄 둘로 만듭니다. Obsidian에는 여러 개를 고르는 control이 없기 때문입니다. 윗줄은 설정의 이름과 설명, 지금 고른 항목을 보여 줍니다. 아랫줄은 목록뿐인 줄이고, 목록이 줄의 너비를 다 쓰도록 View Snippets의 줄처럼 이름과 control을 숨깁니다. 윗줄을 누르면 `SettingsTab.openLists`에 그 설정을 넣거나 빼고 `refreshDomState()`를 불러, 아랫줄의 `visible`을 다시 보게 합니다. 펼친 상태는 View Snippets의 스위치처럼 설정이 아니라 화면의 상태입니다. 목록의 체크박스를 누르면 그 자리에서 `changeSettings`로 저장하고 윗줄의 항목만 고쳐 그립니다. 화면 전체를 다시 그리지 않으므로 목록과 스크롤 위치가 그대로입니다.
+
+저장하는 값은 항목을 띄어쓰기로 구분한 글입니다(`where if s.t. i.e.,`). 값을 쓰는 쪽은 `readWords`와 `readEnvironments`로 항목을 읽습니다. 목록의 후보는 설정마다 한 곳에서 옵니다.
+
+| 설정 | 후보 | 있는 곳 |
+|---|---|---|
+| Words for Notes | 자주 쓰는 단어 열한 개. `snippets.js`에 같은 이름이 있는 것은 빼고 보여 줍니다. | `core/settings.ts`의 `NOTE_WORDS` |
+| Leading Symbols | `snippets.js`의 이름이 만드는 관계 기호 | `core/snippets/table.ts`의 `relationsOf` |
+| Environments | 줄 간격을 넣을 수 있는 환경 | `core/display/row-gap.ts`의 `ENVIRONMENTS` |
+
+`relationsOf`는 표를 만들 때 Leading Symbols의 명령을 찾는 것과 같은 함수(`makeOutput`, `commandOf`)로 이름의 결과가 명령 하나인지 보고, 그 명령이 관계 기호인지는 `core/tex/classes.ts`의 `operatorClass`에 묻습니다. 그래서 목록에 있는 기호는 고르면 반드시 동작하고, 기호 뒤에 넣는 `\;`가 맞는 간격인 기호만 목록에 있습니다([editing-rules.md](editing-rules.md) 3.11). 설정에는 있지만 후보가 아닌 항목(Words for Notes에 더한 단어, 이름이 없어진 기호)은 목록 끝에 덧붙여 보여 주므로, 저장된 것은 모두 화면에서 뺄 수 있습니다.
 
 View Snippets의 스위치는 설정이 아니라 화면의 상태입니다(`SettingsTab.showsSnippets`). 그래서 `Settings`에 없고, 묶음에 되돌리기 버튼도 없습니다. 파일의 내용은 스위치를 켤 때와 화면을 다시 그릴 때 `SnippetsFile.read()`로 새로 읽습니다.
 

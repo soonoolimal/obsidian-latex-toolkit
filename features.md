@@ -629,7 +629,7 @@ MathJax가 수식으로 읽지 않는 글자는 플러그인도 수식으로 읽
 | `xcause` | `x \qquad\because‸` |
 | `xdesc` | `x \qquad(‸)` |
 
-- 글자만 넣는 단어는 설정의 Words for Notes에 띄어쓰기로 구분해 적습니다. 기본값은 `where if s.t. i.e.,`입니다. `i.e.,`처럼 쉼표가 든 단어가 있어서 쉼표로는 구분하지 않습니다.
+- 글자만 넣는 단어는 설정의 Words for Notes에서 고릅니다. 처음에는 `where`, `if`, `s.t.`, `i.e.,`가 골라져 있습니다. 목록에 없는 단어는 목록 아래의 칸에 적어 더합니다(9장).
 - 단어는 두 글자 이상이어야 하고, `snippets.js`에 이미 있는 이름은 쓸 수 없습니다.
 - `cause`, `desc`처럼 결과가 따로 있는 것은 `snippets.js`의 `env.annotations`에 적습니다.
 
@@ -673,8 +673,8 @@ Column for Notes를 끄면 앞부분 없이 단어만 넣습니다.
 | `gatherA` Shift+Enter `<>B` | `\begin{gather*}`<br>`A \\`<br>`\Leftrightarrow B‸`<br>`\end{gather*}` | `align`과 그 변형이 아닌 곳에서도 기호만 넣습니다. |
 
 - 동작하는 환경은 5.2에서 `&&`를 붙이는 환경과 같습니다.
-- Leading Symbols에는 LaTeX 명령을 띄어쓰기로 구분해 적습니다. 기본값은 `\Leftrightarrow \Rightarrow \because \therefore`입니다. 치는 이름은 `snippets.js`에 있는 그대로입니다(`<>`와 `Leftrightarrow`, `=>`와 `Rightarrow`, `cause`와 `because`, `therefore`). 예를 들어 `\Leftarrow`를 더하면 `<=`도 같은 방식으로 동작합니다.
-- `\because`가 목록에 있는 동안, 새 행의 맨 앞에서 친 `cause`는 `&\qquad\because`가 아니라 `\because\;&`가 됩니다. 식 뒤에서 친 `cause`는 5.2대로 `&&\because`입니다.
+- 기호는 설정의 Leading Symbols에서 고릅니다. 처음에는 `\Leftrightarrow`, `\Rightarrow`, `\because`, `\therefore`가 골라져 있습니다(9장). 치는 이름은 `snippets.js`에 있는 그대로입니다(`<>`와 `Leftrightarrow`, `=>`와 `Rightarrow`, `cause`와 `because`, `therefore`). 예를 들어 `\Leftarrow`를 고르면 `<=`도 같은 방식으로 동작합니다.
+- `\because`를 골라 둔 동안, 새 행의 맨 앞에서 친 `cause`는 `&\qquad\because`가 아니라 `\because\;&`가 됩니다. 식 뒤에서 친 `cause`는 5.2대로 `&&\because`입니다.
 - `\`까지 직접 친 `\Leftrightarrow`는 바꾸지 않습니다. `\`로 시작한 명령은 어디서 끝나는지 알 수 없기 때문입니다(`\to`와 `\top`).
 - 윗줄이 없는 첫 행이거나 윗줄이 비어 있으면 `&`를 넣지 않습니다. callout 안, `\\[0.5em]`처럼 간격을 적은 줄바꿈 뒤, 여러 줄에 걸쳐 쓴 행에서도 윗줄의 처음을 찾습니다.
 
@@ -686,7 +686,7 @@ Column for Notes를 끄면 앞부분 없이 단어만 넣습니다.
 | `alix,` Shift+Enter `where` Ctrl+Z | `\begin{align*}`<br>`x, \\`<br>`where‸`<br>`\end{align*}` |
 | `aliA` Shift+Enter `<>` Ctrl+Z | `\begin{align*}`<br>`A \\`<br>`<>‸`<br>`\end{align*}` |
 
-Leading Symbols를 비우면 기호만 넣습니다. `cause`는 다시 설명으로 동작합니다.
+Leading Symbols에서 아무것도 고르지 않으면 기호만 넣습니다. `cause`는 다시 설명으로 동작합니다.
 
 | 치는 것 | 결과 |
 |---|---|
@@ -829,13 +829,13 @@ caption 안에서는 Enter가 줄을 바꾸는 대신 다른 일을 합니다. �
 
 설정:
 
-| 설정 | 기본값 | 적는 법 |
+| 설정 | 기본값 | 정하는 법 |
 |---|---|---|
 | Show a Gap Between Rows | 켜짐 | |
 | Gap | `0.5em` | 숫자와 단위. 단위는 `em`, `ex`, `pt`, `pc`, `px`, `mu`, `mm`, `cm`, `in`입니다. |
-| Environments | `align gather cases` | 이름을 띄어쓰기로 구분합니다. 쉼표를 넣어도 읽습니다. |
+| Environments | `align`, `gather`, `cases` | 목록에서 고릅니다(9장). 하나도 고르지 않으면 간격을 넣지 않습니다. |
 
-적을 수 있는 환경은 다음이 전부입니다. 모두 MathJax 4.1.3에서 간격이 적용되는 것을 확인했습니다.
+목록에 있는 환경은 다음이 전부입니다. 모두 MathJax 4.1.3에서 간격이 적용되는 것을 확인했습니다.
 
 | 종류 | 이름 |
 |---|---|
@@ -843,11 +843,11 @@ caption 안에서는 Enter가 줄을 바꾸는 대신 다른 일을 합니다. �
 | 수식의 일부 | `cases`, `aligned`, `gathered`, `split`, `alignedat` |
 | 행렬 | `matrix`, `pmatrix`, `bmatrix`, `Bmatrix`, `vmatrix`, `Vmatrix`, `smallmatrix`, `array` |
 
-- `align`을 적으면 `align*`에도 적용합니다. 별표는 적지 않아도 됩니다.
-- `aligned`처럼 `-ed`가 붙은 이름은 `align`과 별개입니다. 따로 적어야 적용합니다.
+- `align`을 고르면 `align*`에도 적용합니다.
+- `aligned`처럼 `-ed`가 붙은 이름은 `align`과 별개입니다. 따로 골라야 적용합니다.
 - 명령의 옵션 `[…]` 안에 있는 환경의 `\\`에는 넣지 않습니다(`\xrightarrow[\begin{cases}…\end{cases}]{…}`). MathJax는 옵션을 중괄호 밖의 첫 `]`에서 끝내므로, 간격의 `]`가 옵션을 끝내 버리기 때문입니다. 환경을 `{}`로 감싸면 넣습니다.
 
-Environments를 `align bmatrix`로, Gap을 `1ex`로 바꾸면:
+Environments에서 `align`과 `bmatrix`만 고르고 Gap을 `1ex`로 바꾸면:
 
 | 노트 | MathJax가 받는 것 |
 |---|---|
@@ -968,12 +968,12 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 | 묶음 | 설정 | 기본값 | 하는 일 |
 |---|---|---|---|
 | LaTeX Conventions | Comma in Cases | 켜짐 | `cases`에서 Shift+Enter가 쉼표를 넣습니다(5.1). |
-| | Words for Notes | `where if s.t. i.e.,` | `\text{...}`가 되는 단어입니다(5.2). |
+| | Words for Notes | `where`, `if`, `s.t.`, `i.e.,` | `\text{...}`가 되는 단어입니다(5.2). 목록에서 고릅니다. |
 | | Column for Notes | 켜짐 | 조건과 설명에 앞부분을 붙입니다(5.2). |
-| | Leading Symbols | `\Leftrightarrow \Rightarrow \because \therefore` | 새 행의 맨 앞에서 뒤에 `\;&`가 붙는 기호입니다(5.3). |
+| | Leading Symbols | `\Leftrightarrow`, `\Rightarrow`, `\because`, `\therefore` | 새 행의 맨 앞에서 뒤에 `\;&`가 붙는 기호입니다(5.3). 목록에서 고릅니다. |
 | Row Gap | Show a Gap Between Rows | 켜짐 | 줄 간격을 넓혀 보여 줍니다(8.1). |
 | | Gap | `0.5em` | 간격입니다. 위 설정을 끄면 숨습니다. |
-| | Environments | `align gather cases` | 적용할 환경입니다. 위 설정을 끄면 숨습니다. |
+| | Environments | `align`, `gather`, `cases` | 적용할 환경입니다(8.1). 목록에서 고릅니다. 위 설정을 끄면 숨습니다. |
 | Label Size of Braces and Arrows | 명령어와 크기의 목록 | 8.2의 표 | 설명의 크기입니다. 제목 옆의 `+`로 줄을 더하고, 줄 끝의 단추로 지웁니다. |
 | Color Palette | 이름과 색의 목록 | 8.3의 표 | 색 팔레트입니다. 줄을 더하고 지우는 방법은 위와 같습니다. |
 | Block Formulas | Size | `1.1` | 별행 수식의 크기입니다. `1`은 본문 글자와 같은 크기입니다(8.5). |
@@ -991,9 +991,25 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 | Editor | Show the Result in Quotes While Editing | 켜짐 | 인용문에서 편집 중인 수식의 결과를 보여 줍니다(8.4). |
 | | Show the Place of the Cursor in the Status Bar | 꺼짐 | 커서가 있는 곳을 플러그인이 어떻게 읽는지 보여 줍니다(11장). |
 | Snippets | View Snippets | 꺼짐 | 켜면 바로 아래에 `snippets.js`의 내용을 보여 줍니다. 켤 때마다 파일을 다시 읽으므로 지금의 파일과 같습니다. 파일이 없거나 읽을 수 없으면 그 이유를 보여 줍니다. 여기서는 고칠 수 없습니다. 저장되는 설정이 아니어서, Obsidian을 다시 열면 꺼져 있습니다. |
-| Reset | Reset to Defaults | | `Reset`을 누르면 확인 창을 띄운 뒤, 위의 모든 설정을 기본값으로 되돌립니다. 직접 적은 색, 명령어, 환경, 단어도 사라지고 되살릴 수 없습니다. `snippets.js`는 바꾸지 않습니다. |
+| Reset | Reset to Defaults | | `Reset`을 누르면 확인 창을 띄운 뒤, 위의 모든 설정을 기본값으로 되돌립니다. 직접 적은 색과 명령어, 고른 환경과 단어도 사라지고 되살릴 수 없습니다. `snippets.js`는 바꾸지 않습니다. |
 
-비워 둔 칸의 흐린 글자는 비웠을 때의 뜻입니다. Words for Notes는 `None`(단어 없음), Leading Symbols는 `None`(기호 없음), Color는 `Accent`(Obsidian의 강조 색), Color of Missing Numbers는 `Error`(오류 색), List Width는 `Fit`(수식에 맞는 너비), List Height는 `Auto`(Obsidian이 정하는 높이)입니다. Color Palette에서는 기본 여섯 이름(`red`, `orange`, `green`, `blue`, `purple`, `gray`)의 색 칸을 비우면 그 이름의 기본 색이 흐리게 보이고, 그 색이 쓰입니다. 다른 이름의 줄과 새로 더한 줄에는 흐린 글자가 없고, 색 칸이 빈 줄은 쓰이지 않습니다. Highlight Color의 흐린 글자 `khaki`와 Color of Other Notes의 흐린 글자 `green`도 뜻이 아니라 기본 색이고, 비워 두면 그 색이 쓰입니다. `green`은 Color Palette에 그 이름이 있으면 팔레트의 색입니다. 흐린 기본 색이 보이는 빈 색 칸(Color Palette의 색 칸, Highlight Color, Color of Other Notes)에서 Tab을 누르면 그 색이 칸에 채워지고 커서는 그 칸에 남습니다. 한 번 더 누르면 평소처럼 다음 칸으로 넘어갑니다. 설명에는 기본값을 적지 않습니다. 기본값은 아래의 묶음 버튼으로 되돌립니다.
+비워 둔 칸의 흐린 글자는 비웠을 때의 뜻입니다. Color는 `Accent`(Obsidian의 강조 색), Color of Missing Numbers는 `Error`(오류 색), List Width는 `Fit`(수식에 맞는 너비), List Height는 `Auto`(Obsidian이 정하는 높이)입니다. Color Palette에서는 기본 여섯 이름(`red`, `orange`, `green`, `blue`, `purple`, `gray`)의 색 칸을 비우면 그 이름의 기본 색이 흐리게 보이고, 그 색이 쓰입니다. 다른 이름의 줄과 새로 더한 줄에는 흐린 글자가 없고, 색 칸이 빈 줄은 쓰이지 않습니다. Highlight Color의 흐린 글자 `khaki`와 Color of Other Notes의 흐린 글자 `green`도 뜻이 아니라 기본 색이고, 비워 두면 그 색이 쓰입니다. `green`은 Color Palette에 그 이름이 있으면 팔레트의 색입니다. 흐린 기본 색이 보이는 빈 색 칸(Color Palette의 색 칸, Highlight Color, Color of Other Notes)에서 Tab을 누르면 그 색이 칸에 채워지고 커서는 그 칸에 남습니다. 한 번 더 누르면 평소처럼 다음 칸으로 넘어갑니다. 설명에는 기본값을 적지 않습니다. 기본값은 아래의 묶음 버튼으로 되돌립니다.
+
+**목록에서 고르는 설정.** Words for Notes, Leading Symbols, Environments는 적지 않고 목록에서 고릅니다. 설정의 줄에는 지금 고른 항목이 보이고, 고른 것이 없으면 `None`이 보입니다. 줄을 누르면 바로 아래에 목록이 펼쳐지고, 다시 누르면 접힙니다. 목록의 항목을 누를 때마다 체크가 켜지고 꺼지며, 누르는 즉시 저장하고 적용합니다.
+
+| 설정 | 목록에 있는 것 |
+|---|---|
+| Words for Notes | `where`, `if`, `s.t.`, `i.e.,`, `otherwise`, `for`, `when`, `with`, `and`, `or`, `e.g.,`. 다른 단어는 목록 아래의 칸 `Add a word`에 적고 Enter나 `Add`를 눌러 더합니다. |
+| Leading Symbols | `snippets.js`의 이름이 만드는 명령 가운데 관계 기호인 것. 지금의 파일로는 `\coloneqq`부터 `\leftarrow`까지 30개입니다. |
+| Environments | 8.1의 표에 있는 19개. |
+
+- **Leading Symbols의 목록이 관계 기호인 이유.** 새 행을 이끌 수 있는 것은 이름이 만든 명령뿐이고(5.3), 기호 뒤에 넣는 `\;`는 TeX가 관계 기호 옆에 두는 간격을 되돌리는 것이기 때문입니다([editing-rules.md](editing-rules.md) 3.11). `math.names`의 `REL`에 적은 이름과, `inn`(`\in`)이나 `->`(`\rightarrow`)처럼 결과가 관계 기호 하나인 이름이 여기에 듭니다. `snippets.js`에 그런 이름을 더하면 목록에도 나타납니다. `REL`에 있는 `not`은 들지 않습니다. `\not`은 뒤따르는 기호에 빗금을 긋는 명령이어서(`\not=`은 `≠`) 혼자서는 기호가 아닙니다.
+- **Words for Notes에 더하는 단어.** 띄어쓰기로 구분해 여러 개를 한 번에 더할 수 있습니다. 받지 않는 단어는 칸 아래에 이유를 알리고 칸에 그대로 둡니다(아래의 표). 목록의 단어 가운데 `snippets.js`에 같은 이름이 있는 것은 목록에 나오지 않습니다. 이름이 먼저 동작하므로 골라도 쓰이지 않기 때문입니다.
+- 목록에 없는 항목이 설정에 들어 있으면(더한 단어, `snippets.js`에서 이름이 없어진 기호) 목록의 끝에 체크된 채로 보입니다. 체크를 끄면 설정에서 빠지고, 설정 화면을 다시 열면 목록에서도 사라집니다.
+- 고른 단어가 나중에 `snippets.js`의 이름이 되면, Words for Notes의 줄 아래에 `… is a name in snippets.js already.`로 알립니다. 그 단어의 체크를 끄면 알림이 사라집니다.
+- 줄에 보이는 순서는 고른 순서입니다. 새로 고른 항목이 끝에 붙습니다.
+- 목록의 이름은 코드 글꼴로 보입니다. `\ll`과 `\II`, `bmatrix`와 `Bmatrix`가 구별됩니다.
+- 펼친 목록은 설정 화면을 닫았다 열어도 펼쳐져 있고, Obsidian을 다시 열면 접혀 있습니다.
 
 설명과 그 뒤의 스위치나 입력칸 사이에는 모든 묶음에서 같은 간격이 있고, 긴 설명은 그 간격 앞에서 줄이 바뀝니다.
 
@@ -1005,13 +1021,10 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 
 | 설정 | 알림 | 뜻 |
 |---|---|---|
-| Words for Notes | `Write spaces between the words, not commas.` | 쉼표로 구분했습니다. |
+| Words for Notes에 더하는 단어 | `Write spaces between the words, not commas.` | 쉼표로 구분했습니다. `i.e.,`처럼 마침표 뒤에 오는 쉼표는 단어의 일부로 받습니다. |
 | | `… cannot be used. A word has two letters or more, and no LaTeX.` | 한 글자이거나 `\`, `{`, `}`, `$`, `&`가 들어 있습니다. |
 | | `… is a name in snippets.js already.` | `snippets.js`의 수식 이름과 겹칩니다. |
-| Leading Symbols | `… is not a command. Write commands such as \Rightarrow, with spaces between them.` | `\`로 시작하는 명령이 아니거나, 쉼표로 구분했습니다. |
 | Gap | `Not a length. Write a number and a unit, such as 0.5em or 6pt.` | MathJax가 읽지 못하는 값입니다. |
-| Environments | `Not supported: ….` | 8.1의 목록에 없는 이름입니다. |
-| | `Write names with spaces between them, such as align gather.` | 이름이 없거나 다른 기호가 들어 있습니다. |
 | Size | `Write a number such as 1.1.` | 숫자가 아니거나 0입니다(8.5). |
 | List Width, List Height | `Write a number of pixels, such as 600.` | 단위 없이 적은 숫자가 아닙니다(15.4). |
 | Label Size | `… is not supported. Write underbrace, overbrace, or an arrow such as xrightarrow.` | 8.2의 명령어가 아닙니다. |
@@ -1021,11 +1034,11 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 | Color, Color of Other Notes, Color of Missing Numbers, Highlight Color | `… is not a CSS color.` | 팔레트의 이름도 아니고 브라우저가 아는 색도 아닙니다. `rgb(255, 0`처럼 괄호를 닫지 않은 값과, 색을 적는 데 쓰지 않는 기호가 든 값도 색이 아닙니다. |
 | Label Size, Color Palette | `… is in the list already. Only the first one counts.` | 같은 명령어나 이름을 두 번 적었습니다. |
 
-- 글로 적는 설정(Words for Notes, Leading Symbols, Gap, Environments, Size, List Width, List Height)은 잘못된 값을 저장하지 않습니다.
+- 글로 적는 설정(Gap, Size, List Width, List Height)과 Words for Notes에 더하는 단어는 잘못된 값을 저장하지 않습니다.
 - 목록의 줄과 색 칸(Color, Color of Other Notes, Color of Missing Numbers, Highlight Color)은 잘못 적어도 저장하지만 쓰지 않습니다.
 - 잘못 적은 색은 비워 둔 것으로 칩니다. 그 칸을 비웠을 때의 색이 쓰이고, 색 선택기도 그 색을 보여 줍니다. `rgb(`까지만 친 순간도 잘못 적은 색입니다.
 - 색 칸에는 영문자, 숫자, 공백과 `#`, `%`, `.`, `,`, `(`, `)`, `/`, `+`, `-`, `_`만 쓸 수 있고, 괄호는 짝이 맞아야 합니다. 색은 플러그인이 만드는 CSS 규칙에 적은 그대로 들어가므로, 닫지 않은 괄호나 따옴표, 주석 기호가 있으면 뒤따르는 규칙(다른 칸의 색, 목록의 크기)까지 동작하지 않게 되기 때문입니다. 그래서 `calc(255 * 0.5)`처럼 `*`가 든 값은 받지 않습니다.
-- `data.json`을 직접 고쳐도 같은 검사를 거칩니다. 설정 화면이 받지 않는 값은 그 설정의 기본값으로 읽습니다.
+- `data.json`을 직접 고쳐도 같은 검사를 거칩니다. 설정 화면이 받지 않는 값은 그 설정의 기본값으로 읽습니다. 목록에서 고르는 설정은 `data.json`에 띄어쓰기로 구분한 글로 들어 있고, Environments에 8.1의 표에 없는 이름이 있거나 Leading Symbols에 명령이 아닌 것이 있으면 기본값으로 읽습니다.
 
 ## 10. snippets.js
 
