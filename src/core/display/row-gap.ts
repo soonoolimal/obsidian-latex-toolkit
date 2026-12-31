@@ -1,5 +1,5 @@
 /** Shows `\\` as `\\[0.5em]` (docs/features.md 8.1). */
-import { ROW_GAP } from '../tex/scan';
+import { maskUnread, takesOption } from '../tex/tokens';
 
 export interface RowGap {
 	/** A length such as `0.5em`. */
@@ -9,24 +9,52 @@ export interface RowGap {
 }
 
 /** What matters for finding the environment of a `\\`. The rest is skipped. */
-const PIECE = /%[^\n]*|\\(begin|end)\s*\{([^{}]*)\}|\\\\\*?|\\[^]|[{}]/g;
+const PIECE = /\\(begin|end)\s*\{([^{}]*)\}|\\\\\*?|(\\[A-Za-z]+)\s*\[|\\[^]|[{}\]]/g;
+
+/** What is open besides environments, which stand by their names. No name holds a brace. */
+const BRACE = '{';
+const OPTION = '{[';
 
 /** Nothing comes after the last `\\` of an environment. */
-const IS_LAST = /^\s*(?:%[^\n]*(?:\n\s*|$))*(?:\\end\b|$)/;
+const IS_LAST = /^\s*(?:\\end\b|$)/;
 
 export function widenRows(tex: string, { size, environments }: RowGap): string {
-	/** What is open: the name of an environment, or `null` for `{}`. */
-	const open: (string | null)[] = [];
-	return tex.replace(PIECE, (piece: string, edge: string | undefined, name: string, index: number) => {
+	const read = maskUnread(tex);
+	const open: string[] = [];
+	let widened = '';
+	let done = 0;
+	for (const { 0: piece, 1: edge, 2: name = '', 3: command, index } of read.matchAll(PIECE)) {
+		const top = open[open.length - 1];
 		if (edge === 'begin') open.push(name.replace(/\*$/, ''));
-		else if (piece === '{') open.push(null);
-		else if (edge === 'end' || piece === '}') open.pop();
-		else if (piece.startsWith('\\\\') && environments.has(open[open.length - 1] ?? '')) {
-			const after = tex.slice(index + piece.length);
-			if (!ROW_GAP.test(after) && !IS_LAST.test(after)) return `${piece}[${size}]`;
+		else if (edge === 'end') closeEnvironment(open);
+		else if (piece === '{') open.push(BRACE);
+		else if (piece === '}') closeBrace(open);
+		else if (command !== undefined && takesOption(command)) open.push(OPTION);
+		else if (piece === ']' && top === OPTION) open.pop();
+		else if (piece.startsWith('\\\\') && environments.has(top ?? '')) {
+			const end = index + piece.length;
+			// A `[` right behind is the gap of this row. MathJax refuses it when it holds no length.
+			if (read.charAt(end) === '[' || IS_LAST.test(read.slice(end))) continue;
+			// The `]` of a gap would end an option that is open around the row, unless braces stand between.
+			if (open.lastIndexOf(OPTION) > open.lastIndexOf(BRACE)) continue;
+			widened += `${tex.slice(done, end)}[${size}]`;
+			done = end;
 		}
-		return piece;
-	});
+	}
+	return widened + tex.slice(done);
+}
+
+/** A `}` closes the innermost brace with the options still open in it, but no environment. */
+function closeBrace(open: string[]): void {
+	const index = open.lastIndexOf(BRACE);
+	if (index >= 0 && open.slice(index + 1).every((inner) => inner === OPTION)) open.length = index;
+}
+
+/** An `\end` closes the innermost environment, with the braces and options still open in it. */
+function closeEnvironment(open: string[]): void {
+	let index = open.length - 1;
+	while (index > 0 && (open[index] === BRACE || open[index] === OPTION)) index--;
+	open.length = Math.max(0, index);
 }
 
 /** The environments with rows where the MathJax of Obsidian takes a gap. */
@@ -38,9 +66,4 @@ export const ENVIRONMENTS = [
 /** Reads `align gather`. A `*` or a backslash that was typed too does not matter. */
 export function readEnvironments(list: string): Set<string> {
 	return new Set(list.match(/[A-Za-z]+/g) ?? []);
-}
-
-/** Whether MathJax takes this as a length. */
-export function isLength(text: string): boolean {
-	return /^\s*[-+]?(?:\d+(?:[.,]\d*)?|[.,]\d+)\s*(?:em|ex|pt|pc|px|mu|mm|cm|in)\s*$/.test(text);
 }

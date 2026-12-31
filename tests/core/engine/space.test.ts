@@ -12,9 +12,9 @@ describe('needsSpace', () => {
 		['\\\\alpha', 'x', null, false],
 		['x', '\\alpha', null, false],
 		['', '\\alpha', null, false],
-		// The space of `\ `.
-		[',\\ ', '\\alpha', null, true],
-		[',\\ ', 'y', null, true],
+		// `\ ` is a command that ends with its space.
+		[',\\ ', '\\alpha', null, false],
+		[',\\ ', 'y', null, false],
 		// After `&`.
 		['a &', 'b', 'matrix', true],
 		['a &', '\\alpha', 'matrix', true],
@@ -53,6 +53,19 @@ describe('needsSpace', () => {
 		['\\begin{array}{cc}', '&', 'matrix', false],
 		['x &', '&', 'aligned', false],
 		['a &', '&', 'matrix', true],
+		// No formula stands behind an opening bracket.
+		['(', '\\qquad', null, false],
+		['\\left(', '\\qquad', null, false],
+		['\\{', '\\\\', 'aligned', false],
+		['x(', '&', 'aligned', false],
+		['\\langle', '&', 'aligned', false],
+		['\\left.', '\\qquad', null, false],
+		['f(x)', '\\qquad', null, true],
+		['\\right)', '&', 'aligned', true],
+		// The gap of a row belongs to its `\\` only right behind it.
+		['x \\\\ [a]', '&', 'aligned', true],
+		['x \\\\[a]', '&', 'aligned', true],
+		['x,\\ ', '\\\\', 'aligned', false],
 	])('between %j and %j in %s: %s', (left, right, cells, expected) => {
 		expect(needsSpace(left, right, cells)).toBe(expected);
 	});

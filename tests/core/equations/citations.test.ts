@@ -1,8 +1,10 @@
+import { colorOf } from '../../../src/core/settings';
 import { describe, expect, it } from 'vitest';
 import {
 	citationCss,
 	citationPieces,
 	flashCss,
+	citationsOf,
 	mayCite,
 	missingCitations,
 	footnoteLinks,
@@ -37,7 +39,6 @@ describe('renameCitations', () => {
 		['$\\ref{ eq:1.1}$', '$\\ref{ eq:1.2}$'],
 		['> $\\ref{eq:1.1}$\n- $\\ref{eq:1.1}$\n| $\\ref{eq:1.1}$ |', '> $\\ref{eq:1.2}$\n- $\\ref{eq:1.2}$\n| $\\ref{eq:1.2}$ |'],
 		['%% $\\ref{eq:1.1}$ %%', '%% $\\ref{eq:1.2}$ %%'],
-		['by $\\text{(}\\ref{eq:1.1}\\text{)}$', 'by $\\text{(}\\ref{eq:1.2}\\text{)}$'],
 	])('gives %j its new numbers', (text, expected) => {
 		expect(rename(text)).toBe(expected);
 	});
@@ -58,6 +59,10 @@ describe('renameCitations', () => {
 		'$\\ref{eq:7.1~3}$',
 		'$\\ref{fig:1.1}$ $\\ref{1.1}$ $\\eqref{eq:1.1}$',
 		'$\\ref{eq:1.1} \\ref{eq:1.2}$',
+		// A formula that holds something else as well is no citation.
+		'by $\\text{(}\\ref{eq:1.1}\\text{)}$',
+		'$x = \\ref{eq:1.1}$ and $\\ref{eq:1.1}.$',
+		'$\\ref{eq:1.1$ and $\\ref{eq:1.1}}$',
 		'`$\\ref{eq:1.1}$` and ``a ` $\\ref{eq:1.1}$``',
 		'```\n$\\ref{eq:1.1}$\n```',
 		'---\na: $\\ref{eq:1.1}$\n---',
@@ -79,6 +84,13 @@ describe('renameCitations', () => {
 		expect(rename(text, ['1', 'a'])).toBe(expected);
 	});
 
+	it.each(['$\\ref{eq:7.1 ~ 3}$', '$\\ref{eq:7~7}$', '$\\ref{eq:1^{7.1 ~ 3}, 1^{7~7}, 1^ 2.1}$'])(
+		'leaves %j as it is written, since none of its numbers changes',
+		(text) => {
+			expect(rename(text, text.includes('^') ? ['1'] : null)).toBe(text);
+		},
+	);
+
 	it('swaps two numbers at once', () => {
 		const swapped = new Map([
 			['1', '2'],
@@ -88,16 +100,35 @@ describe('renameCitations', () => {
 		expect(applyChanges(text, renameCitations(text, swapped, null).changes)).toBe('$\\ref{eq:2}$ $\\ref{eq:1}$ $\\ref{eq:2, 1}$');
 	});
 
+	it.each([
+		['$\\ref{eq:1.1,1.3}$', '$\\ref{eq:1.2, 1.5}$'],
+		['$\\ref{eq:1.1,  1.3}$', '$\\ref{eq:1.2, 1.5}$'],
+		['$\\ref{ eq: 1.1 , 1.3 }$', '$\\ref{eq:1.2, 1.5}$'],
+		['$\\ref{eq:2.1,7.7}$', '$\\ref{eq:2.1, 7.7}$'],
+		['$\\ref{eq:1.1 ~ 3}$', '$\\ref{eq:1.2~3, 1.5}$'],
+		['$\\ref{eq:7.1 ~ 3,9}$', '$\\ref{eq:7.1~3, 9}$'],
+		['$\\ref{eq:b ^ {2.1},1.1}$', '$\\ref{eq:b^{2.1}, 1.2}$'],
+		['$\\ref{eq:b^{2.1 , 2.2}}$', '$\\ref{eq:b^{2.1, 2.2}}$'],
+		['$\\ref{eq:1.1,}$', '$\\ref{eq:1.2, }$'],
+		['$\\ref{eq:}$', '$\\ref{eq:}$'],
+		['$\\ref{eq:2.1, 7.7}$', '$\\ref{eq:2.1, 7.7}$'],
+		['`$\\ref{eq:7,9}$`', '`$\\ref{eq:7,9}$`'],
+		// A formula that starts first holds the backticks: they are no code.
+		['$\\ref{eq:1.1,`a , b`}$', '$\\ref{eq:1.2, `a, b`}$'],
+		// Two citations with nothing between them.
+		['$\\ref{eq:1.1}$$\\ref{eq:1.3,7}$', '$\\ref{eq:1.2}$$\\ref{eq:1.5, 7}$'],
+		['$\\$5$ and $\\ref{eq:1.1}$', '$\\$5$ and $\\ref{eq:1.2}$'],
+		['$\\ref{fig:1,2}$', '$\\ref{fig:1,2}$'],
+	])('with tidy, %j gets one space behind each comma: %j', (text, expected) => {
+		const once = applyChanges(text, renameCitations(text, RENAMED, null, true).changes);
+		expect(once).toBe(expected);
+		expect(renameCitations(once, new Map(), null, true).changes).toEqual([]);
+	});
+
 	it('tells which labels are cited', () => {
 		const { cited, changes } = renameCitations('$\\ref{eq:1.1~2, 7}$ $\\ref{eq:1^{A}}$ $\\ref{eq:2.1}$', RENAMED, null);
 		expect([...cited]).toEqual(['1.1', '1.2', '7', '2.1']);
 		expect(changes).toHaveLength(1);
-	});
-
-	it('keeps the line ends of a file', () => {
-		expect(rename('a $\\ref{eq:1.1}$\r\n```\r\n$\\ref{eq:1.1}$\r\n```\r\nb $\\ref{eq:1.2}$\r\n')).toBe(
-			'a $\\ref{eq:1.2}$\r\n```\r\n$\\ref{eq:1.1}$\r\n```\r\nb $\\ref{eq:1.3}$\r\n',
-		);
 	});
 });
 
@@ -118,6 +149,14 @@ describe('noteFootnotes', () => {
 			{ name: '1', link: 'Other note' },
 			{ name: 'a', link: 'folder/Note#Heading' },
 		]);
+	});
+
+	it('takes a footnote that holds nothing but the link', () => {
+		const names = (text: string): string[] => noteFootnotes(text).map(({ name }) => name);
+		expect(names('[^a]: [[Note]]  \n[^📘]: [[Note]]\n[^가]: [[Note|shown]]')).toEqual(['a', '📘', '가']);
+		// Text behind the link, a second link, an embedded note, a link of another kind.
+		expect(names('[^a]: [[Note]] p. 3\n[^b]: [[Note]].\n[^c]: [[Note]] [[Other]]\n[^d]: ![[Note]]\n[^e]: [Note](Note.md)')).toEqual([]);
+		expect(names(' [^a]: [[Note]]\n> [^b]: [[Note]]\n[^c d]: [[Note]]\n[^e]: [[]]')).toEqual([]);
 	});
 });
 
@@ -264,6 +303,15 @@ describe('missingCitations', () => {
 	});
 });
 
+describe('citationsOf', () => {
+	it('gives the lines of the citations that name one of the numbers', () => {
+		const note = ['$\\ref{eq:1}$ and $\\ref{eq:2}$', '$\\ref{eq:3, 4}$', '`$\\ref{eq:2}$`', '$\\ref{eq:1~3}$', '$\\ref{eq:1^{2}}$', '$x = \\ref{eq:2}$'].join('\n');
+		expect(citationsOf(note, new Set(['2']))).toEqual([1, 4]);
+		expect(citationsOf(note, new Set(['4', '9']))).toEqual([2]);
+		expect(citationsOf(note, new Set())).toEqual([]);
+	});
+});
+
 describe('mayCite', () => {
 	it('is true for a note with a citation', () => {
 		expect(mayCite('see $\\ref{eq:1.1}$')).toBe(true);
@@ -272,89 +320,132 @@ describe('mayCite', () => {
 	});
 });
 
+/** Stands in for the browser, which also takes a colour whose bracket or comment is left open at its end. */
+const isCssColor = (color: string): boolean => /^(?:limegreen|green|teal|blue|khaki|gold|red|red \/\*|#[0-9a-f]{6}|rgb\(.*)$/.test(color);
+const colorIn =
+	(...palette: [string, string][]) =>
+	(name: string): string =>
+		colorOf(name, new Map(palette), isCssColor);
+
 describe('citationCss', () => {
-	const palette = new Map([['green', 'limegreen']]);
+	const color = colorIn(['green', 'limegreen']);
 
 	it('has no rule for a colour that is left to Obsidian', () => {
-		expect(citationCss('', '', '', new Map())).toBe('span.latex-toolkit-other { color: green; }');
+		expect(citationCss('', '', '', colorIn())).toBe('span.latex-toolkit-other { color: green; }');
 	});
 
 	it('gives the numbers of another note the green of the palette, or the colour that is named', () => {
-		expect(citationCss('', '', '', palette)).toBe('span.latex-toolkit-other { color: limegreen; }');
-		expect(citationCss('', 'teal', '', palette)).toBe('span.latex-toolkit-other { color: teal; }');
+		expect(citationCss('', '', '', color)).toBe('span.latex-toolkit-other { color: limegreen; }');
+		expect(citationCss('', 'teal', '', color)).toBe('span.latex-toolkit-other { color: teal; }');
 	});
 
 	it('takes a name of the palette or a CSS colour', () => {
-		expect(citationCss('green', 'blue', '#ff0000', palette)).toBe(
+		expect(citationCss('green', 'blue', '#ff0000', color)).toBe(
 			'span.latex-toolkit-citation { color: limegreen; }\nspan.latex-toolkit-other { color: blue; }\nspan.latex-toolkit-missing { color: #ff0000; }',
 		);
-		expect(citationCss('', 'blue', 'rgb(1 2 3)', palette)).toContain('span.latex-toolkit-missing { color: rgb(1 2 3); }');
+		expect(citationCss('', 'blue', 'rgb(1 2 3)', color)).toContain('span.latex-toolkit-missing { color: rgb(1 2 3); }');
 	});
 
-	it('writes nothing that could end the rule', () => {
-		expect(citationCss('red; } body { display: none', 'a{b', '', palette)).toBe('');
+	it('takes a wrong colour for an empty one', () => {
+		expect(citationCss('limgreen', 'grean', 'rd', color)).toBe('span.latex-toolkit-other { color: limegreen; }');
+	});
+
+	it('writes nothing that reaches beyond its rule', () => {
+		expect(citationCss('red; } body { display: none', 'rgb(1, 2, 3', 'red /*', color)).toBe('span.latex-toolkit-other { color: limegreen; }');
 	});
 });
 
 describe('flashCss', () => {
-	const palette = new Map([['green', 'limegreen']]);
+	const color = colorIn(['green', 'limegreen']);
+	const khaki = 'body .latex-toolkit-flash { --latex-toolkit-flash-color: color-mix(in srgb, khaki 40%, transparent); }';
 
 	it('lights up in the default colour when none is named', () => {
-		expect(flashCss('', palette)).toBe(
-			'body .latex-toolkit-flash { --latex-toolkit-flash-color: color-mix(in srgb, khaki 40%, transparent); }',
-		);
-		expect(flashCss('', new Map([['khaki', 'gold']]))).toContain('color-mix(in srgb, gold 40%, transparent)');
+		expect(flashCss('', color)).toBe(khaki);
+		expect(flashCss('', colorIn(['khaki', 'gold']))).toContain('color-mix(in srgb, gold 40%, transparent)');
 	});
 
 	it('makes a name of the palette or a CSS colour translucent', () => {
-		expect(flashCss('green', palette)).toBe(
+		expect(flashCss('green', color)).toBe(
 			'body .latex-toolkit-flash { --latex-toolkit-flash-color: color-mix(in srgb, limegreen 40%, transparent); }',
 		);
-		expect(flashCss('#ff0000', palette)).toContain('color-mix(in srgb, #ff0000 40%, transparent)');
+		expect(flashCss('#ff0000', color)).toContain('color-mix(in srgb, #ff0000 40%, transparent)');
 	});
 
-	it('writes nothing that could end the rule', () => {
-		expect(flashCss('red; } body { display: none', palette)).toBe('');
+	it('takes a wrong colour for an empty one', () => {
+		expect(flashCss('grean', color)).toBe(khaki);
+	});
+
+	it('writes nothing that reaches beyond its rule', () => {
+		expect(flashCss('red; } body { display: none', color)).toBe(khaki);
+		expect(flashCss('rgb(1, 2, 3', color)).toBe(khaki);
 	});
 });
 
 describe('openCitation', () => {
-	/** The number at `‸` as `[number|typed|others]`. */
+	/** The number at `‸` as `[number|typed|others]`. The text is what stands between the dollar signs. */
 	function open(marked: string): string | null {
-		const line = marked.replace('‸', '');
-		const citation = openCitation(line, marked.indexOf('‸'));
-		return citation && `[${line.slice(citation.from, citation.to)}|${citation.typed}|${citation.others.join(' ')}]`;
+		const tex = marked.replace('‸', '');
+		const citation = openCitation(tex, marked.indexOf('‸'));
+		return citation && `[${tex.slice(citation.from, citation.to)}|${citation.typed}|${citation.others.join(' ')}]`;
 	}
 
 	it.each([
-		['$\\ref{eq:‸}$', '[||]'],
-		['$\\ref{eq:1.‸}$', '[1.|1.|]'],
-		['$\\ref{eq:1.1‸}$', '[1.1|1.1|]'],
-		['$\\ref{ eq:‸1.1}$', '[1.1||]'],
+		['\\ref{eq:‸}', '[||]'],
+		['\\ref{eq:1.‸}', '[1.|1.|]'],
+		['\\ref{eq:1.1‸}', '[1.1|1.1|]'],
+		['\\ref{ eq:‸1.1}', '[1.1||]'],
 		// Inside a number: all of it is the number, what stands before the cursor was typed.
-		['$\\ref{eq:1.‸2}$', '[1.2|1.|]'],
+		['\\ref{eq:1.‸2}', '[1.2|1.|]'],
 		// The other numbers, also those of a range.
-		['$\\ref{eq:1.1, ‸}$', '[||1.1]'],
-		['$\\ref{eq:1.1, 1.‸3, 2.1~3}$', '[1.3|1.|1.1 2.1 2.2 2.3]'],
+		['\\ref{eq:1.1, ‸}', '[||1.1]'],
+		['\\ref{eq:1.1, 1.‸3, 2.1~3}', '[1.3|1.|1.1 2.1 2.2 2.3]'],
+		['\\ref{eq:1.1‸, 1.3}', '[1.1|1.1|1.3]'],
 		// The numbers of another note, with and without braces.
-		['$\\ref{eq:1^{1.1}, ‸}$', '[||1^1.1]'],
-		['$\\ref{eq:bc^{2.1~3}, bc^2.5, ‸}$', '[||bc^2.1 bc^2.2 bc^2.3 bc^2.5]'],
-		['$\\ref{eq:1.1, bc^{2.‸1}}$', '[bc^{2.1}|bc^{2.|1.1]'],
-		['$\\ref{eq:bc^2.‸}$', '[bc^2.|bc^2.|]'],
+		['\\ref{eq:1^{1.1}, ‸}', '[||1^1.1]'],
+		['\\ref{eq:bc^{2.1~3}, bc^2.5, ‸}', '[||bc^2.1 bc^2.2 bc^2.3 bc^2.5]'],
+		['\\ref{eq:1.1, bc^{2.‸1}}', '[bc^{2.1}|bc^{2.|1.1]'],
+		['\\ref{eq:bc^2.‸}', '[bc^2.|bc^2.|]'],
 		// In the space before a number, a new one starts.
-		['$\\ref{eq:1.1,‸ 1.3}$', '[||1.1 1.3]'],
-		// Not closed yet.
-		['$\\ref{eq:1.1‸', '[1.1|1.1|]'],
-		// The citation that the cursor is in.
-		['$\\ref{eq:1}$ and $\\ref{eq:‸2}$', '[2||]'],
-	])('reads %j as %j', (line, expected) => {
-		expect(open(line)).toBe(expected);
+		['\\ref{eq:1.1,‸ 1.3}', '[||1.1 1.3]'],
+		['\\ref{eq:‸ 1.1}', '[||1.1]'],
+		// What stands between two commas is one number, whatever it holds.
+		['\\ref{eq:1.1,2‸ 1.3}', '[2 1.3|2|1.1]'],
+		['\\ref{eq:1.1, b^{2.1, 2.‸}}', '[b^{2.1, 2.}|b^{2.1, 2.|1.1]'],
+		// A letter outside the basic plane takes two places.
+		['\\ref{eq:𝔸, 1.‸}', '[1.|1.|𝔸]'],
+		['\\ref{eq:📘^{2.‸}, 3}', '[📘^{2.}|📘^{2.|3]'],
+		// Over more than one line.
+		['\\ref{eq:1.1,\n1.‸}', '[1.|1.|1.1]'],
+	])('reads %j as %j', (tex, expected) => {
+		expect(open(tex)).toBe(expected);
 	});
 
-	it.each(['$\\ref{eq:1.1}‸$', '$\\ref{e‸q:1.1}$', '$\\re‸f{eq:1.1}$', '$\\ref{fig:‸}$', '$\\ref{‸}$', '$x‸$', '‸'])(
-		'finds no citation at the cursor in %j',
-		(line) => {
-			expect(open(line)).toBeNull();
-		},
-	);
+	it.each([
+		// Not among the numbers.
+		'\\ref{eq:1.1}‸',
+		'\\ref{e‸q:1.1}',
+		'\\re‸f{eq:1.1}',
+		'‸\\ref{eq:1.1}',
+		// No citation: another label, nothing in the braces, a brace that nothing closes, something else in the formula.
+		'\\ref{fig:‸}',
+		'\\ref{‸}',
+		'x‸',
+		'‸',
+		'\\ref{eq:1.1‸',
+		'\\ref{eq:bc^{2.‸}',
+		'x \\ref{eq:1.‸}',
+		'\\ref{eq:1.‸} + 1',
+		'\\ref{eq:1.‸}\\ref{eq:2}',
+		'\\ref{eq:1}\\ref{eq:2.‸}',
+	])('finds no citation at the cursor in %j', (tex) => {
+		expect(open(tex)).toBeNull();
+	});
+
+	it('never reaches beyond the braces of the citation', () => {
+		for (const marked of ['\\ref{eq:1.‸}', '\\ref{eq:‸}', '\\ref{eq:1.1, bc^{2.‸}}', '\\ref{eq:1.1,‸}', ' \\ref{eq:1.‸} ']) {
+			const tex = marked.replace('‸', '');
+			const citation = openCitation(tex, marked.indexOf('‸'));
+			expect(citation && citation.from >= tex.indexOf('eq:') + 3 && citation.to <= tex.lastIndexOf('}')).toBe(true);
+		}
+	});
 });

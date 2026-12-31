@@ -1,5 +1,6 @@
 /** Finds the block formulas and the headings of a note. */
 import { lineMarks, nextLineStart, quoteDepth, quotePrefixLength } from '../tex/lines';
+import { inlineEnd } from '../text/inline';
 
 export interface Heading {
 	kind: 'heading';
@@ -80,10 +81,6 @@ export function readNote(text: string): Note {
 				state = 'text';
 				column = end + 2;
 				if (!open.inFootnote) parts.push(formulaBetween(lines, open, index, column));
-			} else if (line.startsWith('\\', column)) {
-				column += 2;
-			} else if (line.startsWith('`', column)) {
-				column = codeEnd(line, column);
 			} else if (line.startsWith('%%', column)) {
 				state = 'comment';
 				column += 2;
@@ -94,10 +91,8 @@ export function readNote(text: string): Note {
 				state = 'formula';
 				open = { line: index, column, inFootnote };
 				column += 2;
-			} else if (line.startsWith('$', column)) {
-				column = inlineFormulaEnd(line, column);
 			} else {
-				column++;
+				column = inlineEnd(line, column);
 			}
 		}
 	}
@@ -142,23 +137,6 @@ function dollarsAfter(line: string, column: number): number {
 		if (slashes % 2 === 0) return at;
 	}
 	return -1;
-}
-
-/** Where inline code that starts at the column ends. Backticks without a partner are plain text. */
-export function codeEnd(line: string, column: number): number {
-	const run = /^`+/.exec(line.slice(column))?.[0] ?? '`';
-	const start = column + run.length;
-	for (let at = line.indexOf(run, start); at >= 0; at = line.indexOf(run, at + 1)) {
-		if (line.charAt(at - 1) !== '`' && line.charAt(at + run.length) !== '`') return at + run.length;
-	}
-	return start;
-}
-
-/** Where an inline formula `$...$` that starts at the column ends. A lone `$` is plain text. */
-function inlineFormulaEnd(line: string, column: number): number {
-	const end = line.indexOf('$', column + 1);
-	const isFormula = end > column + 1 && !/\s/.test(line.charAt(column + 1)) && !/[\s\\]/.test(line.charAt(end - 1));
-	return isFormula ? end + 1 : column + 1;
 }
 
 function formulaBetween(

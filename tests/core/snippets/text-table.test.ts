@@ -42,16 +42,11 @@ describe('buildTextTable', () => {
 		expect(find('ok', 'ay')).toBeNull();
 	});
 
-	it('finds the span of the cursor that Enter treats in its own way', () => {
-		expect(table.spanAt('<span class="caption">a')).toEqual({ kind: 'break', start: 22 });
-		expect(table.spanAt('a <span class="wide note">b <span style="color: red;">c</span> d')?.kind).toBe('break');
-		expect(table.spanAt('<span class="list">(a). x.\n(b). y')).toEqual({ kind: 'item', start: 19 });
-		expect(table.spanAt('<span class="list">a <span class="note">b')?.kind).toBe('break');
-		expect(table.spanAt('<span class="note">a <span class="list">b')?.kind).toBe('item');
-		expect(table.spanAt('<span class="caption">a</span> b')).toBeNull();
-		expect(table.spanAt('<span class="captions">a')).toBeNull();
-		expect(table.spanAt('<div class="caption">a')).toBeNull();
-		expect(table.spanAt('caption')).toBeNull();
+	it('finds the caption of the cursor, with the classes of `exceptions`', () => {
+		expect(table.captionAt('<span class="caption">a')).toEqual({ kind: 'break', content: 'a' });
+		expect(table.captionAt('<span class="note">a <span class="list">(a). b')).toEqual({ kind: 'item', content: '(a). b' });
+		expect(table.captionAt('<span class="caption">a</span> b')).toBeNull();
+		expect(table.captionAt('<span class="h4">a')).toBeNull();
 	});
 
 	it('keeps the keys for a selection apart', () => {

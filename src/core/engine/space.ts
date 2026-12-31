@@ -3,7 +3,7 @@
  * is a space needed between what is on the left and what is on the right?
  */
 import { operatorClass, type OperatorClass } from '../tex/classes';
-import { isGap, tokenize } from '../tex/tokens';
+import { endsFormula, tokenize } from '../tex/tokens';
 
 /** Where the cursor is, as far as `&` is concerned. `null` where `&` separates nothing. */
 export type Cells = 'matrix' | 'aligned' | null;
@@ -25,11 +25,10 @@ export function needsSpace(left: string, right: string, cells: Cells): boolean {
 	const next = tokenize(right)[0];
 	if (last === undefined || next === undefined) return false;
 
-	if (last === '\\ ') return true;
 	if (/^\\[A-Za-z]/.test(last) && /^[A-Za-z]/.test(next)) return true;
 	if (cells === 'matrix' && last === '&') return true;
 	if (cells === 'aligned' && followsAlignedOperator(before, next)) return true;
-	return (LAYOUT.includes(next) || (cells !== null && next === '&')) && endsFormula(left.trimEnd(), last);
+	return (LAYOUT.includes(next) || (cells !== null && next === '&')) && endsFormula(left);
 }
 
 export function cellsOf(environment: string | null): Cells {
@@ -80,10 +79,4 @@ function openingBrace(tokens: string[], end: number): number {
 		if (tokens[index] === '{' && --depth === 0) return index;
 	}
 	return -1;
-}
-
-/** Whether there is a formula right before, and not a gap, a cell or row mark, or an opening. */
-function endsFormula(left: string, last: string): boolean {
-	if (last === '&' || last === '{' || last === '\\\\' || isGap(last)) return false;
-	return !/(?:\\begin\{[^{}]*\}(?:\[[^\]]*\]|\{[^{}]*\})*|\\\\\*?\[[^\]]*\])$/.test(left);
 }

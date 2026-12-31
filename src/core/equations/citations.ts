@@ -5,8 +5,13 @@
 /**
  * Citations of formulas: `$\ref{eq:1.1}$`, several at once as in `1.1, 1.3`, a range as in
  * `1.1~3`, and a formula of another note as in `1^{2.3}` with the footnote `[^1]: [[Other note]]`.
+ *
+ * A citation is an inline formula that holds `\ref{eq:…}` and nothing else. What is shown, what
+ * the list completes, what the keys do and what the numbering rewrites all read it in one place,
+ * `citationOf`.
  */
-import { closesFence, codeEnd, fenceAt, propertiesEnd, readNote } from './note';
+import { inlines } from '../text/inline';
+import { closesFence, fenceAt, formulaTex, propertiesEnd, readNote } from './note';
 import type { Change } from './number';
 import { tagLabels } from './tags';
 
@@ -17,19 +22,50 @@ export interface RenamedCitations {
 	cited: Set<string>;
 }
 
-/** An inline formula. The dollar signs do not touch a space on the inside, nor another dollar sign. */
-const INLINE_FORMULA = /(?<![\\$])\$(?![$\s])((?:\\\$|[^$])*?)(?<![\\\s])\$(?!\$)/g;
-
+const REF = '\\ref{';
 const PREFIX = /^\s*eq:/;
+
+interface Citation {
+	/** What stands in the braces, and where that starts in the formula. */
+	text: string;
+	from: number;
+	/** How it starts, up to its numbers: `eq:`, with the spaces before it. */
+	prefix: string;
+}
+
+/**
+ * @param tex What stands between the dollar signs.
+ * @returns `null` for a formula that is no citation: one that holds something else as well, and
+ * one whose brace nothing closes.
+ */
+function citationOf(tex: string): Citation | null {
+	const start = tex.length - tex.trimStart().length;
+	const end = tex.trimEnd().length;
+	if (!tex.startsWith(REF, start)) return null;
+	const from = start + REF.length;
+	let depth = 1;
+	for (let index = from; index < end; index++) {
+		const char = tex.charAt(index);
+		if (char === '{') depth++;
+		if (char !== '}' || --depth > 0) continue;
+		// The brace that closes it is the last thing in the formula.
+		const text = tex.slice(from, index);
+		const prefix = PREFIX.exec(text)?.[0];
+		return index === end - 1 && prefix !== undefined ? { text, from, prefix } : null;
+	}
+	return null;
+}
 
 /**
  * @param renamed The labels of the formulas of one note, and their numbers now.
  * @param footnotes In another note: its footnotes that name that note. `null` in the note itself.
+ * @param tidy Whether the spaces of every citation are put right as well: one behind each comma, and no others.
  */
 export function renameCitations(
 	text: string,
 	renamed: ReadonlyMap<string, string>,
 	footnotes: ReadonlySet<string> | null,
+	tidy = false,
 ): RenamedCitations {
 	const changes: Change[] = [];
 	const cited = new Set<string>();
@@ -39,15 +75,14 @@ export function renameCitations(
 	};
 
 	for (const { text: line, from } of proseLines(text)) {
-		for (const formula of hideCode(line).matchAll(INLINE_FORMULA)) {
-			const content = formula[1] ?? '';
-			const label = labelOf(content);
-			const prefix = label ? PREFIX.exec(label.text)?.[0] : undefined;
-			if (!label || prefix === undefined) continue;
-			const list = label.text.slice(prefix.length);
-			const items = splitList(list).map((item) => renameItem(item, footnotes, rename));
-			const start = from + formula.index + 1 + label.from + prefix.length;
-			if (items.join(',') !== list) changes.push({ from: start, to: start + list.length, insert: items.join(',') });
+		for (const formula of formulasOf(line)) {
+			const citation = citationOf(formula.tex);
+			if (!citation) continue;
+			const { text: label, prefix } = citation;
+			const items = splitList(label.slice(prefix.length)).map((item) => renameItem(item, footnotes, rename));
+			const start = from + formula.from + citation.from;
+			const written = tidy ? `eq:${tidied(items.join(','))}` : prefix + items.join(',');
+			if (written !== label) changes.push({ from: start, to: start + label.length, insert: written });
 		}
 	}
 	return { changes, cited };
@@ -84,18 +119,17 @@ export interface KnownNumbers {
 }
 
 /**
- * The numbers that an inline formula cites, if it is a citation and nothing else. A range such
- * as `1.1~3` stands for each of its numbers. A number of another note, written `bc^{2.3}` or
- * `bc^2.3`, is given as `bc^2.3`.
+ * The numbers that an inline formula cites, if it is a citation. A range such as `1.1~3` stands
+ * for each of its numbers. A number of another note, written `bc^{2.3}` or `bc^2.3`, is given as
+ * `bc^2.3`.
  *
  * @param tex What stands between the dollar signs.
  * @returns `null` for anything else.
  */
 export function readCitation(tex: string): string[] | null {
-	const label = labelOf(tex);
-	const prefix = label ? PREFIX.exec(label.text)?.[0] : undefined;
-	if (!label || prefix === undefined || tex.trim() !== `\\ref{${label.text}}`) return null;
-	const items = splitList(label.text.slice(prefix.length)).map((item) => item.trim());
+	const citation = citationOf(tex);
+	if (!citation) return null;
+	const items = splitList(citation.text.slice(citation.prefix.length)).map((item) => item.trim());
 	return items.filter((item) => item !== '').flatMap(numbersOfItem);
 }
 
@@ -151,34 +185,40 @@ export function noteLabels(text: string): Set<string> {
 	const labels = new Set<string>();
 	for (const part of parts) {
 		if (part.kind !== 'formula') continue;
-		const rows = lines.slice(part.firstLine, part.lastLine + 1);
-		rows[rows.length - 1] = (rows[rows.length - 1] ?? '').slice(0, part.to);
-		rows[0] = (rows[0] ?? '').slice(part.from);
-		for (const label of tagLabels(rows.join('\n'))) if (label !== '') labels.add(label);
+		for (const label of tagLabels(formulaTex(lines, part))) if (label !== '') labels.add(label);
 	}
 	return labels;
 }
 
-/**
- * The lines, from 1, of the citations that name a number that no formula of the note has. The
- * numbers of other notes are not looked at.
- */
+/** The lines, from 1, of the citations that name a number that no formula of the note has. */
 export function missingCitations(text: string): number[] {
 	const known = noteLabels(text);
-	const missing: number[] = [];
-	for (const { text: line, index } of proseLines(text)) {
-		const isMissing = [...hideCode(line).matchAll(INLINE_FORMULA)].some((formula) => {
-			const numbers = readCitation(formula[1] ?? '');
-			const own = numbers?.filter((number) => splitNumber(number).footnote === null) ?? [];
-			if (numbers === null || (numbers.length > 0 && own.length === 0)) return false;
-			return citationPieces(own, known).some((piece) => piece.isMissing);
-		});
-		if (isMissing) missing.push(index + 1);
-	}
-	return missing;
+	return citationLines(text, (own) => citationPieces(own, known).some((piece) => piece.isMissing));
 }
 
-/** The number of a citation that the cursor is in. Places are those in the line. */
+/** The lines, from 1, of the citations that name one of these numbers of the note. */
+export function citationsOf(text: string, numbers: ReadonlySet<string>): number[] {
+	return citationLines(text, (own) => own.some((number) => numbers.has(number)));
+}
+
+/**
+ * The lines, from 1, of the citations whose numbers pass a test. The numbers of other notes are
+ * not looked at, nor a citation that names those only.
+ */
+function citationLines(text: string, test: (own: string[]) => boolean): number[] {
+	const lines: number[] = [];
+	for (const { text: line, index } of proseLines(text)) {
+		const passes = formulasOf(line).some((formula) => {
+			const numbers = readCitation(formula.tex);
+			const own = numbers?.filter((number) => splitNumber(number).footnote === null) ?? [];
+			return numbers !== null && (numbers.length === 0 || own.length > 0) && test(own);
+		});
+		if (passes) lines.push(index + 1);
+	}
+	return lines;
+}
+
+/** The number of a citation that the cursor is in. Places are those in the formula. */
 export interface OpenCitation {
 	/** Where the number starts and ends. */
 	from: number;
@@ -190,37 +230,28 @@ export interface OpenCitation {
 }
 
 /**
- * @param column The place of the cursor in the line.
- * @returns `null` where the cursor is not in the braces of `\ref{eq:…}`.
+ * A number is what stands between two commas of the citation, without the spaces around it. So
+ * what takes its place never reaches beyond the braces of the citation.
+ *
+ * @param tex What stands between the dollar signs.
+ * @param column The place of the cursor in it.
+ * @returns `null` where the cursor is not among the numbers of a citation.
  */
-export function openCitation(line: string, column: number): OpenCitation | null {
-	const start = line.lastIndexOf('\\ref{', column - '\\ref{'.length);
-	const prefix = start < 0 ? undefined : PREFIX.exec(line.slice(start + '\\ref{'.length, column))?.[0];
-	if (prefix === undefined) return null;
-	const listFrom = start + '\\ref{'.length + prefix.length;
-
-	// The list ends at the brace that closes it, or with the line.
-	let listTo = line.length;
-	let depth = 0;
-	for (let index = listFrom; index < line.length; index++) {
-		const char = line.charAt(index);
-		if (char === '{') depth++;
-		if (char === '}' && --depth < 0) {
-			listTo = index;
-			break;
-		}
-	}
-	if (listTo < column) return null;
+export function openCitation(tex: string, column: number): OpenCitation | null {
+	const citation = citationOf(tex);
+	if (!citation) return null;
+	const listFrom = citation.from + citation.prefix.length;
+	if (column < listFrom || column > citation.from + citation.text.length) return null;
 
 	let from = listFrom;
 	const others: string[] = [];
 	let open: OpenCitation | null = null;
-	for (const item of splitList(line.slice(listFrom, listTo))) {
+	for (const item of splitList(citation.text.slice(citation.prefix.length))) {
 		const to = from + item.length;
 		const number = item.trim();
 		const numberFrom = from + item.length - item.trimStart().length;
 		if (open === null && column >= numberFrom && column <= to) {
-			open = { from: numberFrom, to: Math.max(numberFrom + number.length, column), typed: line.slice(numberFrom, column), others };
+			open = { from: numberFrom, to: Math.max(numberFrom + number.length, column), typed: tex.slice(numberFrom, column), others };
 		} else {
 			// In the space before a number, a new one starts.
 			if (open === null && column <= to) open = { from: column, to: column, typed: '', others };
@@ -240,19 +271,15 @@ export function mayCite(text: string): boolean {
  * The rules for the colours that the settings name. Without one, styles.css gives Obsidian's
  * colour to a citation and to `???`, and the numbers of another note get a colour of their own.
  *
- * @param palette The colours that have a name in the settings.
+ * @param colorOf The colour that a setting names, or nothing if it is empty or names none.
  */
-export function citationCss(
-	citation: string,
-	other: string,
-	missing: string,
-	palette: ReadonlyMap<string, string>,
-): string {
-	const rule = (name: string, color: string): string => {
-		const value = palette.get(color) ?? color;
-		return /^[^;{}]+$/.test(value) ? `span.${name} { color: ${value}; }` : '';
-	};
-	const rules = [rule(CITATION_CLASS, citation), rule(OTHER_CLASS, other || OTHER_DEFAULT), rule(MISSING_CLASS, missing)];
+export function citationCss(citation: string, other: string, missing: string, colorOf: (name: string) => string): string {
+	const rule = (name: string, color: string): string => (color === '' ? '' : `span.${name} { color: ${color}; }`);
+	const rules = [
+		rule(CITATION_CLASS, colorOf(citation)),
+		rule(OTHER_CLASS, colorOf(other) || colorOf(OTHER_DEFAULT)),
+		rule(MISSING_CLASS, colorOf(missing)),
+	];
 	return rules.filter(Boolean).join('\n');
 }
 
@@ -265,12 +292,14 @@ const FLASH_SHARE = '40%';
 /** The colour in which a formula lights up when the settings name none. */
 export const FLASH_DEFAULT = 'khaki';
 
-/** The rule for the colour in which a formula lights up, which is made translucent. */
-export function flashCss(color: string, palette: ReadonlyMap<string, string>): string {
-	const name = color || FLASH_DEFAULT;
-	const value = palette.get(name) ?? name;
-	if (!/^[^;{}]+$/.test(value)) return '';
-	return `body .${FLASH_CLASS} { ${FLASH_COLOR}: color-mix(in srgb, ${value} ${FLASH_SHARE}, transparent); }`;
+/**
+ * The rule for the colour in which a formula lights up, which is made translucent.
+ *
+ * @param colorOf The colour that a setting names, or nothing if it is empty or names none.
+ */
+export function flashCss(color: string, colorOf: (name: string) => string): string {
+	const value = colorOf(color) || colorOf(FLASH_DEFAULT);
+	return value === '' ? '' : `body .${FLASH_CLASS} { ${FLASH_COLOR}: color-mix(in srgb, ${value} ${FLASH_SHARE}, transparent); }`;
 }
 
 /** Whether a number is the one after another, as 1.3 after 1.2. */
@@ -283,7 +312,7 @@ function follows(before: string, number: string): boolean {
 export function noteFootnotes(text: string): { name: string; link: string }[] {
 	const footnotes: { name: string; link: string }[] = [];
 	for (const { text: line } of proseLines(text)) {
-		const [, name, link] = /^\[\^([^\]\s]+)\]:\s*\[\[([^|\]]+)(?:\|[^\]]*)?\]\]/.exec(line) ?? [];
+		const [, name, link] = /^\[\^([^\]\s]+)\]:\s*\[\[([^|\]]+)(?:\|[^\]]*)?\]\]\s*$/.exec(line) ?? [];
 		if (name !== undefined && link !== undefined) footnotes.push({ name, link: link.trim() });
 	}
 	return footnotes;
@@ -316,29 +345,16 @@ function proseLines(text: string): { text: string; from: number; index: number }
 	return prose;
 }
 
-/** The line with spaces in place of its inline code. */
-function hideCode(line: string): string {
-	let hidden = '';
-	for (let column = 0; column < line.length; ) {
-		const end = line.startsWith('`', column) ? codeEnd(line, column) : column + 1;
-		hidden += end > column + 1 ? ' '.repeat(end - column) : line.charAt(column);
-		column = end;
-	}
-	return hidden;
+/** The inline formulas of a line: what stands between the dollar signs of each, and where that starts. */
+function formulasOf(line: string): { tex: string; from: number }[] {
+	return inlines(line)
+		.filter(({ kind }) => kind === 'formula')
+		.map(({ from, to }) => ({ tex: line.slice(from + 1, to - 1), from: from + 1 }));
 }
 
-/** What stands in the braces of the only `\ref` of a formula. */
-function labelOf(content: string): { text: string; from: number } | null {
-	const start = content.indexOf('\\ref{');
-	if (start < 0 || content.includes('\\ref{', start + 1)) return null;
-	const from = start + '\\ref{'.length;
-	let depth = 1;
-	for (let index = from; index < content.length; index++) {
-		const char = content.charAt(index);
-		if (char === '{') depth++;
-		if (char === '}' && --depth === 0) return { text: content.slice(from, index), from };
-	}
-	return null;
+/** A list with one space behind each comma, and no other spaces. */
+function tidied(list: string): string {
+	return list.replace(/\s+/g, '').replace(/,/g, ', ');
 }
 
 /** Splits at the commas that are not in braces. */
@@ -346,7 +362,8 @@ function splitList(list: string): string[] {
 	const items: string[] = [];
 	let depth = 0;
 	let start = 0;
-	for (const [index, char] of [...list].entries()) {
+	for (let index = 0; index < list.length; index++) {
+		const char = list.charAt(index);
 		if (char === '{') depth++;
 		if (char === '}') depth--;
 		if (char === ',' && depth === 0) {
@@ -368,9 +385,11 @@ function renameItem(item: string, footnotes: ReadonlySet<string> | null, rename:
 	const hasBraces = footnote !== null && /^\{[^]*\}$/.test(rest);
 	const local = hasBraces ? rest.slice(1, -1).trim() : rest;
 	const range = rangeOf(local);
-	const labels = (range ?? [local]).map(rename);
+	const before = range ?? [local];
+	const labels = before.map(rename);
+	// Where no number changes, the item stays as it is written.
+	if (labels.every((label, index) => label === before[index])) return item;
 	const pieces = range ? joinRanges(labels) : labels;
-	if (pieces.length === 1 && pieces[0] === local) return item;
 	const write = (piece: string): string => (footnote === null ? piece : `${footnote}^${hasBraces ? `{${piece}}` : piece}`);
 	return lead + pieces.map(write).join(', ') + trail;
 }

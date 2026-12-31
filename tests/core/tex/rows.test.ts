@@ -16,6 +16,9 @@ describe('rowAbove', () => {
 		['\\begin{align*}‸x \\\\', 0],
 		['\\begin{align*}\n‸x\n+ y, \\\\\n', 0],
 		['\\begin{align*}\n\n  ‸x \\\\\n', 0],
+		['\\begin{alignat}{2}\n‸x \\\\\n', 0],
+		['\\begin{alignat}{2}‸x &= y \\\\*\n', 1],
+		['\\begin{align*}\na \\\\ ‸[b] \\\\\n', 0],
 	])('finds the start and the cells of the row above in %j', (text, cells) => {
 		expect(above(text)).toEqual({ start: text.indexOf('‸'), cells });
 	});

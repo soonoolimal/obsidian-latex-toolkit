@@ -121,10 +121,86 @@ describe('numberTags', () => {
 		['x \\tag 3', lines('x', '\\tag{n1}')],
 		['x \\tag3 + y', lines('x + y', '\\tag{n1}')],
 		['x \\tag', lines('x', '\\tag{n1}')],
-		['x \\tag{1} \\tag{2}', lines('x', '\\tag{n1}', '\\tag{n2}')],
-		[lines('\\begin{align*}', 'a &= b', '\\tag{1}', '\\tag{2} \\\\', 'c', '\\end{align*}'), lines('\\begin{align*}', 'a &= b', '\\tag{n1}', '\\tag{n2} \\\\', 'c', '\\tag{n3}', '\\end{align*}')],
 	])('numbers every tag of %j from top to bottom', (tex, expected) => {
 		expect(number(tex)).toBe(expected);
+	});
+
+	it.each([
+		['x \\tag{1} \\tag{2}', lines('x', '\\tag{n1}')],
+		['x \\tag{} \\tag{2}', lines('x', '\\tag{n1}')],
+		['x \\tag{1} \\tag*{2}', lines('x', '\\tag*{n1}')],
+		[lines('\\begin{align*}', 'a &= b', '\\tag{1}', '\\tag{2} \\\\', 'c', '\\end{align*}'), lines('\\begin{align*}', 'a &= b', '\\tag{n1} \\\\', 'c', '\\tag{n2}', '\\end{align*}')],
+		[lines('\\begin{align*}', 'a &= b \\tag{1} \\\\', '\\tag{2}', '\\end{align*}'), lines('\\begin{align*}', 'a &= b', '\\tag{n1} \\\\', '\\end{align*}')],
+		[lines('\\begin{multline*}', 'a \\tag{1} \\\\', 'b \\tag{2}', '\\end{multline*}'), lines('\\begin{multline*}', 'a \\\\', 'b', '\\tag{n1}', '\\end{multline*}')],
+	])('gives one number to a row with several tags in %j', (tex, expected) => {
+		expect(number(tex)).toBe(expected);
+	});
+
+	it('lets every label of a row lead to its number', () => {
+		expect(numberTags('x \\tag{1} \\tag{2}', () => '7')?.renamed).toEqual([
+			['1', '7'],
+			['2', '7'],
+		]);
+	});
+
+	it.each([
+		['x \\tag{1', lines('x \\tag{1', '\\tag{n1}')],
+		['x \\tag{a \\\\ b', lines('x \\tag{a \\\\ b', '\\tag{n1}')],
+		[lines('\\begin{align*}', 'a \\tag{1 \\\\', 'b', '\\end{align*}'), lines('\\begin{align*}', 'a \\tag{1 \\\\', 'b', '\\tag{n1}', '\\end{align*}')],
+	])('keeps what follows a label that nothing closes in %j', (tex, expected) => {
+		expect(number(tex)).toBe(expected);
+	});
+
+	it.each([
+		['a = \\text{50% of} b \\tag{4}', lines('a = \\text{50% of} b', '\\tag{n1}')],
+		[
+			lines('\\begin{align}', 'a &= \\text{x % y} \\tag{3} \\\\', 'b &= \\mathbf{z % w} \\tag{4}', '\\end{align}'),
+			lines('\\begin{align}', 'a &= \\text{x % y}', '\\tag{n1} \\\\', 'b &= \\mathbf{z % w}', '\\tag{n2}', '\\end{align}'),
+		],
+		['\\begin{align} \\frac{x % note}{y} \\tag{7} \\\\ c \\tag{8} \\end{align}', lines('\\begin{align} \\frac{x % note}{y}', '\\tag{n1} \\\\', 'c', '\\tag{n2}', '\\end{align}')],
+		['x \\verb|\\tag{1}| \\verb+\\\\+ y', lines('x \\verb|\\tag{1}| \\verb+\\\\+ y', '\\tag{n1}')],
+		// Brackets with nothing in them belong to the `\\`: no row starts with them.
+		[lines('\\begin{align}', 'a \\\\[]', '\\end{align}'), lines('\\begin{align}', 'a', '\\tag{n1} \\\\[]', '\\end{align}')],
+	])('reads %j as MathJax does, where a command takes its argument', (tex, expected) => {
+		expect(number(tex)).toBe(expected);
+	});
+
+	// MathJax refuses these. The tag goes behind the text, where the next run finds it again.
+	it.each(['a \\verb', 'a \\verb|x', 'a \\verb|x \\tag{3}', lines('\\begin{align*}', 'a \\verb|x \\\\ b', '\\end{align*}')])(
+		'gives %j one number, however often it runs',
+		(tex) => {
+			const once = number(tex) ?? '';
+			expect(once.match(/\\tag\{n1\}/g)).toHaveLength(1);
+			expect(once.endsWith('\\tag{n1}') || once.endsWith('\\tag{n1}\n\\end{align*}')).toBe(true);
+			expect(number(once)).toBe(once);
+		},
+	);
+
+	it('reads no label out of a comment', () => {
+		expect(number('x \\tag % c\ny')).toBe(lines('x % c', 'y', '\\tag{n1}'));
+	});
+
+	it.each([
+		// One letter or one digit is the label of a tag without braces.
+		['x \\tag 7', lines('x', '\\tag{n1}')],
+		['x \\tag a', lines('x', '\\tag{n1}')],
+		['x \\tag* a', lines('x', '\\tag*{n1}')],
+		['x \\tag 12', lines('x 2', '\\tag{n1}')],
+		// Anything else stays in the formula.
+		[lines('\\begin{align*}', 'a &= b \\tag', '\\end{align*}'), lines('\\begin{align*}', 'a &= b', '\\tag{n1}', '\\end{align*}')],
+		[lines('\\begin{align*}', 'a &= b \\tag \\\\', 'c &= d', '\\end{align*}'), lines('\\begin{align*}', 'a &= b', '\\tag{n1} \\\\', 'c &= d', '\\tag{n2}', '\\end{align*}')],
+		[lines('\\begin{align*}', 'a \\tag & b \\\\', 'c', '\\end{align*}'), lines('\\begin{align*}', 'a & b', '\\tag{n1} \\\\', 'c', '\\tag{n2}', '\\end{align*}')],
+		['{x \\tag} + y', lines('{x } + y', '\\tag{n1}')],
+		['x \\tag \\alpha + y', lines('x \\alpha + y', '\\tag{n1}')],
+		['x \\tag (1)', lines('x (1)', '\\tag{n1}')],
+		['x \\tag \\text{A}', lines('x \\text{A}', '\\tag{n1}')],
+		['x \\tag', lines('x', '\\tag{n1}')],
+	])('cuts nothing but the label out with a tag without braces in %j', (tex, expected) => {
+		expect(number(tex)).toBe(expected);
+	});
+
+	it('leaves a `\\notag` behind a tag without braces what it is', () => {
+		expect(number('x \\tag \\notag')).toBeNull();
 	});
 
 	it.each([
@@ -147,8 +223,28 @@ describe('numberTags', () => {
 		lines('\\begin{align*}', 'a &= b \\\\', '\\notag', '\\end{align*}'),
 		lines('\\begin{align*}', 'a &= b \\\\', 'c &= d', '\\end{align*}', '\\notag'),
 		lines('f = \\begin{cases}', 'a \\\\', 'b', '\\end{cases}', '\\notag'),
+		// A formula that holds a comment and nothing else is empty.
+		'% later',
+		// `\nonumber` is the older name of `\notag`.
+		'x \\nonumber',
+		lines('\\begin{align*}', 'a &= b \\\\', 'c &= d \\nonumber', '\\end{align*}'),
 	])('gives no number to %j', (tex) => {
 		expect(number(tex)).toBeNull();
+	});
+
+	it.each([
+		// A row that holds a comment and nothing else is empty: its number would not be drawn.
+		[lines('\\begin{align*}', 'a \\\\', '% note', '\\end{align*}'), lines('\\begin{align*}', 'a', '\\tag{n1} \\\\', '% note', '\\end{align*}')],
+		[lines('\\begin{align*}', 'a \\\\ % note', '\\end{align*}'), lines('\\begin{align*}', 'a', '\\tag{n1} \\\\', '% note', '\\end{align*}')],
+		[lines('\\begin{align*}', 'a \\\\', '% \\tag{9}', '\\tag{2}', '\\end{align*}'), lines('\\begin{align*}', 'a', '\\tag{n1} \\\\', '% \\tag{9}', '\\end{align*}')],
+		// Comments around an environment leave its rows what they are.
+		[lines('% lead', '\\begin{align*}', 'a \\\\', 'b', '\\end{align*} % trail'), lines('% lead', '\\begin{align*}', 'a \\\\', 'b', '\\tag{n1}', '\\end{align*} % trail')],
+		// A formula that ends with `\\` and a comment has its tag before the `\\`.
+		['x \\\\ % c', lines('x', '\\tag{n1} \\\\', '% c')],
+		// A tag never shares a line with a comment before it.
+		['x % c', lines('x % c', '\\tag{n1}')],
+	])('reads %j as MathJax does, without its comments', (tex, expected) => {
+		expect(number(tex)).toBe(expected);
 	});
 
 	it.each([

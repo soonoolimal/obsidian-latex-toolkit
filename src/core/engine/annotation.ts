@@ -1,5 +1,5 @@
 /** What goes in front of a note such as `\text{where }` (docs/editing-rules.md 3.6). */
-import { isGap, tokenize } from '../tex/tokens';
+import { endsFormula } from '../tex/tokens';
 
 /** The place of a piece in its environment. */
 export interface Spot {
@@ -23,12 +23,11 @@ export const ROW_INDENT = '&\\qquad';
 export function annotationPrefix(spot: Spot): string {
 	const { environment, braceDepth, cellsBefore, row } = spot;
 	const isPaired = hasPairs(spot);
-	const tokens = tokenize(row).filter((token) => token.trim() !== '');
-	const last = tokens[tokens.length - 1];
-	if (last === undefined) return isPaired ? ROW_INDENT : '';
-	if (last === '&' && tokens.length === 1) return isPaired ? '\\qquad' : '';
+	const written = row.trim();
+	if (written === '') return isPaired ? ROW_INDENT : '';
+	if (written === '&') return isPaired ? '\\qquad' : '';
 	// The column of the note is there already, or a gap in front of it, or there is no formula yet.
-	if (last === '&' || isGap(last) || /^\\?[{([]$/.test(last)) return '';
+	if (!endsFormula(row)) return '';
 
 	if (isPaired && cellsBefore <= 1) return '&&';
 	if (isCases(environment) && braceDepth === 0 && cellsBefore === 0) return '&';

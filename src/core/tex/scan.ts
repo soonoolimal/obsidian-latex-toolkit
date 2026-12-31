@@ -1,17 +1,19 @@
 /**
  * Reads a formula from its start to the cursor and tells what surrounds the cursor.
  */
+import { maskUnread, rowBreakAtStart, unreadAt } from './tokens';
 
 /**
  * - `math`: names turn into commands.
  * - `text`: words, as in `\text{...}`.
- * - `name`: something that must stay as typed, as in `\begin{...}` or the colour of `\textcolor`.
+ * - `name`: something that must stay as typed, as in `\begin{...}` or the colour of `\textcolor`,
+ *   and what MathJax does not read as formula: a comment, or the text of `\verb`.
  */
 export type TexMode = 'math' | 'text' | 'name';
 
 export interface TexContext {
 	mode: TexMode;
-	/** The command whose argument holds the cursor when `mode` is not `math`, such as `\text`. */
+	/** The command whose argument holds the cursor when `mode` is not `math`, such as `\text`. In a comment it is `%`. */
 	argumentOf: string | null;
 	/** Environments around the cursor, outermost first. */
 	environments: string[];
@@ -63,11 +65,8 @@ const ARGUMENTS: Record<string, TexMode[]> = {
 /** Environments that take an argument: the columns of `array`, the count of `alignat`. */
 const ENVIRONMENTS_WITH_ARGUMENT = ['array', 'darray', 'subarray', 'alignat', 'alignat*', 'alignedat'];
 
-/** The gap that may follow `\\`, as in `\\[0.5em]`. */
-export const ROW_GAP = /^\*?\s*\[\s*[-+]?[\d.,]+\s*[a-z]{2}\s*\]/;
-
 export function scanTex(source: string, cursor: number): TexContext {
-	const text = source.slice(0, cursor);
+	const text = maskUnread(source).slice(0, cursor);
 	const frames: Frame[] = [{ kind: 'environment', name: null, start: 0, cellsBefore: 0, rowStart: 0 }];
 	/** Arguments still expected by the last command. */
 	let expected: ExpectedArguments | null = null;
@@ -84,12 +83,6 @@ export function scanTex(source: string, cursor: number): TexContext {
 		}
 
 		const char = rest.charAt(0);
-		if (char === '%') {
-			const end = rest.indexOf('\n');
-			pos = end < 0 ? text.length : pos + end;
-			continue;
-		}
-
 		if (char === '{') {
 			const frame = openGroup(frames[frames.length - 1], expected);
 			if (expected && expected.modes.length > 1) {
@@ -107,6 +100,9 @@ export function scanTex(source: string, cursor: number): TexContext {
 			if (top?.kind === 'group') {
 				frames.pop();
 				expected = waiting.get(top) ?? null;
+				// The first row starts behind the argument, as in `\begin{array}{cc}`.
+				const outer = frames[frames.length - 1];
+				if (top.argumentOf === '\\begin' && outer?.kind === 'environment') outer.rowStart = pos + 1;
 			}
 			pos++;
 			continue;
@@ -148,8 +144,7 @@ export function scanTex(source: string, cursor: number): TexContext {
 		}
 
 		if (rest.startsWith('\\\\')) {
-			pos += 2;
-			pos += ROW_GAP.exec(text.slice(pos))?.[0].length ?? 0;
+			pos += rowBreakAtStart(rest);
 			const top = frames[frames.length - 1];
 			if (top?.kind === 'environment') {
 				top.cellsBefore = 0;
@@ -164,7 +159,9 @@ export function scanTex(source: string, cursor: number): TexContext {
 		pos += command.length;
 	}
 
-	return describe(frames);
+	const context = describe(frames);
+	const unread = unreadAt(source, cursor);
+	return unread ? { ...context, mode: 'name', argumentOf: unread.mark } : context;
 }
 
 /** A plain `{` inside `\text{...}` still holds text. */
@@ -220,10 +217,11 @@ function forEach(names: string[], modes: TexMode[]): Record<string, TexMode[]> {
 
 /** Where the environment around the cursor ends: from its `\end` up to the closing brace. */
 export function environmentEnd(source: string, cursor: number): { from: number; to: number } | null {
+	const text = maskUnread(source);
 	const edge = /\\(begin|end)\s*\{[^{}]*\}/g;
 	edge.lastIndex = cursor;
 	let depth = 0;
-	for (let match = edge.exec(source); match; match = edge.exec(source)) {
+	for (let match = edge.exec(text); match; match = edge.exec(text)) {
 		if (match[1] === 'begin') depth++;
 		else if (depth-- === 0) return { from: match.index, to: match.index + match[0].length };
 	}

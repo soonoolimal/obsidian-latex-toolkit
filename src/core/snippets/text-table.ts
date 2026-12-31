@@ -1,18 +1,11 @@
 /** The names that act in text, outside formulas. They are never cut (docs/features.md 6). */
 import { parseTemplate, type TemplatePart } from '../engine/template';
-import { openSpans } from '../text/spans';
+import { type OpenCaption, openCaption } from '../text/spans';
 import type { SnippetData } from './validate';
 
 export interface TextName {
 	name: string;
 	parts: TemplatePart[];
-}
-
-export interface SpecialSpan {
-	/** `break`: Enter writes `<br>`. `item`: Enter starts the next item. */
-	kind: 'break' | 'item';
-	/** Where its content starts in the text. */
-	start: number;
 }
 
 export interface TextTable {
@@ -21,11 +14,12 @@ export interface TextTable {
 	/** What a key puts around the selection. */
 	visualOf(key: string): TemplatePart[] | null;
 	/**
-	 * The innermost span that is open at the cursor and has a class in `exceptions.BR` or
-	 * `exceptions.ITEM`. Enter does not just end the line there (docs/features.md 6).
+	 * The innermost caption that is open at the cursor: a span with a class in `exceptions.BR`,
+	 * where Enter writes `<br>`, or in `exceptions.ITEM`, where Enter starts the next item
+	 * (docs/features.md 6).
 	 * @param before The paragraph up to the cursor.
 	 */
-	spanAt(before: string): SpecialSpan | null;
+	captionAt(before: string): OpenCaption | null;
 }
 
 const ENDS_IN_LETTER = /[\p{L}\p{N}_]$/u;
@@ -56,12 +50,6 @@ export function buildTextTable(data: SnippetData, colors: Iterable<string> = [])
 		find: (before, after) =>
 			names.find(({ name }) => before.endsWith(name) && isFree(name, before.slice(0, -name.length), after)) ?? null,
 		visualOf: (key) => visuals.get(key) ?? null,
-		spanAt: (before) => {
-			for (const { classes, start } of openSpans(before).reverse()) {
-				if (classes.some((name) => data.breaks.includes(name))) return { kind: 'break', start };
-				if (classes.some((name) => data.items.includes(name))) return { kind: 'item', start };
-			}
-			return null;
-		},
+		captionAt: (before) => openCaption(before, data),
 	};
 }

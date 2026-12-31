@@ -38,6 +38,33 @@ describe('brackets around tall commands', () => {
 		expect(typeIn('(\\frac{a}{b}‸)', '+c')).toBe('(\\frac{a}{b}+c‸)');
 	});
 
+	it('follow a sign as well as a letter', () => {
+		// `\left...\right` cannot reach over a `&`.
+		expect(type('(sum&')).toBe('(\\sum&‸)');
+		expect(type('(sum&⌫')).toBe('\\left(\\sum‸\\right)');
+		expect(type('(sum|x&')).toBe('(\\sum\\mid x&‸)');
+		expect(type('(sum|x&⌫')).toBe('\\left(\\sum\\;\\middle|\\;x‸\\right)');
+		expect(type('indicprod&')).toBe('\\boldsymbol{1}[\\prod&‸]');
+		expect(type('indicprod&1⌫')).toBe('\\boldsymbol{1}[\\prod&‸]');
+		expect(type('(sum+')).toBe('\\left(\\sum+‸\\right)');
+	});
+
+	it('follow a closing bracket that is typed by hand', () => {
+		const typeIn = (formula: string, keys: string): string => new Typist(`$${formula}$`).type(keys).text.slice(1, -1);
+		expect(typeIn('(‸', 'sum')).toBe('(\\sum‸');
+		expect(typeIn('(‸', 'sum)')).toBe('\\left(\\sum\\right)‸');
+		expect(typeIn('(‸', 'sum)⌫')).toBe('(\\sum‸');
+		expect(typeIn('(‸', 'sum)x⌫')).toBe('\\left(\\sum\\right)‸');
+		expect(typeIn('(\\sum x‸', ')')).toBe('(\\sum x)‸');
+	});
+
+	it('start a row with a bracket, which is not the gap of the row above', () => {
+		const inAlign = (rows: string, keys: string): string =>
+			new Typist(`$$\n\\begin{align*}\n${rows}\n\\end{align*}\n$$`).type(keys).text.slice(18, -16);
+		expect(inAlign('x \\\\\n‸', '[frac')).toBe('x \\\\\n\\left[\\frac{‸}{}\\right]');
+		expect(inAlign('x \\\\ ‸', '[frac')).toBe('x \\\\ \\left[\\frac{‸}{}\\right]');
+	});
+
 	it('are undone together with the command', () => {
 		const typist = new Typist('$(x ‸ y)$').type('frac');
 		expect(typist.text).toBe('$\\left(x\\frac{‸}{} y\\right)$');

@@ -150,7 +150,7 @@
 	margin: 0;
 	overflow: auto;
 	font-family: var(--font-monospace);
-	font-size: var(--font-smaller);
+	font-size: var(--font-smallest);
 	white-space: pre;
 	tab-size: 4;
 	user-select: text;

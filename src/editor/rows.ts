@@ -5,6 +5,7 @@ import { type Cells, cellsOf, needsSpace } from '../core/engine/space';
 import { type Bracket, closingAfter, openBrackets } from '../core/tex/brackets';
 import { dropQuoteMarks, quotePrefixLength } from '../core/tex/lines';
 import { environmentEnd, type TexContext } from '../core/tex/scan';
+import { dropSpaces, rowBreakAtEnd, rowBreakAtStart, spacesAtEnd } from '../core/tex/tokens';
 import { type Formula, getCursorContext, startOfNextLine } from './context';
 import { getSession } from './session';
 
@@ -61,11 +62,17 @@ export function startNewRow(state: EditorState, casesComma: boolean): Transactio
 	if (!cursor || cursor.tex.mode === 'name') return null;
 	const place = outOfBraces(state, cursor);
 	if (!place) return null;
-	const hasMark = cursor.line.trimEnd().endsWith('\\\\');
+	const hasMark = rowBreakAtEnd(dropSpaces(cursor.line)) >= 0;
 	const lineBreak = cursor.formula.kind === 'inline' ? ' ' : `\n${startOfNextLine(state, place.pos, place.formula)}`;
 	if (hasMark) return replaceSpaces(place, lineBreak);
-	const mark = /^[ \t]*\\\\\*?(?:[ \t]*\[[^\]\n]*\])?/.exec(place.after);
-	if (mark) return insert(place.pos + mark[0].length, lineBreak);
+	// The `\\` of this row may come behind the cursor.
+	const spaces = spacesAtStart(place.after);
+	const mark = rowBreakAtStart(place.after.slice(spaces));
+	if (mark > 0) {
+		const from = place.pos + spaces + mark;
+		// What follows on the line is the next row, and the line break stands for the spaces in front of it.
+		return insert(from, lineBreak, from + spacesAtStart(place.after.slice(spaces + mark)));
+	}
 
 	const comma = casesComma && needsComma(place) ? ',' : '';
 	const gap = needsSpace(place.line, '\\\\', place.cells) ? ' ' : '';
@@ -123,8 +130,8 @@ function needsComma({ environment, row }: Place): boolean {
 
 /** Puts text at the position in place of the spaces around it. The indentation of a line stays. */
 function replaceSpaces({ pos, line, after }: Place, text: string, keepsNext = false): TransactionSpec {
-	const left = line.trim() === '' ? 0 : line.length - line.trimEnd().length;
-	const right = keepsNext ? 0 : (/^[ \t]*/.exec(after)?.[0].length ?? 0);
+	const left = line.trim() === '' ? 0 : spacesAtEnd(line);
+	const right = keepsNext ? 0 : spacesAtStart(after);
 	return insert(pos - left, text, pos + right);
 }
 
@@ -134,4 +141,8 @@ function insert(from: number, text: string, to = from): TransactionSpec {
 
 function moveTo(pos: number): TransactionSpec {
 	return { selection: EditorSelection.cursor(pos), userEvent: 'select', scrollIntoView: true };
+}
+
+function spacesAtStart(text: string): number {
+	return /^[ \t]*/.exec(text)?.[0].length ?? 0;
 }

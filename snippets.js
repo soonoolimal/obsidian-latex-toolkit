@@ -40,6 +40,7 @@ export default {
 			'<=': '\\Leftarrow',
 			'<>': '\\Leftrightarrow',
 			',  ': ',\\ ',
+			'quad qquad': '\\qquad',
 			disp: '\\displaystyle',
 		},
 
@@ -157,7 +158,6 @@ export default {
 			'eq. ': '$\\ref{eq:$0}$$1',
 			fnote: '[^$0]',
 			'css-color': '<span style="color: ${0:orange};">$1</span>$2',
-			LINE: '$\\phantom{\\text{This is dummy line for line break.}}$\n$0',
 		},
 
 		visual: {
@@ -171,13 +171,13 @@ export default {
 			callout: '> [!callout] $0\n> \n> $1',
 			'call-center': '> [!center] \n> $0',
 			'css-caption': '<span class="caption">$0\n</span>$1',
-			'css-math-caption': '<span class="math-caption">(${0:a}). $1.$2\n</span>$3',
+			'css-math-caption': '<span class="math-caption">(${0:a}). $1\n</span>$2',
 		},
 	},
 
 	exceptions: {
 		SPLIT: 'x|inn p|inn s|inn X|inn P|inn x|ii p|ii X|ii P|ii x|if p|if X|if P|if',
-		WORD: 'dm LINE',
+		WORD: 'dm',
 		BR: 'caption',
 		ITEM: 'math-caption',
 	},

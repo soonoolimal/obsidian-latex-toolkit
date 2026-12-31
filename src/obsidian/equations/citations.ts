@@ -14,7 +14,7 @@ import {
 	getLinkpath,
 	type MarkdownPostProcessorContext,
 	MarkdownView,
-	TFile,
+	type TFile,
 } from 'obsidian';
 import {
 	CITATION_CLASS,
@@ -28,6 +28,8 @@ import {
 	readCitation,
 	splitNumber,
 } from '../../core/equations/citations';
+import { withLineFeeds } from '../../core/text/line-ends';
+import { readNoteNow } from '../note-file';
 
 /** Holds the numbers that a citation names, so that it can be drawn again. */
 const NUMBERS = 'data-numbers';
@@ -115,7 +117,8 @@ export class CitationMarks {
 	readonly postProcess = async (element: HTMLElement, context: MarkdownPostProcessorContext): Promise<void> => {
 		const citations = Array.from(element.querySelectorAll(SELECTOR));
 		if (citations.length === 0) return;
-		const known = this.known(context.sourcePath, this.factsOf(context.sourcePath, await this.textOf(context.sourcePath)));
+		const text = await readNoteNow(this.app, context.sourcePath);
+		const known = this.known(context.sourcePath, this.factsOf(context.sourcePath, text));
 		for (const citation of citations) {
 			this.paths.set(citation, context.sourcePath);
 			fill(citation, known);
@@ -135,8 +138,9 @@ export class CitationMarks {
 	 * @param text What the changed note holds now.
 	 */
 	refresh(file?: TFile, text?: string): void {
-		if (file && text !== undefined && this.others.has(file.path)) this.others.set(file.path, noteLabels(text));
-		void this.fillAll(file && text !== undefined ? { path: file.path, text } : undefined);
+		const changed = file && text !== undefined ? { path: file.path, text: withLineFeeds(text) } : undefined;
+		if (changed && this.others.has(changed.path)) this.others.set(changed.path, noteLabels(changed.text));
+		void this.fillAll(changed);
 	}
 
 	/**
@@ -154,7 +158,7 @@ export class CitationMarks {
 			}
 		});
 		for (const [path, citations] of drawn) {
-			const text = path === changed?.path ? changed.text : await this.textOf(path);
+			const text = path === changed?.path ? changed.text : await readNoteNow(this.app, path);
 			const known = this.known(path, this.factsOf(path, text));
 			for (const citation of citations) fill(citation, known);
 		}
@@ -181,7 +185,7 @@ export class CitationMarks {
 	private async read(file: TFile): Promise<void> {
 		if (this.reading.has(file.path)) return;
 		this.reading.add(file.path);
-		const labels = noteLabels(await this.textOf(file.path));
+		const labels = noteLabels(await readNoteNow(this.app, file.path));
 		this.reading.delete(file.path);
 		this.others.set(file.path, labels);
 		await this.fillAll();
@@ -198,7 +202,7 @@ export class CitationMarks {
 	/** The note in which a citation stands, which may be an embedded one, and what it holds now. */
 	async noteOf(citation: Element): Promise<{ path: string; text: string } | null> {
 		const path = this.paths.get(citation) ?? this.viewOf(citation)?.file?.path;
-		return path === undefined ? null : { path, text: await this.textOf(path) };
+		return path === undefined ? null : { path, text: await readNoteNow(this.app, path) };
 	}
 
 	/** The tab in which an element stands. */
@@ -222,14 +226,5 @@ export class CitationMarks {
 			const path = this.paths.get(citation);
 			if (path === undefined || path === own) fill(citation, known);
 		}
-	}
-
-	/** What a note holds now: in an open tab it may be ahead of its file. */
-	private async textOf(path: string): Promise<string> {
-		for (const leaf of this.app.workspace.getLeavesOfType('markdown')) {
-			if (leaf.view instanceof MarkdownView && leaf.view.file?.path === path) return leaf.view.getViewData();
-		}
-		const file = this.app.vault.getAbstractFileByPath(path);
-		return file instanceof TFile ? this.app.vault.cachedRead(file) : '';
 	}
 }

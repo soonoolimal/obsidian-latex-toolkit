@@ -3,12 +3,12 @@ import type { EditorState, Transaction, TransactionSpec } from '@codemirror/stat
 import type { NameTables } from '../core/snippets/table';
 import { skipBracket } from './brackets/skip';
 import { eraseDollars } from './dollars';
-import { typeInCitation } from './equations/citation';
+import { eraseInCitation, typeInCitation } from './equations/citation';
 import { eraseCharacter, revertConversion, typeCharacter } from './run';
 import { goToNextCell, leaveEnvironment, matrixAround, startNewRow } from './rows';
 import { tabBack, tabOut } from './tabout';
 import { expandCommand, moveToHole } from './tabstops/move';
-import { enterInSpan, eraseInText, type ItemOptions, typeInText } from './text';
+import { enterInSpan, eraseInText, typeInText } from './text';
 import { wrapSelection } from './visual';
 
 export type Response = readonly Transaction[] | null;
@@ -24,7 +24,7 @@ export function onCharacter(state: EditorState, from: number, to: number, char: 
 }
 
 export function onBackspace(state: EditorState): Response {
-	return respond(state, eraseCharacter(state) ?? eraseInText(state) ?? eraseDollars(state));
+	return respond(state, eraseInCitation(state) ?? eraseCharacter(state) ?? eraseInText(state) ?? eraseDollars(state));
 }
 
 export function onUndo(state: EditorState): Response {
@@ -45,8 +45,8 @@ export function onShiftTab(state: EditorState): Response {
 	return respond(state, moveToHole(state, -1) ?? tabBack(state));
 }
 
-export function onEnter(state: EditorState, tables: NameTables, items: ItemOptions): Response {
-	return respond(state, enterInSpan(state, tables.text, items));
+export function onEnter(state: EditorState, tables: NameTables): Response {
+	return respond(state, enterInSpan(state, tables.text));
 }
 
 export function onShiftEnter(state: EditorState, casesComma: boolean): Response {

@@ -16,7 +16,7 @@ describe('removeQuoteMarks', () => {
 		expect(removeQuoteMarks('\n> x\n> > 0\n> ')).toBe('\nx\n> 0\n');
 	});
 
-	it.each(['x > 0', '\nx\n> 0\n', '\n> 0\n', '\\alpha', ''])('leaves other formulas alone: %j', (tex) => {
+	it.each(['x > 0', '\nx\n> 0\n', '\n> 0\n', '\n> a\n> b\n', '\\alpha', ''])('leaves other formulas alone: %j', (tex) => {
 		expect(removeQuoteMarks(tex)).toBe(tex);
 	});
 });

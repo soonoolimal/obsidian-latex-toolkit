@@ -51,14 +51,16 @@ export function getCursorContext(state: EditorState, pos = state.selection.main.
 }
 
 export function findFormula(state: EditorState, pos: number): Formula | null {
-	const begin = lastMarkBefore(state, pos);
-	if (!begin?.name.includes(BEGIN)) return null;
-
-	const formula = formulaFrom(state, begin);
-	if (pos >= begin.to) return formula;
-	// Between the two dollars of `$$`: an empty inline formula, read as the start of a block.
-	const [open, close] = [{ from: begin.from, to: pos }, { from: pos, to: begin.to }];
-	return { ...formula, kind: 'inline', from: pos, to: pos, open, close };
+	const mark = lastMarkBefore(state, pos);
+	if (!mark) return null;
+	if (pos < mark.to) {
+		// Between the two dollars of `$$`: an empty inline formula, which the editor reads as the
+		// start of a block, or as the end of one that an empty formula further up has started.
+		const [open, close] = [{ from: mark.from, to: pos }, { from: pos, to: mark.to }];
+		const quotes = quoteDepth(state.doc.lineAt(mark.from).text);
+		return { kind: 'inline', from: pos, to: pos, open, close, quoteDepth: quotes };
+	}
+	return mark.name.includes(BEGIN) ? formulaFrom(state, mark) : null;
 }
 
 /** The formulas that reach into a part of the note. */

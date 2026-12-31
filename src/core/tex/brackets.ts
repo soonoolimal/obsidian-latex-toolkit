@@ -1,11 +1,8 @@
 /** Follows brackets that are open at a position to where they close. */
-import { takesBracket, tokenize } from './tokens';
+import { CLOSING, CLOSING_OF, maskUnread, takesBracket, tokenize } from './tokens';
 
 /** `brace` is `{`, `left` is `\left` with its bracket, and `bracket` any other one. */
 export type Bracket = 'brace' | 'left' | 'bracket';
-
-const OPENING = new Set(['(', '[', '\\{', '\\langle', '\\lvert', '\\lVert', '\\lfloor', '\\lceil']);
-const CLOSING = new Set([')', ']', '\\}', '\\rangle', '\\rvert', '\\rVert', '\\rfloor', '\\rceil']);
 
 /** The brackets that are still open at the end, outermost first. */
 export function openBrackets(source: string): Bracket[] {
@@ -25,9 +22,11 @@ export function closingAfter(
 	after: string,
 	isDone: (open: Bracket[], next: string) => boolean,
 ): number | null {
-	const open = openBrackets(before);
+	// The two are parts of one text: a comment in `after` may end at a brace that `before` opens.
+	const read = maskUnread(before + after);
+	const open = openBrackets(read.slice(0, before.length));
 	const outside = open.length;
-	const tokens = tokenize(after);
+	const tokens = tokenize(read.slice(before.length));
 	let length = 0;
 	let environments = 0;
 	for (let index = 0; index < tokens.length; index++) {
@@ -51,7 +50,7 @@ function follow(open: Bracket[], tokens: string[], index: number): number {
 	else if (token === '\\right') close(open, 'left');
 	else if (token === '{') open.push('brace');
 	else if (token === '}') close(open, 'brace');
-	else if (OPENING.has(token)) open.push('bracket');
+	else if (CLOSING_OF.has(token)) open.push('bracket');
 	else if (CLOSING.has(token) && open[open.length - 1] === 'bracket') open.pop();
 	return takesBracket(token) && index + 1 < tokens.length ? 1 : 0;
 }

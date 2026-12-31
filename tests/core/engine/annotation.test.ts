@@ -22,6 +22,9 @@ describe('annotationPrefix', () => {
 		['align*', 'x &= y &&\\text{where }z'],
 		['split', 'x &= y'],
 		['bmatrix', 'x'],
+		[null, 'f(x)'],
+		[null, '\\left(x\\right)'],
+		[null, 'x\\}'],
 	])('leaves a gap where there is no such column: %s, %j', (environment, row) => {
 		expect(prefix(environment, row)).toBe('\\qquad');
 	});
@@ -40,6 +43,13 @@ describe('annotationPrefix', () => {
 		[null, 'x \\qquad'],
 		[null, '\\{'],
 		[null, '\\underbrace{x}_{'],
+		[null, 'f('],
+		[null, '\\langle'],
+		[null, '\\left('],
+		[null, '\\left.'],
+		[null, '\\bigl['],
+		[null, 'x,\\ '],
+		['align*', 'x &= \\left('],
 	])('adds nothing where the note can stand: %s, %j', (environment, row) => {
 		expect(prefix(environment, row)).toBe('');
 	});

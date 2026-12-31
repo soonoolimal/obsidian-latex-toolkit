@@ -4,6 +4,7 @@
 import { EditorSelection, type EditorState, type TransactionSpec } from '@codemirror/state';
 import { dropQuoteMarks, nextLineStart, quoteDepth, quotePrefixLength } from '../core/tex/lines';
 import { beforeLastOpening, behindNextClosing } from '../core/tex/tabout';
+import { spacesAtEnd } from '../core/tex/tokens';
 import { findFormula, type Formula } from './context';
 import { getSession } from './session';
 
@@ -79,11 +80,15 @@ function startWithin(line: string, start: string): { length: number; isEmpty: bo
 	return { length: marks + indent.length, isEmpty };
 }
 
-/** Spaces at the end of the line that the cursor leaves. The marks of a callout stay. */
+/**
+ * Spaces at the end of the line that the cursor leaves. The marks of a callout stay, and so does
+ * the indentation of a line that holds nothing else.
+ */
 function trailingSpaces(state: EditorState, formula: Formula): { from: number; to: number } | null {
 	const line = state.doc.lineAt(state.selection.main.to);
 	const marks = line.from < formula.from ? 0 : quotePrefixLength(line.text, formula.quoteDepth);
-	const from = line.from + marks + line.text.slice(marks).trimEnd().length;
+	const text = line.text.slice(marks);
+	const from = line.to - (text.trim() === '' ? 0 : spacesAtEnd(text));
 	return from < line.to ? { from, to: line.to } : null;
 }
 

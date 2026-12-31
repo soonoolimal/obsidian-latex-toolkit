@@ -1,6 +1,7 @@
 /** Finds the row above the current one, for what is typed at the start of a row. */
 import { quotePrefixLength } from './lines';
 import { scanTex } from './scan';
+import { rowBreakAtEnd } from './tokens';
 
 export interface RowAbove {
 	/** Where its first sign stands in the source. */
@@ -8,9 +9,6 @@ export interface RowAbove {
 	/** Number of `&` in it. */
 	cells: number;
 }
-
-/** The `\\` that ends a row, with the gap that may follow it, at the end of a text. */
-const ROW_END = /\\\\(?:\*?\s*\[[^\]]*\])?$/;
 
 /**
  * The row before the one that the source ends in, in the same environment.
@@ -22,7 +20,7 @@ const ROW_END = /\\\\(?:\*?\s*\[[^\]]*\])?$/;
 export function rowAbove(source: string, depth: number): RowAbove | null {
 	const current = scanTex(source, source.length);
 	if (current.environments.length === 0) return null;
-	const end = source.slice(0, current.rowStart).search(ROW_END);
+	const end = rowBreakAtEnd(source.slice(0, current.rowStart));
 	if (end < 0) return null;
 
 	const { rowStart, cellsBefore } = scanTex(source, end);

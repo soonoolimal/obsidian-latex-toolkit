@@ -1,5 +1,5 @@
 import { history } from '@codemirror/commands';
-import { EditorState } from '@codemirror/state';
+import { EditorSelection, EditorState } from '@codemirror/state';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseSnippetFile } from '../../src/core/snippets/parse';
 import { buildTextTable } from '../../src/core/snippets/text-table';
@@ -27,12 +27,11 @@ describe('names in text', () => {
 		['<>', '⇔‸'],
 		['a -> b', 'a → b‸'],
 		['fnote1', '[^1‸]'],
-		['LINE', '$\\phantom{\\text{This is dummy line for line break.}}$\n‸'],
 		['h4', '<span class="h4">‸</span>'],
 		['#### ', '<span class="h4">‸</span>'],
 		['cbr', '<br>‸'],
 		['callout', '> [!callout] ‸\n> \n> '],
-		['css-math-caption', '<span class="math-caption">(«a»). .\n</span>'],
+		['css-math-caption', '<span class="math-caption">(«a»). \n</span>'],
 	])('%s becomes %s', (keys, expected) => {
 		expect(type(keys)).toBe(expected);
 	});
@@ -50,10 +49,9 @@ describe('names in text', () => {
 		['admin', '‸', 'admin‸'],
 		['dm', '값‸', '값dm‸'],
 		['dm', '‸in', 'dm‸in'],
-		['DEADLINE', '‸', 'DEADLINE‸'],
 		['a dm', '‸', 'a $$\n‸\n$$'],
 		['(dm', '‸', '($$\n‸\n$$'],
-	])('takes dm and LINE only as whole words: %s in %s', (keys, text, expected) => {
+	])('takes dm only as a whole word: %s in %s', (keys, text, expected) => {
 		expect(type(keys, text)).toBe(expected);
 	});
 
@@ -93,6 +91,12 @@ describe('formulas opened in text', () => {
 		expect(type(keys)).toBe(expected);
 	});
 
+	it('opens a formula at every cursor', () => {
+		const typist = new Typist('a ‸\n\nb ');
+		typist.apply({ selection: EditorSelection.create([EditorSelection.cursor(2), EditorSelection.cursor(6)]) });
+		expect(typist.type('mk|x').text).toBe('a $\\mid x‸$\n\nb $\\mid x‸$');
+	});
+
 	it('leaves the parentheses together with a reference', () => {
 		expect(type('Eq. ', '(‸)')).toBe('($\\ref{eq:‸}$)');
 		expect(type('Eq. 1⇥,', '(‸)')).toBe('($\\ref{eq:1}$),‸');
@@ -110,7 +114,6 @@ describe('templates of several lines', () => {
 		['> - dm', '> - $$\n>   ‸\n>   $$'],
 		['- a dm', '- a $$\n  ‸\n  $$'],
 		['  dm', '  $$\n  ‸\n  $$'],
-		['> LINE', '> $\\phantom{\\text{This is dummy line for line break.}}$\n> ‸'],
 		['> callout', '> > [!callout] ‸\n> > \n> > '],
 	])('continue the callout or the list item: %s', (line, expected) => {
 		const [, start = '', name = ''] = /^(.*?)([A-Za-z]+)$/.exec(line) ?? [];
@@ -196,6 +199,9 @@ describe('Enter in a caption', () => {
 		[`${open}a $x ‸y$ b`],
 		[`${open}a \`x ‸y\` b`],
 		[`‸${open}a`],
+		// A tag in code or in a formula is no tag.
+		[`\`${open}\` a ‸b`],
+		[`$${open}$ a ‸b`],
 	])('leaves Enter alone elsewhere: %s', (text) => {
 		expect(type('↵', text)).toBe(text.replace('‸', '\n‸'));
 	});
@@ -214,25 +220,18 @@ describe('Enter in a caption', () => {
 
 describe('Enter in a caption with items', () => {
 	const open = '<span class="math-caption">';
-	const typeWith = (items: { label: boolean; period: boolean }, text: string): string =>
-		new Typist(text, 100, { items }).type('↵').text;
 
 	it.each([
-		[`${open}(a). x‸.\n</span>`, `${open}(a). x.\n(b). ‸.\n</span>`],
-		[`${open}(a). x.\n(b). y‸\n</span>`, `${open}(a). x.\n(b). y.\n(c). ‸.\n</span>`],
-		[`${open}(a). x. ‸\n</span>`, `${open}(a). x.\n(b). ‸.\n</span>`],
-		[`${open}(a). x. (b). y ‸.`, `${open}(a). x. (b). y.\n(c). ‸.`],
-		[`${open}(a). x ‸ y.\n</span>`, `${open}(a). x.\n(b). ‸y.\n</span>`],
-		[`${open}(a). x ‸y\n</span>`, `${open}(a). x.\n(b). ‸y.\n</span>`],
-		[`${open}(a). x‸</span> z`, `${open}(a). x.\n(b). ‸.</span> z`],
-		[`${open}(a). x?‸.`, `${open}(a). x?\n(b). ‸.`],
-		[`${open}(a). ($\\ref{eq:1.2}$)‸.`, `${open}(a). ($\\ref{eq:1.2}$).\n(b). ‸.`],
-		[`${open}(1). x‸.`, `${open}(1). x.\n(2). ‸.`],
-		[`> ${open}(a). x‸.\n> </span>`, `> ${open}(a). x.\n> (b). ‸.\n> </span>`],
-		[`- ${open}(a). x‸.`, `- ${open}(a). x.\n  (b). ‸.`],
-		[`${open}x‸`, `${open}x.\n‸.`],
-		[`${open}‸(a). x.`, `${open}\n‸(a). x.`],
-	])('ends the item and starts the next: %s', (text, expected) => {
+		[`${open}(a). x‸\n</span>`, `${open}(a). x\n(b). ‸\n</span>`],
+		[`${open}(a). x.\n(b). y. ‸\n</span>`, `${open}(a). x.\n(b). y.\n(c). ‸\n</span>`],
+		[`${open}(a). x. (b). y.‸`, `${open}(a). x. (b). y.\n(c). ‸`],
+		[`${open}(a). x ‸ y.\n</span>`, `${open}(a). x\n(b). ‸y.\n</span>`],
+		[`${open}(a). x‸</span> z`, `${open}(a). x\n(b). ‸</span> z`],
+		[`${open}(a). ($\\ref{eq:1.2}$).‸`, `${open}(a). ($\\ref{eq:1.2}$).\n(b). ‸`],
+		[`${open}(1). x‸`, `${open}(1). x\n(2). ‸`],
+		[`> ${open}(a). x‸\n> </span>`, `> ${open}(a). x\n> (b). ‸\n> </span>`],
+		[`- ${open}(a). x‸`, `- ${open}(a). x\n  (b). ‸`],
+	])('starts a new line with the next label: %s', (text, expected) => {
 		expect(type('↵', text)).toBe(expected);
 	});
 
@@ -240,24 +239,23 @@ describe('Enter in a caption with items', () => {
 		[`${open}(a). x.\n</span>‸`],
 		[`${open}(a). x.\n\n(b). y‸`],
 		[`${open}(a). $x‸$.`],
+		[`${open}x‸`],
+		[`${open}‸(a). x.`],
+		[`${open}(z). x‸`],
 		['<span class="other">(a). x‸'],
+		// A label in code or in a formula is no label.
+		[`${open}x \` (a). \` y‸`],
+		[`\`${open}\` (a). x‸`],
 	])('leaves Enter alone elsewhere: %s', (text) => {
 		expect(type('↵', text)).toBe(text.replace('‸', '\n‸'));
 	});
 
-	it('follows the two settings', () => {
-		expect(typeWith({ label: true, period: false }, `${open}(a). x‸\n</span>`)).toBe(`${open}(a). x\n(b). ‸\n</span>`);
-		expect(typeWith({ label: true, period: false }, `${open}x‸`)).toBe(`${open}x\n‸`);
-		expect(typeWith({ label: false, period: true }, `${open}(a). x‸\n</span>`)).toBe(`${open}(a). x.\n‸.\n</span>`);
-		expect(typeWith({ label: false, period: false }, `${open}(a). x‸\n</span>`)).toBe(`${open}(a). x\n‸\n</span>`);
-	});
-
 	it('gives back what was there on Backspace, and on Ctrl+Z', () => {
-		expect(type('↵⌫', `${open}(a). x ‸.`)).toBe(`${open}(a). x ‸.`);
+		expect(type('↵⌫', `${open}(a). x ‸y`)).toBe(`${open}(a). x ‸y`);
 		expect(type('↵↶', `${open}(a). x ‸y`)).toBe(`${open}(a). x ‸y`);
 	});
 
 	it('works from the template on', () => {
-		expect(type('css-math-caption⇥x↵y↵z⇥!⇥?')).toBe(`${open}(a). x.\n(b). y.\n(c). z.!\n</span>?‸`);
+		expect(type('css-math-caption⇥x.↵y.↵z.⇥?')).toBe(`${open}(a). x.\n(b). y.\n(c). z.\n</span>?‸`);
 	});
 });

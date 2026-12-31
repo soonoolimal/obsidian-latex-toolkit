@@ -174,6 +174,13 @@ describe('rows that hang on the row above', () => {
 		expect(typeIn('align*', '‸', 'x,⏎where y⌫')).toBe('&x, \\\\\n&\\qquad\\text{where } ‸');
 	});
 
+	it('finds the row above behind the argument of the environment', () => {
+		const text = '$$\n\\begin{alignat}{2}\nx = 1 \\\\\n‸\n\\end{alignat}\n$$';
+		expect(new Typist(text).type('where').text).toBe(
+			'$$\n\\begin{alignat}{2}\n&x = 1 \\\\\n&\\qquad\\text{where }‸\n\\end{alignat}\n$$',
+		);
+	});
+
 	it('finds the row above in a callout, after a gap and over several lines', () => {
 		const inCallout = new Typist('> $$\n> \\begin{align*}\n> x, \\\\\n> ‸\n> \\end{align*}\n> $$').type('where').text;
 		expect(inCallout).toBe('> $$\n> \\begin{align*}\n> &x, \\\\\n> &\\qquad\\text{where }‸\n> \\end{align*}\n> $$');
@@ -202,6 +209,12 @@ describe('Shift+Enter', () => {
 		['x \\\\‸', 'x \\\\\n‸'],
 		['x‸ \\\\\ny', 'x \\\\\n‸\ny'],
 		['x‸ \\\\[1em]\ny', 'x \\\\[1em]\n‸\ny'],
+		['x \\\\[1em]‸', 'x \\\\[1em]\n‸'],
+		['x \\\\*‸', 'x \\\\*\n‸'],
+		['x \\\\ ‸', 'x \\\\\n‸'],
+		// A bracket apart from `\\` is the start of the next row.
+		['x‸ \\\\ [a]', 'x \\\\\n‸[a]'],
+		['x,\\ ‸', 'x,\\ \\\\\n‸'],
 		['\\frac{x‸}{y}', '\\frac{x}{y} \\\\\n‸'],
 		['{x‸}_i^{2}', '{x}_i^{2} \\\\\n‸'],
 		['\\left(x‸\\right)', '\\left(x\\right) \\\\\n‸'],
