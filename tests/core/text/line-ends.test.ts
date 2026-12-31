@@ -7,7 +7,7 @@ import { changeLines, withLineFeeds } from '../../../src/core/text/line-ends';
 const CLASSES = { breaks: ['caption'], items: ['math-caption'] };
 
 function number(text: string): string {
-	const plan = planNumbering(text, true);
+	const plan = planNumbering(text, { levels: 3, fromFirst: true });
 	return 'changes' in plan ? applyChanges(text, plan.changes) : text;
 }
 

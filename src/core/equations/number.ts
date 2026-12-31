@@ -4,7 +4,7 @@
 
 /** Numbers the block formulas of a note, by its headings or from its start to its end. */
 import { quoteDepth, quotePrefixLength } from '../tex/lines';
-import { type BlockFormula, readNote } from './note';
+import { type BlockFormula, type Heading, readNote } from './note';
 import { numberTags } from './tags';
 
 /** Replaces `from..to` of the note. */
@@ -32,16 +32,20 @@ export interface Unclosed {
 	unclosed: number;
 }
 
-/** A number has four parts at most: three headings and the count below them, as in `1.2.3.4`. */
-const DEPTH = 4;
+/** How the headings of a note enter the numbers of its formulas. */
+export interface HeadingRule {
+	/**
+	 * How many levels of headings a number follows. With two, a number has three parts at most:
+	 * two headings and the count below them, as in `1.2.3`. With none, the formulas count through
+	 * the note: 1, 2, 3.
+	 */
+	levels: number;
+	/** Whether the headings count from the number that the first one starts with, as in `# 0. Basics`. */
+	fromFirst: boolean;
+}
 
-/**
- * Nothing is numbered in a note with a `$$` that nothing closes.
- *
- * @param byHeadings Whether a number starts with those of the headings above, as in `1.2.3`.
- *   Without them the formulas count through the note: 1, 2, 3.
- */
-export function numberNote(text: string, byHeadings = true): Numbering | Unclosed {
+/** Nothing is numbered in a note with a `$$` that nothing closes. */
+export function numberNote(text: string, { levels, fromFirst }: HeadingRule): Numbering | Unclosed {
 	const { lines, parts, unclosed } = readNote(text);
 	if (unclosed !== null) return { unclosed: unclosed + 1 };
 
@@ -52,12 +56,12 @@ export function numberNote(text: string, byHeadings = true): Numbering | Unclose
 		offset += line.length + 1;
 	}
 
-	const sections = new Sections();
+	const first = parts.find((part) => part.kind === 'heading');
+	const sections = new Sections(levels, (fromFirst && first ? numberOf(first) : null) ?? 1);
 	const numbering: Numbering = { changes: [], renamed: new Map(), repeated: [], count: 0, shared: [] };
 	for (const part of parts) {
 		if (part.kind === 'heading') {
-			// Without headings, all formulas stand above the first one.
-			if (byHeadings) sections.enter(part.level);
+			sections.enter(part.level);
 		} else if (!part.isAlone) {
 			numbering.shared.push(part.firstLine + 1);
 		} else {
@@ -85,33 +89,47 @@ export function applyChanges(text: string, changes: readonly Change[]): string {
 	return result + text.slice(start);
 }
 
+/**
+ * The number that a heading starts with. It is written like an item of a numbered list in Markdown,
+ * `0. Basics`: up to nine digits and a period. So `1.2 Basics` and `2024 in review` have none.
+ */
+function numberOf({ title }: Heading): number | null {
+	const digits = /^(\d{1,9})\.(?:\s|$)/.exec(title)?.[1];
+	return digits === undefined ? null : Number(digits);
+}
+
 /** Counts the headings and the formulas below them. */
 class Sections {
 	/** Levels of the headings around the current place, outermost first. */
 	private readonly open: number[] = [];
-	/** How many headings there were at each depth, below the heading above. */
-	private readonly counts = new Array<number>(DEPTH).fill(0);
-	private depth = 0;
+	/** How many headings there were at each depth that a number follows, below the heading above. */
+	private readonly counts: number[];
 	private formulas = 0;
-	/** Formulas above the first heading are counted apart: 1, 2, and so on. */
+	/** Formulas above the first heading are counted apart: 1, 2, and so on. So are all of them, if no heading counts. */
 	private formulasAbove = 0;
+
+	/** @param first The number of the first heading. */
+	constructor(private readonly levels: number, first: number) {
+		this.counts = new Array<number>(levels).fill(0);
+		if (levels > 0) this.counts[0] = first - 1;
+	}
 
 	/** The depth of a heading is the number of headings around it, so `###` right below `#` is at depth 2. */
 	enter(level: number): void {
 		while ((this.open[this.open.length - 1] ?? 0) >= level) this.open.pop();
 		this.open.push(level);
 		const depth = this.open.length;
-		this.depth = Math.min(depth, DEPTH);
 		// A heading that is too deep does not start a section of its own.
-		if (depth > DEPTH) return;
+		if (depth > this.levels) return;
 		this.counts[depth - 1] = (this.counts[depth - 1] ?? 0) + 1;
 		this.counts.fill(0, depth);
-		if (depth < DEPTH) this.formulas = 0;
+		this.formulas = 0;
 	}
 
 	next(): string {
-		if (this.depth === 0) return String(++this.formulasAbove);
-		return [...this.counts.slice(0, Math.min(this.depth, DEPTH - 1)), ++this.formulas].join('.');
+		const depth = Math.min(this.open.length, this.levels);
+		if (depth === 0) return String(++this.formulasAbove);
+		return [...this.counts.slice(0, depth), ++this.formulas].join('.');
 	}
 }
 

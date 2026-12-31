@@ -162,17 +162,20 @@ export default class LatexToolkitPlugin extends Plugin implements SettingsOwner 
 		});
 		this.addCommand({
 			id: 'number-equations',
-			name: 'Autonumber equations',
+			name: 'Autonumber equations in current file',
 			// In reading view too, so no editor command.
 			checkCallback: (checking) => {
 				const view = this.app.workspace.getActiveViewOfType(MarkdownView);
-				if (view && !checking) void numberEquations(this.app, view, this.settings.numberByHeadings);
+				const { headingLevels, firstHeadingNumber } = this.settings;
+				if (view && !checking) {
+					void numberEquations(this.app, view, { levels: Number(headingLevels), fromFirst: firstHeadingNumber });
+				}
 				return view !== null;
 			},
 		});
 		this.addCommand({
 			id: 'format-captions',
-			name: 'Format captions',
+			name: 'Format captions in current file',
 			// In reading view too, so no editor command. The classes of the captions are in snippets.js.
 			checkCallback: (checking) => {
 				const view = this.app.workspace.getActiveViewOfType(MarkdownView);

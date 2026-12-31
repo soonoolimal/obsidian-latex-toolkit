@@ -7,6 +7,8 @@ export interface Heading {
 	line: number;
 	/** 1 for `#`, 2 for `##`, and so on. */
 	level: number;
+	/** What stands behind the marks, such as `1. Basics`. */
+	title: string;
 }
 
 export interface BlockFormula {
@@ -64,7 +66,9 @@ export function readNote(text: string): Note {
 			fence = fenceAt(line);
 			if (fence) continue;
 			const heading = /^ {0,3}(#{1,6})(?:[ \t]|$)/.exec(line);
-			if (heading) parts.push({ kind: 'heading', line: index, level: heading[1]?.length ?? 1 });
+			if (heading) {
+				parts.push({ kind: 'heading', line: index, level: heading[1]?.length ?? 1, title: line.slice(heading[0].length).trim() });
+			}
 		}
 
 		let column = 0;

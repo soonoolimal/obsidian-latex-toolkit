@@ -6,8 +6,8 @@ function lines(...parts: string[]): string {
 	return parts.join('\n');
 }
 
-function plan(text: string, byHeadings = true): Plan {
-	const made = planNumbering(text, byHeadings);
+function plan(text: string, levels = 3): Plan {
+	const made = planNumbering(text, { levels, fromFirst: true });
 	if ('unclosed' in made) throw new Error('unclosed');
 	return made;
 }
@@ -36,7 +36,7 @@ describe('planNumbering', () => {
 	});
 
 	it('tells of a `$$` that nothing closes', () => {
-		expect(planNumbering(lines('$$', 'x', '$$', '', '$$', 'y'), true)).toEqual({ unclosed: 5 });
+		expect(planNumbering(lines('$$', 'x', '$$', '', '$$', 'y'), { levels: 3, fromFirst: true })).toEqual({ unclosed: 5 });
 	});
 
 	it('tells the lines of the citations that still name no formula', () => {
@@ -67,7 +67,7 @@ describe('planNumbering', () => {
 
 	it('follows the setting for the headings', () => {
 		const note = lines('# A', '$$', 'x', '$$');
-		expect(applyChanges(note, plan(note, false).changes)).toBe(lines('# A', '$$', 'x', '\\tag{1}', '$$'));
+		expect(applyChanges(note, plan(note, 0).changes)).toBe(lines('# A', '$$', 'x', '\\tag{1}', '$$'));
 		expect(run(note)).toBe(lines('# A', '$$', 'x', '\\tag{1.1}', '$$'));
 	});
 });

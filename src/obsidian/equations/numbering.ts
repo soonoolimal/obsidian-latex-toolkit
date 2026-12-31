@@ -2,7 +2,7 @@
 import type { EditorView } from '@codemirror/view';
 import { type App, getLinkpath, type MarkdownView, Notice, TFile } from 'obsidian';
 import { noteFootnotes, renameCitations } from '../../core/equations/citations';
-import { applyChanges, type Unclosed } from '../../core/equations/number';
+import { applyChanges, type HeadingRule, type Unclosed } from '../../core/equations/number';
 import { type Plan, planNumbering } from '../../core/equations/plan';
 import { numberingNotice, unclosedNotice } from '../../core/equations/report';
 import { changeNoteFile, readNoteFile } from '../note-file';
@@ -14,18 +14,16 @@ const NOTICE_TIME = 8000;
  * While a note is edited, it changes in the editor in one step, so one undo takes it back and the
  * cursor keeps its place. In reading view its file is changed. Citations in other notes are
  * written to their files, and undo does not reach them.
- *
- * @param byHeadings Whether the numbers follow the headings, as in `1.2.3`, or count through the note.
  */
-export async function numberEquations(app: App, view: MarkdownView, byHeadings: boolean): Promise<void> {
+export async function numberEquations(app: App, view: MarkdownView, headings: HeadingRule): Promise<void> {
 	const editor = view.getMode() === 'source' ? (view.editor as { cm?: EditorView }).cm : undefined;
 	const { file } = view;
 	let plan: Plan | Unclosed | undefined;
 	if (editor) {
-		plan = planNumbering(editor.state.doc.toString(), byHeadings);
+		plan = planNumbering(editor.state.doc.toString(), headings);
 		if ('changes' in plan && plan.changes.length > 0) editor.dispatch({ changes: plan.changes, userEvent: 'input' });
 	} else if (file) {
-		plan = await changeFile(app, file, byHeadings);
+		plan = await changeFile(app, file, headings);
 	}
 	if (!plan) return;
 	if ('unclosed' in plan) {
@@ -57,11 +55,11 @@ export async function numberEquations(app: App, view: MarkdownView, byHeadings: 
 }
 
 /** Reading view has no editor to change, so the file is written, if there is anything to change. */
-async function changeFile(app: App, file: TFile, byHeadings: boolean): Promise<Plan | Unclosed> {
-	const made = { plan: planNumbering(await readNoteFile(app, file), byHeadings) };
+async function changeFile(app: App, file: TFile, headings: HeadingRule): Promise<Plan | Unclosed> {
+	const made = { plan: planNumbering(await readNoteFile(app, file), headings) };
 	if ('unclosed' in made.plan || made.plan.changes.length === 0) return made.plan;
 	await changeNoteFile(app, file, (note) => {
-		const plan = planNumbering(note, byHeadings);
+		const plan = planNumbering(note, headings);
 		made.plan = plan;
 		return 'changes' in plan ? applyChanges(note, plan.changes) : note;
 	});

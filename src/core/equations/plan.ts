@@ -1,6 +1,6 @@
-/** What the command `Autonumber equations` does to a note: its formulas numbered, its citations in step. */
+/** What the command `Autonumber equations in current file` does to a note: its formulas numbered, its citations in step. */
 import { citationsOf, missingCitations, noteLabels, renameCitations } from './citations';
-import { applyChanges, type Change, type Numbering, numberNote, type Unclosed } from './number';
+import { applyChanges, type Change, type HeadingRule, type Numbering, numberNote, type Unclosed } from './number';
 
 export interface Plan {
 	numbering: Numbering;
@@ -21,11 +21,8 @@ export interface Plan {
 	stale: number[];
 }
 
-/**
- * @param byHeadings Whether the numbers follow the headings, as in `1.2.3`, or count through the note.
- */
-export function planNumbering(text: string, byHeadings: boolean): Plan | Unclosed {
-	const numbering = numberNote(text, byHeadings);
+export function planNumbering(text: string, headings: HeadingRule): Plan | Unclosed {
+	const numbering = numberNote(text, headings);
 	if ('unclosed' in numbering) return numbering;
 	const here = renameCitations(text, numbering.renamed, null, true);
 	// A citation cannot stand in a block formula. Should one look as if it did, the formula wins.
