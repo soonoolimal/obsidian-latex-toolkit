@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildTables } from '../../../src/core/snippets/table';
+import type { SnippetEntry } from '../../../src/core/snippets/validate';
 import { data, tables } from '../../snippets';
 
 function text(name: string): string | null {
@@ -66,6 +67,21 @@ describe('buildTables', () => {
 		// A name that turns into more than the command is not one of them.
 		expect(buildTables(data, { leadingSymbols: ['\\frac'] }).block.outputOf('frac')?.kind).toBe('template');
 		expect(block.commands.has('\\Leftrightarrow')).toBe(true);
+	});
+
+	it('lists the signs that are written with a backslash', () => {
+		expect([...tables.inline.escapes]).toEqual(['%']);
+		expect([...tables.block.escapes]).toEqual(['%']);
+		const alias = (name: string, result: string): SnippetEntry => ({
+			name,
+			group: 'math.aliases',
+			category: null,
+			result: { block: result, inline: result },
+			line: 0,
+		});
+		// `\|` is another sign than `|`, and `\and` is no sign at all.
+		const entries = [alias('#', '\\#'), alias('|', '\\|'), alias('&', '\\and'), ...data.entries.filter(({ name }) => name !== '%')];
+		expect([...buildTables({ ...data, entries }).block.escapes]).toEqual(['#']);
 	});
 
 	it('has no leading symbols unless they are given', () => {

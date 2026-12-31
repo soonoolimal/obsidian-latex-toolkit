@@ -24,6 +24,8 @@ import {
 	colorOf,
 	colorsOf,
 	defaultColorOf,
+	HEADING_LEVELS,
+	type HeadingLevels,
 	type LabelSize,
 	readSettings,
 	type Settings,
@@ -211,12 +213,31 @@ export class SettingsTab extends PluginSettingTab {
 			},
 			{
 				type: 'group',
-				...this.headingOf('Equation Citations', ['numberByHeadings', 'citationColor', 'otherColor', 'missingColor', 'flashColor', 'listWidth', 'listHeight']),
+				...this.headingOf('Equation Citations', [
+					'headingLevels',
+					'firstHeadingNumber',
+					'citationColor',
+					'otherColor',
+					'missingColor',
+					'flashColor',
+					'listWidth',
+					'listHeight',
+				]),
 				items: [
 					{
 						name: 'Number by Headings',
-						desc: 'The command Autonumber equations starts each number with the numbers of the headings above it, as in 1.2.3. If turned off, it counts straight through the note: 1, 2, 3.',
-						control: { type: 'toggle', key: 'numberByHeadings' },
+						desc: 'An equation number starts with the numbers of the headings around the equation. Choose how many levels of headings are used: with two, a number looks like 1.2.3. If turned off, equations are counted straight through the note: 1, 2, 3.',
+						control: {
+							type: 'dropdown',
+							key: 'headingLevels',
+							options: Object.fromEntries(HEADING_LEVELS.map((levels) => [levels, levelsText(levels)])),
+						},
+					},
+					{
+						name: "Start From the First Heading's Number",
+						desc: 'If the first heading of the note starts with a number and a period, as in # 0. Basics, the headings are counted from that number. If turned off, they are counted from 1.',
+						control: { type: 'toggle', key: 'firstHeadingNumber' },
+						visible: (): boolean => this.owner.settings.headingLevels !== '0',
 					},
 					{
 						name: 'Color',
@@ -543,6 +564,12 @@ function namesIn(key: string): string[] {
 /** The tag that a template starts with, or its first line up to the first hole. */
 function beginningOf(template: string): string {
 	return /^(?:<[^>]*>|[^$\n]*)/.exec(template)?.[0].trim() ?? '';
+}
+
+/** What the list of heading levels shows for one of them. */
+function levelsText(levels: HeadingLevels): string {
+	if (levels === '0') return 'Off';
+	return levels === '1' ? '1 level' : `${levels} levels`;
 }
 
 /** Shows where the label of a command stands. */

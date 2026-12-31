@@ -11,6 +11,10 @@ export interface LabelSize {
 	size: Size;
 }
 
+/** How many levels of headings stand in the number of an equation. They are the keys of a list on the settings screen. */
+export const HEADING_LEVELS = ['0', '1', '2', '3'] as const;
+export type HeadingLevels = (typeof HEADING_LEVELS)[number];
+
 export interface Settings {
 	rowGap: boolean;
 	/** A length such as `0.5em`. */
@@ -35,8 +39,10 @@ export interface Settings {
 	custom: boolean;
 	/** The names of that group that are turned off one by one. New names are on. */
 	customOff: string[];
-	/** Whether the number of an equation starts with those of the headings above it, as in `1.2.3`. */
-	numberByHeadings: boolean;
+	/** With `2`, the number of an equation starts with those of two headings around it, as in `1.2.3`. With `0` it is the count alone. */
+	headingLevels: HeadingLevels;
+	/** Whether the headings count from the number that the first one starts with, as in `# 0. Basics`. */
+	firstHeadingNumber: boolean;
 	/** The colour of a citation such as `Eq. 1.1`: a name of the palette or a CSS colour. Empty for Obsidian's accent colour. */
 	citationColor: string;
 	/** The colour of the numbers of another note in a citation. Empty for the default. */
@@ -75,7 +81,8 @@ export const DEFAULT_SETTINGS: Settings = {
 	leadingSymbols: '\\Leftrightarrow \\Rightarrow \\because \\therefore',
 	custom: true,
 	customOff: [],
-	numberByHeadings: true,
+	headingLevels: '3',
+	firstHeadingNumber: true,
 	citationColor: '',
 	otherColor: '',
 	missingColor: '',
@@ -108,7 +115,7 @@ export function readSettings(data: unknown): Settings {
 		const value = saved[key];
 		return typeof value === 'string' ? value.trim() : DEFAULT_SETTINGS[key];
 	};
-	const { labelSizes, palette, customOff } = saved;
+	const { labelSizes, palette, customOff, headingLevels } = saved;
 	return {
 		rowGap: flag('rowGap'),
 		rowGapSize: text('rowGapSize', checkRowGapSize),
@@ -128,7 +135,8 @@ export function readSettings(data: unknown): Settings {
 		leadingSymbols: text('leadingSymbols', checkLeadingSymbols),
 		custom: flag('custom'),
 		customOff: Array.isArray(customOff) ? customOff.filter((name) => typeof name === 'string') : [],
-		numberByHeadings: flag('numberByHeadings'),
+		headingLevels: isHeadingLevels(headingLevels) ? headingLevels : DEFAULT_SETTINGS.headingLevels,
+		firstHeadingNumber: flag('firstHeadingNumber'),
 		citationColor: color('citationColor'),
 		otherColor: color('otherColor'),
 		missingColor: color('missingColor'),
@@ -264,6 +272,10 @@ function isPaletteColor(value: unknown): value is PaletteColor {
 
 function isLabelSize(value: unknown): value is LabelSize {
 	return isRecord(value) && typeof value.command === 'string' && (SIZES as readonly unknown[]).includes(value.size);
+}
+
+function isHeadingLevels(value: unknown): value is HeadingLevels {
+	return (HEADING_LEVELS as readonly unknown[]).includes(value);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

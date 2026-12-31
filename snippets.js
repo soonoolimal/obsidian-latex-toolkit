@@ -22,6 +22,7 @@ export default {
 			empty: '\\emptyset',
 			inf: '\\infty',
 			'...': '\\dots',
+			'%': '\\%',
 			iinf: '\\inf',
 			sms: '\\setminus',
 			colon: ':',

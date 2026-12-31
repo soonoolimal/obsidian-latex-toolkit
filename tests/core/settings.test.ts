@@ -36,7 +36,8 @@ describe('readSettings', () => {
 			leadingSymbols: '\\Leftarrow',
 			custom: false,
 			customOff: ['h4'],
-			numberByHeadings: false,
+			headingLevels: '1',
+			firstHeadingNumber: false,
 			citationColor: 'green',
 			otherColor: 'blue',
 			missingColor: '#ff0000',
@@ -55,6 +56,14 @@ describe('readSettings', () => {
 		expect(settings.rowGap).toBe(true);
 		expect(settings.rowGapSize).toBe('0.5em');
 		expect(settings.labelSizes).toEqual([{ command: 'b', size: 'huge' }]);
+	});
+
+	it.each([0, 3, '4', '03', ' 3', '', 'three', true, null, ['3']])('counts three levels of headings for the saved %j', (headingLevels) => {
+		expect(readSettings({ headingLevels }).headingLevels).toBe('3');
+	});
+
+	it('does not read what a setting was called before', () => {
+		expect(readSettings({ numberByHeadings: false })).toEqual(DEFAULT_SETTINGS);
 	});
 
 	it('reads the environments from text only', () => {

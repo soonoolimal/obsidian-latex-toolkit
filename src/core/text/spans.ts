@@ -1,6 +1,7 @@
 /**
  * Captions: `<span>`s with a class of `exceptions.BR` or `exceptions.ITEM`. Enter and the command
- * `Format captions` both read them here, so they agree on what a caption is (docs/features.md 6, 18).
+ * `Format captions in current file` both read them here, so they agree on what a caption is
+ * (docs/features.md 6, 18).
  */
 
 import { readNote } from '../equations/note';
