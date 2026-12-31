@@ -55,7 +55,7 @@ export function typeCharacter(
 	if (around.length === 0 && edits.every(isLeft)) return null;
 	return replaceTexts(state, resized.edits, {
 		userEvent: joins ? JOIN : 'input.type',
-		continues: runs.some((run) => run.kind === 'formula'),
+		continues: runs.some((run) => run.kind === 'formula' && !run.closed),
 		around,
 	});
 }
@@ -135,13 +135,13 @@ function typeAt(
 	char: string,
 	tables: NameTables,
 ): TypedEdit | null {
-	if (current?.closed) return null;
-	// A space ends a run. Only a name that ends with a space may still match.
-	const known = char === ' ' || current?.typed.endsWith(' ') ? null : current;
+	// A space ends a run, and so does a place where names stay as typed. Only a name that ends with
+	// a space, or a sign that needs a backslash, may still be read.
+	const known = current?.closed || char === ' ' || current?.typed.endsWith(' ') ? null : current;
 	// The editor may put brackets around a selection.
 	if (!known && !range.empty && /[([{]/.test(char)) return null;
 
-	const run = known ?? startRun(getPlace(state, range, limit, tables), range.from, char);
+	const run = known ?? startRun(getPlace(state, range, limit, char, tables), range.from, char);
 	if (!run) return null;
 
 	const next = { ...run, typed: run.typed + char, growing: true };
@@ -187,20 +187,36 @@ function rewriteRuns(
 	return replaceTexts(state, resized.edits, { userEvent, continues: true, around: [...resized.around, ...marksOf(edits)] });
 }
 
-/** @param range What the character replaces. */
-function getPlace(state: EditorState, { from: pos, to }: SelectionRange, limit: number, tables: NameTables): Place | null {
+/**
+ * @param range What the character replaces.
+ * @param char In the words of `\text{...}`, only a sign that needs a backslash is read.
+ */
+function getPlace(
+	state: EditorState,
+	{ from: pos, to }: SelectionRange,
+	limit: number,
+	char: string,
+	tables: NameTables,
+): Place | null {
 	const { formula, tex } = getCursorContext(state, pos);
-	if (!formula || tex?.mode !== 'math') return null;
+	if (!formula || !tex || tex.mode === 'name') return null;
+	const table = tables[formula.kind];
+	const inWords = tex.mode === 'text';
+	if (inWords && !table.escapes.has(char)) return null;
 	const line = state.doc.lineAt(pos);
-	// In the middle of a command, its name is being edited by hand.
 	const tokens = tokenize(state.sliceDoc(Math.max(line.from, formula.from), pos));
-	if (/^\\[A-Za-z]+$/.test(tokens[tokens.length - 1] ?? '') && /[A-Za-z]/.test(state.sliceDoc(to, to + 1))) return null;
+	const last = tokens[tokens.length - 1] ?? '';
+	// In the middle of a command, its name is being edited by hand.
+	if (/^\\[A-Za-z]+$/.test(last) && /[A-Za-z]/.test(state.sliceDoc(to, to + 1))) return null;
+	// The sign has its backslash already.
+	if (inWords && last === '\\') return null;
 	const formulaStart = line.from + quotePrefixLength(line.text, formula.quoteDepth);
 	const row = state.sliceDoc(formula.from + tex.rowStart, pos);
 	return {
-		table: tables[formula.kind],
+		table,
 		source: state.sliceDoc(formula.from, pos),
-		line: state.sliceDoc(Math.min(pos, Math.max(formulaStart, formula.from, limit)), pos),
+		// Words are not read, so the run begins at the sign.
+		line: state.sliceDoc(inWords ? pos : Math.min(pos, Math.max(formulaStart, formula.from, limit)), pos),
 		row: dropQuoteMarks(row, formula.quoteDepth),
 		environment: tex.environments[tex.environments.length - 1] ?? null,
 		lineStart: startOfNextLine(state, pos, formula),

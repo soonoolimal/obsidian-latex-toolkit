@@ -1,6 +1,6 @@
 /** Writes out the pieces of a run: names become commands, and spaces go where they are needed. */
 import type { NameTable } from '../snippets/table';
-import { scanTex } from '../tex/scan';
+import { scanTex, type TexMode } from '../tex/scan';
 import { dropSpace, dropSpaces } from '../tex/tokens';
 import { annotationPrefix, opensRow, ROW_INDENT, type Spot } from './annotation';
 import type { Piece } from './cut';
@@ -87,7 +87,10 @@ export function render(pieces: Piece[], table: NameTable, around: Surroundings):
 		const floor = open[open.length - 1]?.contentStart ?? 0;
 		const isNew = typed + (pieces[index]?.typed.length ?? 0) > around.literal;
 		const spot = spotAt(around, text);
-		const added = spot.isMath ? add(pieces, index, table, left, around.before.length + floor, isNew, spot) : written(pieces[index]);
+		const isMath = spot.mode === 'math';
+		const added = isMath
+			? add(pieces, index, table, left, around.before.length + floor, isNew, spot)
+			: written(pieces[index], spot.mode === 'text' ? table.escapes : null);
 		const { length, isConverted, replaces } = added;
 		if (added.hangsOnRowAbove) hangsOnRowAbove = true;
 		const parts = onOwnLine(indentLines(added.parts, around.lineStart), currentLine(around, text), around.lineStart);
@@ -100,7 +103,7 @@ export function render(pieces: Piece[], table: NameTable, around: Surroundings):
 		} else if (first.startsWith('\n')) {
 			// Nothing stands between the formula and the end of its line.
 			text = dropSpaces(text);
-		} else if (isNew && spot.isMath && needsSpace(currentLine(around, text), first, cellsAt(spot))) {
+		} else if (isNew && isMath && needsSpace(currentLine(around, text), first, cellsAt(spot))) {
 			text = `${index === 0 ? dropSpace(text) : text} `;
 		} else if (index === 0 && !first.startsWith(letters.join(''))) {
 			// Only a name that turns into something else takes away the space before it.
@@ -150,7 +153,7 @@ function onOwnLine(parts: TemplatePart[], line: string, lineStart: string): Temp
  * Where the end of the text stands. The text may have opened an environment, or a place where
  * names stay as typed, such as a comment.
  */
-function spotAt({ row, environment, lineStart }: Surroundings, text: string): Spot & { isMath: boolean } {
+function spotAt({ row, environment, lineStart }: Surroundings, text: string): Spot & { mode: TexMode } {
 	const source = row + text.replaceAll(`\n${lineStart}`, '\n');
 	const { environments, braceDepth, cellsBefore, rowStart, mode } = scanTex(source, source.length);
 	return {
@@ -158,13 +161,18 @@ function spotAt({ row, environment, lineStart }: Surroundings, text: string): Sp
 		braceDepth,
 		cellsBefore,
 		row: source.slice(rowStart),
-		isMath: mode === 'math',
+		mode,
 	};
 }
 
-/** A piece as its letters, with nothing around it. */
-function written(piece: Piece | undefined): Addition {
-	return { parts: [piece?.typed ?? ''], length: 1, isConverted: false };
+/**
+ * A piece as its letters, with nothing around it.
+ * @param escapes The signs that get their backslash all the same, where words stand.
+ */
+function written(piece: Piece | undefined, escapes: ReadonlySet<string> | null): Addition {
+	const typed = piece?.typed ?? '';
+	const isEscaped = piece?.kind === 'name' && escapes?.has(typed) === true;
+	return { parts: [isEscaped ? `\\${typed}` : typed], length: 1, isConverted: isEscaped };
 }
 
 /** In braces, `&` separates nothing. */

@@ -54,6 +54,11 @@ export interface NameTable {
 	withSpace: readonly string[];
 	/** Commands that the names produce, such as `\alpha`. */
 	commands: ReadonlySet<string>;
+	/**
+	 * Signs that a name writes with a backslash in front, such as `%`. MathJax reads the words of
+	 * `\text{...}` as TeX too, so the sign needs its backslash there as well.
+	 */
+	escapes: ReadonlySet<string>;
 }
 
 export interface NameTables extends Record<FormulaKind, NameTable> {
@@ -139,7 +144,13 @@ function buildTable(
 		visualOf: (key) => visuals.get(key) ?? null,
 		withSpace: [...names.keys()].filter((name) => name.includes(' ')).sort((a, b) => b.length - a.length),
 		commands: new Set(results.match(/\\[A-Za-z]+/g) ?? []),
+		escapes: new Set([...outputs].flatMap(([name, output]) => (isEscape(name, output) ? [name] : []))),
 	};
+}
+
+/** Whether the name is one of the signs of TeX that stand for themselves behind a backslash, as `%` in `\%`. */
+function isEscape(name: string, output: Output): boolean {
+	return /^[#$%&_{}]$/.test(name) && output.kind === 'text' && output.text === `\\${name}`;
 }
 
 /** The command that the name stands for and nothing else, as `\because` for `cause`. */

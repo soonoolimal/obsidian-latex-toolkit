@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { buildTables } from '../../src/core/snippets/table';
+import { data, leadingSymbols, noteWords } from '../snippets';
 import { Typist } from './typing';
 
 beforeEach(() => void vi.useFakeTimers());
@@ -14,6 +16,14 @@ const inAlign = (keys: string, line = '‸'): string =>
 	type(keys, `${ALIGN}${line}\n\\end{align*}`).slice(ALIGN.length, -'\n\\end{align*}'.length);
 const inMatrix = (keys: string): string =>
 	type(keys, '\\begin{bmatrix}\n‸\n\\end{bmatrix}').slice('\\begin{bmatrix}\n'.length, -'\n\\end{bmatrix}'.length);
+
+/** A file in which `%` is no name, so that the key writes the sign itself. */
+const withoutPercent = buildTables(
+	{ ...data, entries: data.entries.filter(({ name }) => name !== '%') },
+	{ noteWords, leadingSymbols },
+);
+const typePlainPercent = (keys: string, text = '‸'): string =>
+	new Typist(`$$\n${text}\n$$`, 100, { tables: withoutPercent }).type(keys).text.slice(3, -3);
 
 describe('names', () => {
 	it.each([
@@ -35,6 +45,11 @@ describe('names', () => {
 		['x,  y', 'x,\\ y‸'],
 		['x,  alpha', 'x,\\ \\alpha‸'],
 		['1,...', '1,\\dots‸'],
+		['50%', '50\\%‸'],
+		['x%alpha', 'x\\%\\alpha‸'],
+		['%%', '\\%\\%‸'],
+		// Behind a row break it is the sign too, and not the end of a command.
+		['a\\\\%', 'a \\\\\\%‸'],
 	])('%s becomes %s', (keys, expected) => {
 		expect(type(keys)).toBe(expected);
 	});
@@ -78,18 +93,88 @@ describe('names', () => {
 		['x%a\nalpha', 'x%a\n\\alpha‸'],
 		// `\%` is the sign, not a comment.
 		['x\\%alpha', 'x\\%\\alpha‸'],
-	])('keeps what is typed behind a `%%` as it is: %j', (keys, expected) => {
-		expect(type(keys)).toBe(expected);
+	])('where `%%` is no name, keeps what is typed behind it as it is: %j', (keys, expected) => {
+		expect(typePlainPercent(keys)).toBe(expected);
 	});
 
 	it('does not put a space in front of `&` in a comment', () => {
-		expect(inAlign('%x&y', 'a &= b ‸')).toBe('a &= b %x&y‸');
+		const line = 'a &= b ‸';
+		const typed = typePlainPercent('%x&y', `${ALIGN}${line}\n\\end{align*}`);
+		expect(typed.slice(ALIGN.length, -'\n\\end{align*}'.length)).toBe('a &= b %x&y‸');
 	});
 
 	it('reads names again once the `%` is gone', () => {
-		expect(type('al%⌫pha')).toBe('\\alpha‸');
-		expect(type('x%alphaa⌫')).toBe('x%alpha‸');
-		expect(type('x%a⌫⌫b1')).toBe('xb_{1}‸');
+		expect(typePlainPercent('al%⌫pha')).toBe('\\alpha‸');
+		expect(typePlainPercent('x%alphaa⌫')).toBe('x%alpha‸');
+		expect(typePlainPercent('x%a⌫⌫b1')).toBe('xb_{1}‸');
+	});
+
+	it.each([
+		['x%↶', 'x%‸'],
+		['x%↶alpha sum', 'x%alpha sum‸'],
+		['50%↶ of x', '50% of x‸'],
+		['x%↶a\nalpha', 'x%a\n\\alpha‸'],
+		['x%↶⌫alpha', 'x\\alpha‸'],
+	])('writes a comment once the `\\%%` is taken back: %j', (keys, expected) => {
+		expect(type(keys)).toBe(expected);
+	});
+
+	it.each([
+		['x%⌫', 'x‸'],
+		['al%⌫pha', '\\alpha‸'],
+		['x%%⌫', 'x\\%‸'],
+	])('takes the whole `\\%%` away: %j', (keys, expected) => {
+		expect(type(keys)).toBe(expected);
+	});
+
+	it.each([
+		['$x % ‸$', '50%', '$x % 50%‸$'],
+		['$\\verb|‸|$', '5%', '$\\verb|5%‸|$'],
+		['$\\tag{‸}$', '5%', '$\\tag{5%‸}$'],
+		['$\\colorbox{‸}{x}$', '5%', '$\\colorbox{5%‸}{x}$'],
+		['text ‸', '50%', 'text 50%‸'],
+	])('leaves a `%%` as it is in %s', (text, keys, expected) => {
+		expect(new Typist(text).type(keys).text).toBe(expected);
+	});
+
+	// MathJax reads words as TeX too: there a `%` starts a comment, and `\%` is the sign.
+	it.each([
+		['$\\text{95‸}$', '% sure', '$\\text{95\\% sure‸}$'],
+		['$\\text{95 ‸}$', '%', '$\\text{95 \\%‸}$'],
+		['$\\text{‸x}$', '%', '$\\text{\\%‸x}$'],
+		['$\\text{‸}$', '%%', '$\\text{\\%\\%‸}$'],
+		['$\\text{a‸bc‸d}$', '%', '$\\text{a\\%‸d}$'],
+		['$\\textbf{‸}$', '5%', '$\\textbf{5\\%‸}$'],
+		['$\\colorbox{red}{‸}$', '5%', '$\\colorbox{red}{5\\%‸}$'],
+		['$$\n‸\n$$', 'text50% of x', '$$\n\\text{50\\% of x‸}\n$$'],
+		['$$\n‸\n$$', 'text%⇥x', '$$\n\\text{\\%}x‸\n$$'],
+		['$$\n‸\n$$', 'fractext%⇥⇥x', '$$\n\\frac{\\text{\\%}}{x‸}\n$$'],
+	])('in words, a `%%` becomes `\\%%` as well: %j and %j', (text, keys, expected) => {
+		expect(new Typist(text).type(keys).text).toBe(expected);
+	});
+
+	it.each([
+		['%alpha', '\\%alpha‸'],
+		['%,,', '\\%,,‸'],
+		['%x1', '\\%x1‸'],
+		['%->', '\\%->‸'],
+	])('what is typed behind it stays as it is: %j', (keys, expected) => {
+		expect(new Typist('$\\text{‸}$').type(keys).text).toBe(`$\\text{${expected}}$`);
+	});
+
+	it.each([
+		['%⌫', '50‸'],
+		['%of⌫⌫⌫', '50‸'],
+		['%↶', '50%‸'],
+		['%↶ of', '50% of‸'],
+	])('Backspace and undo act on it as in a formula: %j', (keys, expected) => {
+		expect(new Typist('$\\text{50‸}$').type(keys).text).toBe(`$\\text{${expected}}$`);
+	});
+
+	it('leaves a `%` in words alone when it has its backslash, or when the file has no name for it', () => {
+		expect(new Typist('$\\text{50\\‸}$').type('%').text).toBe('$\\text{50\\%‸}$');
+		expect(new Typist('$\\text{50‸}$').type('\\% of').text).toBe('$\\text{50\\% of‸}$');
+		expect(new Typist('$\\text{95‸}$', 100, { tables: withoutPercent }).type('% sure').text).toBe('$\\text{95% sure‸}$');
 	});
 
 	it('replaces a selection', () => {
@@ -112,6 +197,7 @@ describe('commands typed with a backslash', () => {
 		['x\\,xi', 'x\\,\\xi‸'],
 		['\\left|x\\right|', '\\left|x\\right|‸'],
 		['x \\alpha', 'x \\alpha‸'],
+		['50\\%', '50\\%‸'],
 	])('%s stays', (keys, expected) => {
 		expect(type(keys)).toBe(expected);
 	});
