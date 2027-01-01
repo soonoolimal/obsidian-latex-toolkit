@@ -229,7 +229,7 @@ Enter는 한 곳에서만 받습니다(`enterInSpan`). 커서가 있는 문단�
 | 옵션을 받는 명령 | `takesOption`, `isLongArrow`: `\sqrt`, `\cfrac`, `\smash`와 긴 화살표 | 괄호의 짝(옵션의 `[]`), 설명의 크기, 줄 간격 |
 | 길이 | `isLength`: MathJax가 길이로 읽는 글자 | 행의 끝, 설정 Gap의 검사 |
 | 끝의 공백 | `spacesAtEnd`: `\ `의 공백은 세지 않음 | 공백 지우기, Tab으로 나가기, Shift+Enter |
-| 식 뒤인지 | `endsFormula` | `&`, `\\`, `\qquad`, `\tag` 앞의 공백, 조건과 설명의 앞부분 |
+| 식 뒤인지 | `endsFormula` | `&`, `\\`, `\qquad`, `\tag` 앞의 공백, 조건과 설명의 앞부분, 환경 안의 Tab과 Shift+Enter(커서가 기호와 그 인자나 첨자 사이에 있는지) |
 
 - 행의 끝은 MathJax 4.1.3이 읽는 대로 읽습니다. MathJax는 `\\` 바로 뒤의 글자가 `*`인지, 그다음 글자가 `[`인지만 봅니다. 그래서 `\\ [1em]`이나 다음 줄의 `[1em]`은 간격이 아니라 다음 행의 내용이고, 플러그인도 괄호로 읽습니다. `\\` 바로 뒤의 `[…]`는 길이가 들었거나 비어 있으면 행의 끝에 속합니다. MathJax는 빈 `\\[]`를 간격이 없는 줄바꿈으로 받습니다. 다른 것이 들어 있으면 MathJax가 수식을 거부하고, 플러그인은 괄호로 읽습니다.
 - MathJax가 수식으로 읽지 않는 부분은 주석과 `\verb`입니다. `unreadParts`가 그 자리를 찾고, 수식을 읽는 모든 곳이 `maskUnread`로 가린 글을 읽습니다: `tokenize`(괄호의 짝, Tab, 공백, 식 뒤인지, 설명의 크기), `scanTex`, `environmentEnd`, 번호의 `readTokens`, 줄 간격, 색. 읽는 곳마다 주석을 따로 다루면 한쪽이 주석으로 본 것을 다른 쪽이 수식으로 읽기 때문입니다. `\text{50% of} b \\`의 `\\`가 그런 예였습니다.
@@ -313,7 +313,7 @@ Obsidian 1.16.2에서 확인한 구조는 다음과 같습니다. 문서로 공�
 
 플러그인이 켜지기 전에 이미 그려진 수식은 이 지점을 거치지 않으므로, 켤 때와 끌 때 열려 있는 노트를 다시 그립니다. 설정을 바꿀 때도 같습니다. 노트마다 바꾸기 전과 후의 변환 결과를 비교해, 달라지는 수식이 있는 노트만 다시 그립니다. 설정을 입력하는 동안에는 0.5초를 기다렸다가 한 번만 그립니다.
 
-설정 화면은 Obsidian 1.13부터 있는 방식(항목의 목록을 넘기면 Obsidian이 그리는 방식)으로 만들었습니다. 그래서 지원하는 최소 버전은 1.13.0입니다. 모든 묶음에는 class `latex-toolkit-settings`를 붙이고, 설명과 그 뒤의 스위치나 입력칸 사이의 간격은 `styles.css`의 규칙 하나로 정합니다. 목록 묶음에서는 Obsidian이 이 간격을 두지 않아, 긴 설명이 스위치에 닿았기 때문입니다. Color Palette에서 기본 이름의 색 칸이 비어 있을 때 쓰는 기본 색은 `core/settings.ts`의 `defaultColorOf`가 정하고, 설정 화면의 흐린 글자와 `colorsOf`가 같이 씁니다.
+설정 화면은 Obsidian 1.13부터 있는 방식(항목의 목록을 넘기면 Obsidian이 그리는 방식)으로 만들었습니다. 이름이 바뀌거나 겹칠 수 있는 줄(Label Size와 Color Palette의 항목)을 구별하는 `id`는 1.14.0부터 있으므로, 지원하는 최소 버전은 1.14.0입니다. 모든 묶음에는 class `latex-toolkit-settings`를 붙이고, 설명과 그 뒤의 스위치나 입력칸 사이의 간격은 `styles.css`의 규칙 하나로 정합니다. 목록 묶음에서는 Obsidian이 이 간격을 두지 않아, 긴 설명이 스위치에 닿았기 때문입니다. Color Palette에서 기본 이름의 색 칸이 비어 있을 때 쓰는 기본 색은 `core/settings.ts`의 `defaultColorOf`가 정하고, 설정 화면의 흐린 글자와 `colorsOf`가 같이 씁니다.
 
 `data.json`은 `core/settings.ts`의 `readSettings`가 읽습니다. 없거나 종류가 다른 값은 기본값이 되고, 글로 저장하는 설정은 검사 함수(`checkRowGapSize`, `checkEnvironments`, `checkBlockSize`, `checkNoteWords`, `checkLeadingSymbols`, `checkListSize`)를 통과해야 쓰입니다. 통과하지 못하면 기본값입니다. 입력칸이 있는 설정은 화면도 같은 함수로 검사하고, 목록에서 고르는 설정은 화면이 이 검사를 통과하는 값만 만듭니다. 그래서 설정 화면이 받는 값만 쓰이고, 값을 쓰는 쪽은 형식을 다시 볼 필요가 없습니다. Obsidian의 설정 화면은 검사에 걸린 값을 저장하지 않지만 이미 저장된 값은 고치지 않으며, 저장된 값의 조건은 설정을 읽을 때 다시 검사하라는 것이 Obsidian API 문서(`validate`의 설명)의 안내입니다. Words for Notes의 단어가 `snippets.js`의 이름과 겹치는지는 읽을 때 보지 않습니다. 표를 만들 때 파일의 이름이 먼저이므로 겹치는 단어는 쓰이지 않습니다.
 

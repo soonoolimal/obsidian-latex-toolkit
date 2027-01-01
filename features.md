@@ -265,6 +265,8 @@ Latex Suite의 기능 중 가져오지 않은 것: `/` 자동 분수(분수는 `
 | `int` Tab Tab | `\int\,d«x»` | 이미 펼친 틀에서는 다음 칸으로 갑니다. |
 | `sum` Tab Ctrl+Z | `\sum‸` | 직후의 Ctrl+Z는 틀만 되돌립니다. |
 
+위아래 첨자가 이미 붙어 있는 명령어 바로 뒤(`\sum‸_{i=1}^{n}`)에서는 펼치지 않습니다. 틀이 한 번 더 들어가 첨자가 겹치기 때문입니다.
+
 그 밖의 틀입니다. 전체 목록은 `snippets.js`의 `math.templates`에 있습니다.
 
 | 치는 것 | 결과 |
@@ -458,12 +460,13 @@ Latex Suite의 기능 중 가져오지 않은 것: `/` 자동 분수(분수는 `
 
 Tab의 순서:
 
-1. 바로 앞의 이름을 틀로 펼칩니다(`sum`, `int` 등, 2.5). 이미 펼친 `\int‸\,dx`처럼 커서가 빈 칸에 있으면 건너뜁니다.
+1. 바로 앞의 이름을 틀로 펼칩니다(`sum`, `int` 등, 2.5). 이미 펼친 `\int‸\,dx`처럼 커서가 빈 칸에 있거나, `\sum‸_{i=1}^{n}`처럼 위아래 첨자가 이미 붙어 있으면 건너뜁니다.
 2. 다음 칸으로 갑니다. 행렬 안에서는 행렬 밖의 칸으로 건너가지 않습니다.
 3. 행렬 안에서, 커서가 괄호 안에 있으면 그 괄호 밖으로 나갑니다.
-4. 행렬 안에서 ` & `를 넣습니다.
-5. 그 외 환경에서, 뒤에 남은 내용이 없으면 환경 밖으로 나갑니다.
-6. 닫는 괄호 뒤나 수식 밖으로 나갑니다(4.5).
+4. 행렬 안에서, 커서가 기호와 그 인자나 첨자 사이에 있으면(`\frac{a}‸{b}`, `x‸_{i}`) 그 인자와 첨자 뒤로 갑니다.
+5. 행렬 안에서 ` & `를 넣습니다.
+6. 그 외 환경에서, 뒤에 남은 내용이 없으면 환경 밖으로 나갑니다.
+7. 닫는 괄호 뒤나 수식 밖으로 나갑니다(4.5).
 
 환경에 따라 다른 것은 다음뿐입니다. 별표가 붙은 이름(`align*`, `gather*`)도 같습니다.
 
@@ -489,10 +492,13 @@ Tab의 순서:
 | `\begin{align*}`<br>`x \\[1em]‸`<br>`\end{align*}` | Shift+Enter | `\begin{align*}`<br>`x \\[1em]`<br>`‸`<br>`\end{align*}` | 간격을 붙여 쓴 `\\[1em]`도 같습니다. |
 | `\begin{align*}`<br>`\frac{x‸}{y}`<br>`\end{align*}` | Shift+Enter | `\begin{align*}`<br>`\frac{x}{y} \\`<br>`‸`<br>`\end{align*}` | `{}` 안에서는 그 밖으로 나간 다음 넣습니다. 안에 넣으면 수식이 깨집니다. |
 | `\begin{align*}`<br>`\left(x‸\right)`<br>`\end{align*}` | Shift+Enter | `\begin{align*}`<br>`\left(x\right) \\`<br>`‸`<br>`\end{align*}` | `\left...\right`도 같습니다. |
+| `\begin{align*}`<br>`\frac{x}‸{y}`<br>`\end{align*}` | Shift+Enter | `\begin{align*}`<br>`\frac{x}{y} \\`<br>`‸`<br>`\end{align*}` | 기호와 그 인자 사이에서는 인자 뒤에 넣습니다. 사이에 넣으면 `{y}`가 다음 행으로 떨어져 수식이 깨집니다. |
+| `\begin{align*}`<br>`x‸_{i}^{2} + y`<br>`\end{align*}` | Shift+Enter | `\begin{align*}`<br>`x_{i}^{2} \\`<br>`‸+ y`<br>`\end{align*}` | 첨자 앞에서도 같습니다. 이어진 첨자를 모두 지난 자리에 넣습니다. |
 | `\begin{align*}`<br>`f(x‸)`<br>`\end{align*}` | Shift+Enter | `\begin{align*}`<br>`f(x \\`<br>`‸)`<br>`\end{align*}` | 짝이 없어도 되는 `()`, `[]`에서는 나가지 않습니다. |
 
 - 인라인 수식의 행렬에서는 줄바꿈 없이 ` \\ `만 넣습니다(4.1).
 - `\begin{...}`의 이름을 적는 자리에서는 동작하지 않습니다.
+- 나갈 `{}`나 지날 인자가 닫혀 있지 않으면 동작하지 않습니다. 예: `\frac{x}‸{y`
 
 ### 4.4 Tab
 
@@ -507,6 +513,9 @@ Tab의 순서:
 |---|---|---|---|
 | `\begin{bmatrix}`<br>`f(x‸)`<br>`\end{bmatrix}` | Tab | `\begin{bmatrix}`<br>`f(x)‸`<br>`\end{bmatrix}` | 행렬에서도 괄호 밖으로 먼저 나갑니다. |
 | `\begin{bmatrix}`<br>`f(x‸)`<br>`\end{bmatrix}` | Tab Tab | `\begin{bmatrix}`<br>`f(x) & ‸`<br>`\end{bmatrix}` |  |
+| `\begin{bmatrix}`<br>`\frac{a}‸{b}`<br>`\end{bmatrix}` | Tab | `\begin{bmatrix}`<br>`\frac{a}{b}‸`<br>`\end{bmatrix}` | 기호와 그 인자나 첨자 사이에서는 그 뒤로 먼저 갑니다. 사이에 ` & `를 넣으면 수식이 깨집니다. |
+| `\begin{bmatrix}`<br>`\frac{a‸}{b}`<br>`\end{bmatrix}` | Tab Tab | `\begin{bmatrix}`<br>`\frac{a}{b}‸`<br>`\end{bmatrix}` | 분자에서 두 번 누르면 분수 뒤입니다. |
+| `\begin{bmatrix}`<br>`x‸_{i}^{2}`<br>`\end{bmatrix}` | Tab | `\begin{bmatrix}`<br>`x_{i}^{2}‸`<br>`\end{bmatrix}` | 이어진 첨자를 모두 지납니다. |
 | `\begin{cases}`<br>`x‸`<br>`\end{cases}` | Tab | `\begin{cases}`<br>`x`<br>`\end{cases}‸` |  |
 
 - 환경 안에서 뒤에 내용이 남아 있으면 나가지 않습니다. 예: `x‸ + y`
@@ -1244,8 +1253,10 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 | 처음 | 누르는 키 | 결과 | 설명 |
 |---|---|---|---|
 | `\begin{cases}`<br>`x‸, \\`<br>`\end{cases}` | Shift+Enter | `\begin{cases}`<br>`x, \\`<br>`‸, \\`<br>`\end{cases}` | 이미 있는 쉼표 앞에서 Shift+Enter를 누르면 쉼표가 다음 줄로 넘어갑니다. |
+| `x‸_{i}` | `2` | `x_{2}‸_{i}` | 기호와 이미 있는 아래 첨자 사이에서 숫자를 치면 첨자가 둘이 됩니다. |
 
 - 구간 `[0,1)`의 괄호는 짝이 없는 것으로 보고 빨간색으로 칠합니다.
+- 환경 안의 Tab과 Shift+Enter는 기호에 딸린 인자와 첨자를 바로 뒤의 `{`, `_`, `^`로 알아봅니다(4.3, 4.4). 커서를 다음 자리에 직접 두고 누르면 그 자리에 `&`나 `\\`가 들어갑니다: `\sqrt‸[3]{x}`, `x‸'`, `x_‸i`, `\left(a\right‸)`, 사이를 띄어 쓴 `x‸ _{i}`.
 - 주석이 끝나는 자리(4.7)는 `{` 앞의 글자만 보고 정하므로, 다음 `{…}` 안의 주석은 MathJax와 다르게 읽습니다: 인자를 받지 않는 명령 바로 뒤(`\alpha{x % …}`), 인자의 수보다 많은 `{…}`(`\frac{a}{b}{c % …}`), 중괄호 없이 쓴 인자 뒤(`\frac1{b % …}`), 본문을 수식으로 읽는 `\substack{…}`. 그 `{…}`를 닫는 `}`가 주석과 같은 줄에 있을 때만 차이가 납니다.
 - 이름을 적는 자리(`\tag{…}`, `\operatorname{…}` 등, 2.1)에서는 `%`를 친 대로 둡니다. MathJax는 거기서도 `%`를 주석으로 읽으므로, 퍼센트 기호는 `\%`를 직접 칩니다.
 - 설명(8.2) 안에 `\over`, `\atop`, `\choose`를 쓰면 설정한 크기가 그 앞부분에만 적용됩니다. MathJax가 크기 명령의 범위를 이 명령에서 끝내기 때문입니다. `\frac`, `\binom`으로 적으면 전체에 적용됩니다.
