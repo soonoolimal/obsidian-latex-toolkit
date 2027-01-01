@@ -146,7 +146,7 @@
 }
 
 /* The text of snippets.js (View Snippets), in a box that scrolls both ways. */
-.latex-toolkit-snippets > pre {
+.latex-toolkit-snippet-text {
 	flex: 1;
 	min-width: 0;
 	max-height: 60vh;
@@ -161,26 +161,20 @@
 
 /*
  * A setting whose items are chosen from a list (Words for Notes, Leading Symbols, Environments).
- * Its row shows the chosen items, and a click on it unfolds the list in the row below. The chosen
- * items keep their width, like a field, and the description wraps. Many of them fill several lines.
+ * Its row shows the chosen items below the description, as many lines as they fill, and a click
+ * on the row unfolds the list in the row below.
  */
 .latex-toolkit-pick {
 	cursor: var(--cursor);
 }
 
-.latex-toolkit-pick > .setting-item-control {
-	flex-shrink: 0;
-}
-
 .latex-toolkit-chosen {
 	display: flex;
 	flex-wrap: wrap;
-	justify-content: flex-end;
 	gap: 0 var(--size-4-3);
-	max-width: 20em;
-	color: var(--text-muted);
+	margin-top: var(--size-4-1);
 	font-family: var(--font-monospace);
-	font-size: var(--font-ui-small);
+	font-size: var(--font-ui-smaller);
 }
 
 /*

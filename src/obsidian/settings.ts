@@ -56,8 +56,9 @@ const CUSTOM = 'custom:';
 /** The key of the switch that shows snippets.js. It is not a setting: it is off when Obsidian starts. */
 const VIEW = 'view:snippets';
 
-/** The class of the row that shows snippets.js (styles.css). */
+/** The classes of the row that shows snippets.js, and of its text (styles.css). */
 const SNIPPETS = 'latex-toolkit-snippets';
+const SNIPPET_TEXT = 'latex-toolkit-snippet-text';
 
 /**
  * The classes of a setting whose items are chosen from a list (styles.css): its row, the chosen
@@ -375,7 +376,7 @@ export class SettingsTab extends PluginSettingTab {
 	/** A row that is nothing but the text of snippets.js. */
 	private renderSnippets(setting: Setting): void {
 		setting.settingEl.addClass(SNIPPETS);
-		this.snippetsEl = setting.settingEl.createEl('pre');
+		this.snippetsEl = ownPart(setting, 'pre', SNIPPET_TEXT);
 		if (this.showsSnippets) void this.fillSnippets();
 	}
 
@@ -405,7 +406,9 @@ export class SettingsTab extends PluginSettingTab {
 				visible,
 				render: (setting: Setting) => {
 					setting.settingEl.addClass(PICK);
-					const chosenEl = setting.controlEl.createDiv(CHOSEN);
+					const chosenEl = ownPart(setting, 'div', CHOSEN);
+					// Right below the description, also in a row that shows a message.
+					setting.descEl.after(chosenEl);
 					showChosen = (): void => {
 						const items = chosen();
 						chosenEl.empty();
@@ -420,11 +423,12 @@ export class SettingsTab extends PluginSettingTab {
 							arrow.setIcon(isOpen ? 'chevron-up' : 'chevron-down').setTooltip(isOpen ? 'Hide the list' : 'Show the list');
 						};
 						showArrow();
-						setting.settingEl.addEventListener('click', () => {
+						// Set and not added, because a row that is drawn again is the same element.
+						setting.settingEl.onclick = (): void => {
 							if (!this.openLists.delete(key)) this.openLists.add(key);
 							showArrow();
 							this.refreshDomState();
-						});
+						};
 					});
 				},
 			},
@@ -451,7 +455,7 @@ export class SettingsTab extends PluginSettingTab {
 		own: PickList['own'],
 	): void {
 		setting.settingEl.addClass(CHOICES);
-		const box = setting.settingEl.createDiv(CHOICE_BOX);
+		const box = ownPart(setting, 'div', CHOICE_BOX);
 		const list = box.createDiv(CHOICE_LIST);
 		const checkboxes = new Map<string, HTMLInputElement>();
 		const offer = (item: string): HTMLInputElement => {
@@ -668,6 +672,18 @@ export class SettingsTab extends PluginSettingTab {
 		void this.owner.changeSettings({ [key]: list });
 		this.update();
 	}
+}
+
+/**
+ * A part of a row that the plugin draws itself, at the end of what Obsidian draws there. When the
+ * screen is drawn again, Obsidian keeps the element of a row and removes only its controls, so the
+ * part that the drawing before left in the row is removed here.
+ *
+ * @param cls The class of the part, which no other part of the row has.
+ */
+function ownPart<K extends keyof HTMLElementTagNameMap>(setting: Setting, tag: K, cls: string): HTMLElementTagNameMap[K] {
+	for (const old of Array.from(setting.settingEl.getElementsByClassName(cls))) old.remove();
+	return setting.settingEl.createEl(tag, { cls });
 }
 
 function without<T>(list: T[], index: number): T[] {
