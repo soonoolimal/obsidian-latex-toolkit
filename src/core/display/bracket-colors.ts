@@ -4,7 +4,7 @@
 import { type BracketPair, matchBrackets, type Range } from '../tex/pairs';
 
 /** After this many levels the colours start again. */
-export const COLOR_COUNT = 3;
+const COLOR_COUNT = 3;
 
 export interface ColoredBracket extends Range {
 	/** `null` when it has no partner. */

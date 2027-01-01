@@ -97,6 +97,12 @@ describe('formulas opened in text', () => {
 		expect(typist.type('mk|x').text).toBe('a $\\mid x‸$\n\nb $\\mid x‸$');
 	});
 
+	it('types the letter at a cursor that has no name before it', () => {
+		const typist = new Typist('m and n');
+		typist.apply({ selection: EditorSelection.create([EditorSelection.cursor(1), EditorSelection.cursor(7)]) });
+		expect(typist.type('k').text).toBe('$‸$ and nk‸');
+	});
+
 	it('leaves the parentheses together with a reference', () => {
 		expect(type('Eq. ', '(‸)')).toBe('($\\ref{eq:‸}$)');
 		expect(type('Eq. 1⇥,', '(‸)')).toBe('($\\ref{eq:1}$),‸');

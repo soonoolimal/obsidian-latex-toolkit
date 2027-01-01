@@ -1,3 +1,4 @@
+import { EditorSelection } from '@codemirror/state';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildTables } from '../../src/core/snippets/table';
 import { data, leadingSymbols, noteWords } from '../snippets';
@@ -184,6 +185,14 @@ describe('names', () => {
 
 	it('ignores characters that are not on the keyboard', () => {
 		expect(type('알pi')).toBe('알\\pi‸');
+	});
+});
+
+describe('several cursors', () => {
+	it('reads the name at each cursor in a formula, and types the letters at a cursor in text', () => {
+		const typist = new Typist('$x$ $y$ ab');
+		typist.apply({ selection: EditorSelection.create([2, 6, 10].map((pos) => EditorSelection.cursor(pos))) });
+		expect(typist.type('->').text).toBe('$x\\rightarrow‸$ $y\\rightarrow‸$ ab->‸');
 	});
 });
 

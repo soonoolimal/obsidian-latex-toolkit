@@ -116,7 +116,7 @@ export function validateSnippets(root: ObjectNode): { data: SnippetData; issues:
 }
 
 /** `'argmax amax'` holds two names; a key that ends in a space is a single name. */
-export function splitNames(key: string): string[] {
+function splitNames(key: string): string[] {
 	return key.endsWith(' ') ? [key] : key.split(' ').filter((name) => name !== '');
 }
 

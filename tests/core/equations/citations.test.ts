@@ -125,6 +125,12 @@ describe('renameCitations', () => {
 		expect(renameCitations(once, new Map(), null, true).changes).toEqual([]);
 	});
 
+	it('keeps a label without a number at its end out of a range', () => {
+		const text = '$\\ref{eq:1.1~3}$';
+		const { changes } = renameCitations(text, new Map([['1.2', 'B']]), null);
+		expect(applyChanges(text, changes)).toBe('$\\ref{eq:1.1, B, 1.3}$');
+	});
+
 	it('tells which labels are cited', () => {
 		const { cited, changes } = renameCitations('$\\ref{eq:1.1~2, 7}$ $\\ref{eq:1^{A}}$ $\\ref{eq:2.1}$', RENAMED, null);
 		expect([...cited]).toEqual(['1.1', '1.2', '7', '2.1']);

@@ -103,7 +103,7 @@ export const NOTE_MARK = '^';
 export const CITATION_WORD = 'Eq. ';
 
 /** What a citation shows for a number that no formula of the note has. */
-export const MISSING_NUMBER = '???';
+const MISSING_NUMBER = '???';
 
 /** A part of what a citation shows: a number, a range such as `1.1-1.3`, or `???`. */
 export interface CitationPiece {

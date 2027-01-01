@@ -102,7 +102,7 @@ function isWithin(stop: Stop, within: { from: number; to: number }): boolean {
 	return stop.ranges.every(({ from, to }) => within.from <= from && to <= within.to);
 }
 
-export function select(stop: Stop, part: 'all' | 'end'): EditorSelection {
+function select(stop: Stop, part: 'all' | 'end'): EditorSelection {
 	return EditorSelection.create(
 		stop.ranges.map(({ from, to }) => EditorSelection.range(part === 'all' ? from : to, to)),
 	);

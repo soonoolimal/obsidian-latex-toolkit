@@ -61,7 +61,7 @@ export interface NumberedTags {
 	renamed: [before: string, after: string][];
 }
 
-/** The label of every `\\tag` of a formula, in its order. */
+/** The label of every `\tag` of a formula, in its order. */
 export function tagLabels(tex: string): string[] {
 	return readTokens(tex).flatMap((at) => (at.kind === 'tag' ? [readTag(tex, at).label] : []));
 }

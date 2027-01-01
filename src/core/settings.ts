@@ -19,7 +19,7 @@ export interface Settings {
 	rowGap: boolean;
 	/** A length such as `0.5em`. */
 	rowGapSize: string;
-	/** Names with spaces between them. Commas were the rule before and still work. */
+	/** Names with spaces between them. */
 	rowGapEnvironments: string;
 	labelSizes: LabelSize[];
 	palette: PaletteColor[];
@@ -103,8 +103,8 @@ export const NOTE_WORDS = ['where', 'if', 'otherwise', 'when', 'for', 'with', 's
 type KeyOf<Kind> = { [Key in keyof Settings]: Settings[Key] extends Kind ? Key : never }[keyof Settings];
 
 /**
- * Reads data.json. What is missing or of the wrong kind gets its default, and so does a text that
- * the settings screen refuses: only what can be typed there is ever in effect.
+ * Reads data.json. What is missing, of the wrong kind or refused by the check of its setting gets
+ * its default, so a file edited by hand cannot put in effect what the settings screen refuses.
  */
 export function readSettings(data: unknown): Settings {
 	const saved = isRecord(data) ? data : {};
