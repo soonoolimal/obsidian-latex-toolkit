@@ -1,4 +1,4 @@
-/** The settings of the plugin, as they stand in data.json (docs/features.md 9). */
+/** The settings of the plugin, as they stand in data.json (docs/features.md 15). */
 import { isSize } from './display/block';
 import { hasLabel, SIZES, type Size } from './display/label-size';
 import { isColor, isColorName, type PaletteColor } from './display/palette';

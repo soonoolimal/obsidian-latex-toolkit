@@ -1,4 +1,4 @@
-/** Enter in a caption (docs/features.md 6). */
+/** Enter in a caption (docs/features.md 14.1). */
 import { isolateHistory } from '@codemirror/commands';
 import type { EditorState, SelectionRange, TransactionSpec } from '@codemirror/state';
 import { BLANK_LINE, nextLabel } from '../core/captions/spans';

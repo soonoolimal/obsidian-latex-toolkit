@@ -1,10 +1,10 @@
 /**
  * Shows a citation such as `$\ref{eq:1.1}$` as `Eq. 1.1`, wherever Obsidian draws formulas
- * (docs/features.md 14).
+ * (docs/features.md 10).
  *
  * The citation takes the place of what MathJax would draw, so it stands in the text like any
  * inline formula. Which of its numbers there really are is only known once it stands in a note:
- * the note's own formulas, and those of the notes that its footnotes name (docs/features.md 17).
+ * the note's own formulas, and those of the notes that its footnotes name (docs/features.md 13).
  */
 import type { Text } from '@codemirror/state';
 import { type EditorView, ViewPlugin } from '@codemirror/view';

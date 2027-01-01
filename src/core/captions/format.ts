@@ -1,4 +1,4 @@
-/** Brings the captions of a note into the shape that typing gives them (docs/features.md 18). */
+/** Brings the captions of a note into the shape that typing gives them (docs/features.md 14). */
 import type { Change } from '../text/changes';
 import { isCalloutTitle, nextLineStart } from '../text/lines';
 import { closesFence, fenceAt, propertiesEnd } from '../text/note';

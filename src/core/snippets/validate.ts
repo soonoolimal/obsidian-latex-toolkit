@@ -1,5 +1,5 @@
 /**
- * Checks the content of snippets.js against docs/features.md 10.2 and 10.3, and flattens it
+ * Checks the content of snippets.js against docs/features.md 16.2 and 16.3, and flattens it
  * into a list of names.
  */
 import { parseTemplate } from '../engine/template';
