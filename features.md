@@ -990,12 +990,12 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 | | List Height | 400 | 목록의 가장 큰 높이(px)입니다. 비워 두면 Obsidian이 정하는 높이입니다(15.4). |
 | Editor | Show the Result in Quotes While Editing | 켜짐 | 인용문에서 편집 중인 수식의 결과를 보여 줍니다(8.4). |
 | | Show the Place of the Cursor in the Status Bar | 꺼짐 | 커서가 있는 곳을 플러그인이 어떻게 읽는지 보여 줍니다(11장). |
-| Snippets | View Snippets | 꺼짐 | 켜면 바로 아래에 `snippets.js`의 내용을 보여 줍니다. 켤 때마다 파일을 다시 읽으므로 지금의 파일과 같습니다. 파일이 없거나 읽을 수 없으면 그 이유를 보여 줍니다. 여기서는 고칠 수 없습니다. 저장되는 설정이 아니어서, Obsidian을 다시 열면 꺼져 있습니다. |
+| Snippets | View Snippets | 꺼짐 | 켜면 바로 아래에 `snippets.js`의 내용을 보여 줍니다. 켤 때마다 파일을 다시 읽으므로 지금의 파일과 같습니다. 파일이 없거나 읽을 수 없으면 그 이유를 보여 줍니다. 여기서는 고칠 수 없습니다. 저장되는 설정이 아니어서, Obsidian을 다시 열면 꺼져 있습니다. 설정을 되돌리는 버튼(묶음의 버튼, Reset to Defaults)을 눌러도 꺼집니다. |
 | Reset | Reset to Defaults | | `Reset`을 누르면 확인 창을 띄운 뒤, 위의 모든 설정을 기본값으로 되돌립니다. 직접 적은 색과 명령어, 고른 환경과 단어도 사라지고 되살릴 수 없습니다. `snippets.js`는 바꾸지 않습니다. |
 
 비워 둔 칸의 흐린 글자는 비웠을 때의 뜻입니다. Color는 `Accent`(Obsidian의 강조 색), Color of Missing Numbers는 `Error`(오류 색), List Width는 `Fit`(수식에 맞는 너비), List Height는 `Auto`(Obsidian이 정하는 높이)입니다. Color Palette에서는 기본 여섯 이름(`red`, `orange`, `green`, `blue`, `purple`, `gray`)의 색 칸을 비우면 그 이름의 기본 색이 흐리게 보이고, 그 색이 쓰입니다. 다른 이름의 줄과 새로 더한 줄에는 흐린 글자가 없고, 색 칸이 빈 줄은 쓰이지 않습니다. Highlight Color의 흐린 글자 `khaki`와 Color of Other Notes의 흐린 글자 `green`도 뜻이 아니라 기본 색이고, 비워 두면 그 색이 쓰입니다. `green`은 Color Palette에 그 이름이 있으면 팔레트의 색입니다. 흐린 기본 색이 보이는 빈 색 칸(Color Palette의 색 칸, Highlight Color, Color of Other Notes)에서 Tab을 누르면 그 색이 칸에 채워지고 커서는 그 칸에 남습니다. 한 번 더 누르면 평소처럼 다음 칸으로 넘어갑니다. 설명에는 기본값을 적지 않습니다. 기본값은 아래의 묶음 버튼으로 되돌립니다.
 
-**목록에서 고르는 설정.** Words for Notes, Leading Symbols, Environments는 적지 않고 목록에서 고릅니다. 지금 고른 항목은 설정의 설명 아래에 이어서 보이고, 많으면 여러 줄이 됩니다. 고른 것이 없으면 `None`이 보입니다. 설정의 줄을 누르면 바로 아래에 목록이 펼쳐지고, 다시 누르면 접힙니다. 목록의 항목을 누를 때마다 체크가 켜지고 꺼지며, 누르는 즉시 저장하고 적용합니다.
+**목록에서 고르는 설정.** Words for Notes, Leading Symbols, Environments는 적지 않고 목록에서 고릅니다. 설정의 줄은 오른쪽에 고른 개수를 `4 chosen`처럼 보이고, 고른 것이 없으면 `None`을 보입니다. 개수만 두므로 줄의 높이가 다른 설정과 같습니다. 줄을 누르면 바로 아래에 목록이 펼쳐지고, 다시 누르면 접힙니다. 목록의 항목을 누를 때마다 체크가 켜지고 꺼지며, 누르는 즉시 저장하고 적용합니다. 펼친 목록의 맨 아래에는 지금 고른 항목이 작은 상자에 하나씩 담겨 이어서 보이고, 많으면 여러 줄이 됩니다. 목록 여기저기에 체크된 항목이 한곳에 모여 보입니다. 고른 것이 없으면 이 자리는 비어 있습니다.
 
 | 설정 | 목록에 있는 것 |
 |---|---|
@@ -1007,13 +1007,13 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 - **Words for Notes에 더하는 단어.** 띄어쓰기로 구분해 여러 개를 한 번에 더할 수 있습니다. 받지 않는 단어는 칸 아래에 이유를 알리고 칸에 그대로 둡니다(아래의 표). 목록의 단어 가운데 `snippets.js`에 같은 이름이 있는 것은 목록에 나오지 않습니다. 이름이 먼저 동작하므로 골라도 쓰이지 않기 때문입니다.
 - 목록에 없는 항목이 설정에 들어 있으면(더한 단어, `snippets.js`에서 이름이 없어진 기호) 목록의 끝에 체크된 채로 보입니다. 체크를 끄면 설정에서 빠지고, 설정 화면을 다시 열면 목록에서도 사라집니다.
 - 고른 단어가 나중에 `snippets.js`의 이름이 되면, Words for Notes의 줄에 `… is a name in snippets.js already.`로 알립니다. 그 단어의 체크를 끄면 알림이 사라집니다.
-- 설명 아래에 보이는 순서는 고른 순서입니다. 새로 고른 항목이 끝에 붙습니다.
-- 고른 항목과 목록의 이름은 코드 글꼴로 보입니다. `\ll`과 `\II`, `bmatrix`와 `Bmatrix`가 구별됩니다.
+- 목록 아래에 보이는 순서는 고른 순서입니다. 새로 고른 항목이 끝에 붙습니다.
+- 목록의 이름과 그 아래의 고른 항목은 코드 글꼴로 보입니다. `\ll`과 `\II`, `bmatrix`와 `Bmatrix`가 구별됩니다. 고른 항목은 목록의 이름보다 작은 글자입니다.
 - 펼친 목록은 설정 화면을 닫았다 열어도 펼쳐져 있고, Obsidian을 다시 열면 접혀 있습니다.
 
 설명과 그 뒤의 스위치나 입력칸 사이에는 모든 묶음에서 같은 간격이 있고, 긴 설명은 그 간격 앞에서 줄이 바뀝니다.
 
-설정이 있는 묶음마다 제목 옆에 그 묶음의 설정만 기본값으로 되돌리는 버튼이 있습니다. 목록인 묶음에서는 `+` 옆에 있습니다. 누르면 묻지 않고 바로 되돌립니다. 맨 아래의 Reset to Defaults는 모든 묶음을 한 번에 되돌리고, 먼저 묻습니다.
+설정이 있는 묶음마다 제목 옆에 그 묶음의 설정만 기본값으로 되돌리는 버튼이 있습니다. 목록인 묶음에서는 `+` 옆에 있습니다. 누르면 묻지 않고 바로 되돌립니다. 맨 아래의 Reset to Defaults는 모든 묶음을 한 번에 되돌리고, 먼저 묻습니다. 어느 쪽이든 되돌린 뒤에 무엇을 되돌렸는지 알립니다(11장). 이미 기본값인 설정은 되돌려도 화면에 달라지는 것이 없어서, 알림이 눌린 것을 알려 줍니다.
 
 노트에 들어가는 글자를 바꾸는 LaTeX Conventions가 맨 위에 있고, 수식의 모양만 바꾸는 묶음, `custom`의 이름과 모양에 관한 묶음, 수식 번호에 관한 묶음, 인용에 관한 묶음, 편집 화면에 관한 묶음이 차례로 이어집니다.
 
@@ -1187,6 +1187,8 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 | `custom.css could not be read.` | 파일은 있지만 읽지 못했습니다. 적용하고 있던 규칙은 그대로입니다. |
 | `LaTeX Toolkit: could not connect to MathJax. Run "Copy diagnostics" and report it.` | 표시 기능(8장)을 연결하지 못했습니다. |
 | `Diagnostics copied. They contain no text of the note.` | `Copy diagnostics`가 끝났습니다. |
+| `Reset … to defaults.` | 설정 화면에서 묶음의 설정을 기본값으로 되돌렸습니다(9장). `…`은 `Row Gap` 같은 묶음의 이름입니다. |
+| `Reset all settings to defaults.` | Reset to Defaults로 모든 설정을 되돌렸습니다. |
 | `Numbered … equations.` | 번호를 매겼습니다. 번호가 있는 수식의 수를 알려 줍니다. |
 | `All … equations have their numbers already.` | 바꿀 것이 없었습니다. |
 | `This note has no equations to number.` | 번호를 받을 수식이 없습니다. |
