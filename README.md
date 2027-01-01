@@ -11,10 +11,13 @@
 
 ## 진행 상황
 
+구현은 끝났습니다. 세 문서가 지금의 코드를 설명합니다.
+
 | 부분 | 상태 |
 |---|---|
-| Latex Suite에서 가져오는 기능 | 끝났습니다. 세 문서가 지금의 코드를 설명합니다. |
-| Equation Citator에서 가져오는 기능 | 끝났습니다. 수식 자동 번호, 인용 표시, 번호 자동 완성, 미리보기와 이동, 다른 노트의 수식 인용을 구현했고 Obsidian에서 확인했습니다. 번호 이름 바꾸기, 그림과 표의 인용, 수식 목록 패널은 가져오지 않았습니다. |
+| Latex Suite에서 가져오는 기능 | 끝났습니다. |
+| Equation Citator에서 가져오는 기능 | 끝났습니다. 수식 자동 번호, 인용 표시, 번호 자동 완성, 미리보기와 이동, 다른 노트의 수식 인용을 구현했습니다. 번호 이름 바꾸기, 그림과 표의 인용, 수식 목록 패널은 가져오지 않았습니다. |
+| caption | 끝났습니다. caption 안의 Enter와 `Format captions in current file`입니다. 두 플러그인에 없던 기능입니다. |
 | Excalidraw 지원 | 나중에 추가할 기능으로 남겨 둡니다. |
 | PDF export | 이 플러그인에서 다루지 않습니다. 테마를 다루는 별도의 플러그인에서 작업합니다. |
 
@@ -24,12 +27,18 @@
 
 - Excalidraw 지원. Excalidraw의 수식 입력 창에서도 snippet과 키가 동작하게 합니다. Excalidraw가 다른 플러그인의 편집기 기능을 그 창에 연결하는 방식부터 확인해야 합니다.
 
-Obsidian에서 아직 확인하지 않은 것:
+Obsidian에서 아직 확인하지 않은 것. 시험 도구([plugin-design.md](plugin-design.md) 9장)로만 확인했습니다.
 
 - 설정을 바꾸면 읽기 모드로 열려 있는 노트도 다시 그려지는지. Live Preview에서는 확인했습니다.
 - 플러그인을 끄면 원래 렌더링으로 돌아가는지.
 - 표시 기능이 인용 미리보기와 번호 자동 완성 목록의 수식에도 적용되는지.
 - 화면보다 높은 수식으로 이동할 때 수식의 2/3 지점이 화면 가운데에 오는지.
+- 한글을 조합하는 중에 누르는 키: caption 안의 Enter, 인용 안의 쉼표와 Space.
+- caption 안에서 `[[`의 목록이 열려 있을 때의 Enter.
+- `Format captions in current file`이 실제 노트의 caption을 고친 결과.
+- Number by Headings의 단계와 Start From the First Heading's Number에 따른 번호.
+- Reset to Defaults가 펼친 목록을 접고 View Snippets를 끄는지.
+- 환경 안에서 커서가 기호와 그 인자나 첨자 사이에 있을 때의 Tab과 Shift+Enter([features.md](features.md) 4.3, 4.4).
 
 ## 브랜치 관리
 

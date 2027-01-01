@@ -97,7 +97,7 @@ Latex Suite의 기능 중 가져오지 않은 것: `/` 자동 분수(분수는 `
 | `\al‸ha` | `p` | `\alp‸ha` |
 
 - 한글처럼 조합해서 입력하는 글자를 치는 동안에는 동작하지 않습니다.
-- 커서가 여러 개면 커서마다 따로 읽습니다.
+- 커서가 여러 개면 커서마다 따로 읽습니다. 수식 안의 커서에서는 이름이 그 수식에 맞게 바뀌고, 본문에 있는 커서에는 친 글자가 그대로 들어갑니다.
 
 ### 2.2 되돌리기
 
@@ -1046,7 +1046,7 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 
 묶음의 버튼으로 되돌린 설정의 목록이 펼쳐져 있으면, 목록은 펼쳐진 채로 체크만 기본값으로 돌아갑니다. Reset to Defaults로 접힌 목록은 다시 펼치면 기본값이 체크되어 있습니다. 확인 창에서 `Cancel`을 누르면 설정도 화면도 바뀌지 않습니다.
 
-노트에 들어가는 글자를 바꾸는 LaTeX Conventions가 맨 위에 있고, 수식의 모양만 바꾸는 묶음, `custom`의 이름과 모양에 관한 묶음, 수식 번호에 관한 묶음, 인용에 관한 묶음, 편집 화면에 관한 묶음이 차례로 이어집니다.
+노트에 들어가는 글자를 바꾸는 LaTeX Conventions가 맨 위에 있고, 수식의 모양만 바꾸는 묶음, `custom`의 이름과 모양에 관한 묶음, 수식 번호와 인용에 관한 묶음, 편집 화면에 관한 묶음이 차례로 이어집니다.
 
 잘못 적으면 그 칸 아래에 알립니다.
 
@@ -1092,9 +1092,9 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 | 공백 | 전부 | 없음 |
 | 괄호 | 자동 확대, `\mid` 확대, brace 크기 | 괄호의 틀 |
 | 환경 | 키 동작, `\begin`과 `\end` 붙이기, 줄 간격 | 환경의 이름과 틀 |
-| 조건과 설명 | 앞부분 붙이기, `cases` 쉼표, 단어 목록(설정) | 결과가 따로 있는 `cause`, `desc` |
+| 조건과 설명, 명제를 잇는 기호 | 앞부분 붙이기, `cases` 쉼표, 윗줄의 `&`, 단어와 기호의 목록(설정) | 결과가 따로 있는 `cause`, `desc`, 기호를 만드는 이름 |
 | 색 | 팔레트, `color-이름` | 수식의 `color`, 본문의 `css-color`와 `C` |
-| 본문 | `Eq. `의 닫는 괄호 넘기(6장) | 나머지 전부 |
+| 본문 | 이름을 찾는 규칙, `Eq. `의 닫는 괄호 넘기, caption 안의 Enter(6장) | 이름과 결과, caption의 class |
 
 ### 10.2 구성
 
@@ -1214,8 +1214,8 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 | `snippets.js not found.` | 플러그인 폴더에 파일이 없습니다. 아래에 찾아본 경로가 이어집니다. |
 | `snippets.js could not be read.` | 파일은 있지만 읽지 못했습니다. 아래에 이유가 이어집니다. 이전 내용을 쓰고, 창으로 돌아오면 다시 읽어 봅니다. |
 | `Loaded custom.css.` | 고친 파일을 다시 읽었습니다. 시작할 때는 알리지 않습니다. |
-| `custom.css not found.` | 플러그인 폴더에 파일이 없습니다. |
-| `custom.css could not be read.` | 파일은 있지만 읽지 못했습니다. 적용하고 있던 규칙은 그대로입니다. |
+| `custom.css not found.` | 플러그인 폴더에 파일이 없습니다. 아래에 찾아본 경로가 이어집니다. 시작할 때만 알립니다. |
+| `custom.css could not be read.` | 파일은 있지만 읽지 못했습니다. 아래에 이유가 이어집니다. 적용하고 있던 규칙은 그대로입니다. |
 | `LaTeX Toolkit: could not connect to MathJax. Run "Copy diagnostics" and report it.` | 표시 기능(8장)을 연결하지 못했습니다. |
 | `Diagnostics copied. They contain no text of the note.` | `Copy diagnostics`가 끝났습니다. |
 | `Reset … to defaults.` | 설정 화면에서 묶음의 설정을 기본값으로 되돌렸습니다(9장). `…`은 `Row Gap` 같은 묶음의 이름입니다. |
@@ -1225,7 +1225,7 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 | `This note has no equations to number.` | 번호를 받을 수식이 없습니다. |
 | `Updated … citations in this note and … in … other notes.` | 번호가 바뀐 수식의 인용을 고쳤습니다. |
 | `More than one equation had the number …. Its citations now point to the first one.` | 같은 번호가 두 수식에 있었습니다(13.5). |
-| `Skipped the equation on line …: it shares a line with text.` | 글과 같은 줄에 있는 수식은 건너뜁니다(13.4). |
+| `Skipped the equation on line …: it shares a line with text.` | 글과 같은 줄에 있는 수식은 건너뜁니다(13.4). 여러 개이면 `Skipped … equations that share a line with text: lines …, ….`입니다. |
 | `The $$ on line … is never closed. No equation was numbered.` | 닫히지 않은 `$$`가 있어서 아무것도 바꾸지 않았습니다. |
 | `Could not update the citations in ….` | 그 노트의 파일을 고치지 못했습니다. |
 | `A citation on line … names a number that no equation has.` | 수식이 없는 번호를 인용한 줄입니다(14.2). 여러 줄이면 `Citations on lines …, … name numbers that no equation has.`입니다. |
@@ -1258,6 +1258,7 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 | `x‸_{i}` | `2` | `x_{2}‸_{i}` | 기호와 이미 있는 아래 첨자 사이에서 숫자를 치면 첨자가 둘이 됩니다. |
 
 - 구간 `[0,1)`의 괄호는 짝이 없는 것으로 보고 빨간색으로 칠합니다.
+- 커서 여러 개 가운데 일부에서만 이름이 바뀌었으면(수식 안의 커서와 본문의 커서), Backspace와 Ctrl+Z는 그 변환을 되돌리지 않습니다. Backspace는 커서마다 글자 하나를 지웁니다. 예: `$x‸$ and ab‸`에서 `alpha`를 치고 Backspace를 누르면 `$x\alph‸$ and abalph‸`
 - 환경 안의 Tab과 Shift+Enter는 기호에 딸린 인자와 첨자를 바로 뒤의 `{`, `_`, `^`로 알아봅니다(4.3, 4.4). 커서를 다음 자리에 직접 두고 누르면 그 자리에 `&`나 `\\`가 들어갑니다: `\sqrt‸[3]{x}`, `x‸'`, `x_‸i`, `\left(a\right‸)`, 사이를 띄어 쓴 `x‸ _{i}`.
 - 주석이 끝나는 자리(4.7)는 `{` 앞의 글자만 보고 정하므로, 다음 `{…}` 안의 주석은 MathJax와 다르게 읽습니다: 인자를 받지 않는 명령 바로 뒤(`\alpha{x % …}`), 인자의 수보다 많은 `{…}`(`\frac{a}{b}{c % …}`), 중괄호 없이 쓴 인자 뒤(`\frac1{b % …}`), 본문을 수식으로 읽는 `\substack{…}`. 그 `{…}`를 닫는 `}`가 주석과 같은 줄에 있을 때만 차이가 납니다.
 - 이름을 적는 자리(`\tag{…}`, `\operatorname{…}` 등, 2.1)에서는 `%`를 친 대로 둡니다. MathJax는 거기서도 `%`를 주석으로 읽으므로, 퍼센트 기호는 `\%`를 직접 칩니다.
@@ -1453,6 +1454,8 @@ Latex Suite는 snippet마다 `options: "rmA"`처럼 옵션을 적습니다. 이 
 | `$\ref{eq:1.1, 9.9}$` | Eq. 1.1, ??? | 없는 번호만 `???`가 됩니다. |
 | `$\ref{eq:1.1, 1.2, 9.9, 1.3}$` | Eq. 1.1, 1.2, ???, 1.3 | `???`를 건너서 묶지 않습니다. |
 | `$\ref{eq:1.3~5}$` | Eq. 1.3, ???, 1.5 | 범위 안의 없는 번호도 드러납니다. |
+| `$\ref{eq:1.1~1.3}$` | Eq. ??? | 범위는 `1.1~3`처럼 `~` 뒤에 마지막 숫자만 적습니다. 번호 전체를 적은 것은 범위로 읽지 않습니다. |
+| `$\ref{eq:1.1-1.3}$` | Eq. ??? | 화면의 `1.1-1.3`은 보이는 모양입니다. 소스에서는 `~`만 범위입니다. |
 | `$\ref{eq:}$` | Eq. ??? | 번호를 적지 않은 인용입니다. |
 
 - 수식의 번호가 생기거나 사라지면 인용도 바로 바뀝니다. 편집 모드에서는 글자를 칠 때마다, 읽기 모드에서는 노트가 저장될 때 바뀝니다.

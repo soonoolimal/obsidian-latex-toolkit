@@ -11,9 +11,9 @@ LaTeX Toolkit의 코드가 어떻게 짜여 있는지를 적은 문서입니다.
 
 | 층 | 하는 일 | 기대는 것 | 확인하는 방법 |
 |---|---|---|---|
-| `core` | 이름 끊기, 결과 만들기, 공백 판단, 수식 문자열 읽기, 표시용 변환, 설정 검사, 수식 번호 | 없음. 문자열을 받아 문자열을 냅니다. | 자동 시험 |
+| `core` | 이름 끊기, 결과 만들기, 공백 판단, 수식 문자열 읽기, 표시용 변환, 설정 검사, 수식 번호와 인용, caption 정리 | 없음. 문자열을 받아 문자열을 냅니다. | 자동 시험 |
 | `editor` | 키 입력을 받고, 문서를 고치고, 칸을 옮기고, 실행 취소를 맞춥니다. | CodeMirror 6 (Obsidian의 편집기) | 편집기 상태에 키를 넣는 자동 시험 |
-| `obsidian` | 설정 화면, `snippets.js`와 `custom.css` 읽기, MathJax와의 연결, 알림, 수식 번호 명령 | Obsidian | Obsidian에서 직접 확인. Obsidian의 type만 쓰는 `plugin-folder.ts`는 자동 시험 |
+| `obsidian` | 설정 화면, `snippets.js`와 `custom.css` 읽기, MathJax와의 연결, 알림, 노트를 고치는 두 명령, 인용의 표시와 번호 목록과 미리보기 | Obsidian | Obsidian에서 직접 확인. Obsidian의 type만 쓰는 `plugin-folder.ts`는 자동 시험 |
 
 이렇게 나눈 이유는 둘입니다.
 
@@ -90,7 +90,7 @@ src/
 │  ├─ equations/            인용 안의 쉼표와 공백(citation)
 │  ├─ tabstops/             칸의 위치(stops), 이동(move), 표시(marks)
 │  ├─ brackets/             닫는 괄호 넘어가기(skip), 자동 확대와 brace 크기(resize)
-│  └─ highlight/            괄호 색상(brackets), `$` 강조(dollars), 인용문의 `>` 숨기기(quote-marks)
+│  └─ highlight/            괄호 색상(brackets), `$` 강조(dollars), 인용문의 `>` 숨기기(quote-marks), 화면에 보이는 수식만 골라 표시를 다는 틀(marks), 이들을 하나로 묶기(highlight)
 └─ obsidian/                Obsidian에만 있는 기능을 쓰는 코드
    ├─ snippets-file.ts      snippets.js를 폴더에서 가져오기, 알림
    ├─ custom-css.ts         custom.css를 폴더에서 가져와 화면에 넣기
@@ -140,7 +140,7 @@ $$r_t = r_{t-1}\,k_t, \qquad D_t = R(C(r_t);\ c)$$
 - 이름을 새로 더했을 때 다른 입력이 달라지는지는 $C$만 보면 압니다.
 - $C$와 $R$이 순수 함수이므로, 문서에 적은 예가 그대로 시험이 됩니다.
 
-글자마다 처음부터 다시 끊어도, 글자 하나에 더 드는 시간은 0.1~1.2ms입니다.
+글자마다 처음부터 다시 끊어도 느려지지 않습니다. node에서 60번씩 재어 중앙값을 보면, 이어 친 글자가 10개일 때까지는 글자 하나에 0.03ms, 띄어쓰기 없이 84개를 이어 쳤을 때의 마지막 글자에 0.3ms가 듭니다.
 
 ### 2.2 이어 친 글자
 
@@ -268,7 +268,7 @@ Obsidian 1.16.2에서 확인한 구조는 다음과 같습니다. 문서로 공�
 
 | 키 | 후보의 순서 |
 |---|---|
-| 글자 | 닫는 괄호 넘어가기 → 선택한 부분 감싸기 → 수식의 이름 읽기 → 본문의 이름 |
+| 글자 | 인용 안의 쉼표와 Space → 닫는 괄호 넘어가기 → 선택한 부분 감싸기 → 수식의 이름 읽기 → 본문의 이름 |
 | Backspace | 인용의 쉼표와 공백 지우기 → 수식의 글자 되돌리기 → 본문의 글자 되돌리기 → 빈 `$$` 지우기 |
 | Ctrl+Z | 마지막 변환 되돌리기 |
 | Tab | 이름을 틀로 펼치기 → 다음 칸 → 행렬의 다음 칸 → 환경 밖으로 → 괄호나 수식 밖으로 |
@@ -349,7 +349,7 @@ View Snippets의 스위치는 설정이 아니라 화면의 상태입니다(`Set
 
 | | 대상 |
 |---|---|
-| 새로 썼습니다 | 이름 읽기, 칸 이동, 환경 안의 Tab, 공백, 상황 판별, `snippets.js` 읽기, Shift+Enter, LaTeX Convention, 괄호의 크기, 표시 기능, 설정 화면 |
+| 새로 썼습니다 | 이름 읽기, 칸 이동, 환경 안의 Tab, 공백, 상황 판별, `snippets.js` 읽기, Shift+Enter, LaTeX Convention, 괄호의 크기, 표시 기능, 설정 화면, `\tag`의 자리, 인용 표시, 번호 자동 완성, 인용 미리보기와 이동, caption 정리 |
 | Latex Suite에서 옮겨서 고쳤습니다 | 칸의 표시(`editor/tabstops/marks.ts`), tabout(`core/tex/tabout.ts`, `editor/tabout.ts`) |
 | Latex Suite에서 거의 그대로 옮겼습니다 | 괄호 색상과 커서 괄호 강조(`core/display/bracket-colors.ts`, `editor/highlight/brackets.ts`), `$` 강조의 색(`editor/highlight/dollars.ts`) |
 | Equation Citator에서 방식을 옮겨 새로 썼습니다 | 제목에 따른 번호(`core/equations/number.ts`), 인용의 묶음과 범위 고치기(`core/equations/citations.ts`) |
@@ -362,24 +362,32 @@ View Snippets의 스위치는 설정이 아니라 화면의 상태입니다(`Set
 |---|---|---|
 | 자동 시험 (`npm test`) | `core`의 함수, 그리고 편집기 상태에 키를 차례로 넣은 결과 | repo의 `tests/`. `src`와 같은 구조입니다. |
 | build와 type 검사 (`npm run build`) | 전체 | PR을 올리면 GitHub가 build와 자동 시험을 돌립니다. |
-| 실제 편집기에 키 넣기 | build한 `main.js`를 화면 없는 브라우저의 CodeMirror와 MathJax에 올리고 키를 누릅니다. [features.md](features.md)의 표는 이렇게 채웠습니다. | repo 밖의 시험 도구 |
+| 실제 편집기에 키 넣기 | build한 `main.js`를 화면 없는 브라우저의 CodeMirror와 MathJax에 올리고 키를 누릅니다. [features.md](features.md)의 표는 이렇게 채웠습니다. | repo 밖의 시험 도구 (아래) |
 | 직접 쳐 보기 | Obsidian에서만 확인되는 것: 설정 화면, 렌더링, 다른 플러그인과의 충돌 | test vault |
 
+- 시험 도구는 repo에 넣지 않고 따로 둔 폴더 `test-tools/toolkit/`에 있습니다. 이 문서에 적은 도구의 경로는 모두 그 폴더 안의 것입니다.
 - 문서의 예와 시험은 함께 고칩니다. 동작을 바꾸면 [features.md](features.md)의 표를 다시 채웁니다.
-- MathJax가 읽는 방식에 맞춘 규칙(행의 끝, 주석, 옵션, 번호의 자리, 표시 변환)은 MathJax 4.1.3을 node에서 돌려 확인합니다. 수식을 바꾸기 전과 후에 각각 그려 MathML을 비교합니다. 표시 변환은 간격, 크기, 색을 뺀 나머지가 같아야 하고, 그려지던 수식은 그려지고 거부되던 수식은 거부되어야 합니다. 입력은 네 가지입니다: 손으로 만든 틀린 수식, 주석과 `\verb`를 섞고 일부를 망가뜨린 무작위 수식, 평범하게 쓴 무작위 수식(간격과 크기가 빠짐없이 들어가는지), 그리고 MathJax가 보지 않는 주석을 끼워 넣은 수식(어느 읽기도 달라지지 않는지). 도구는 repo 밖의 `test-tools/toolkit/audit/display/`에 있습니다.
+- MathJax가 읽는 방식에 맞춘 규칙(행의 끝, 주석, 옵션, 번호의 자리, 표시 변환)은 MathJax 4.1.3을 node에서 돌려 확인합니다. 수식을 바꾸기 전과 후에 각각 그려 MathML을 비교합니다. 표시 변환은 간격, 크기, 색을 뺀 나머지가 같아야 하고, 그려지던 수식은 그려지고 거부되던 수식은 거부되어야 합니다. 입력은 네 가지입니다: 손으로 만든 틀린 수식, 주석과 `\verb`를 섞고 일부를 망가뜨린 무작위 수식, 평범하게 쓴 무작위 수식(간격과 크기가 빠짐없이 들어가는지), 그리고 MathJax가 보지 않는 주석을 끼워 넣은 수식(어느 읽기도 달라지지 않는지). 도구는 `test-tools/toolkit/audit/display/`에 있습니다.
 - 개인 노트에서 나온 입력은 repo에 넣지 않습니다.
 
 ## 10. Obsidian에 기대는 곳
 
-공개된 API가 아닌 것에 기대는 곳은 다음이 전부입니다. Obsidian을 올린 뒤 동작이 이상하면 이 순서로 봅니다.
+Obsidian의 type 정의에 없는 것, 그리고 Obsidian과 MathJax가 화면에 만드는 요소의 이름에 기대는 곳입니다. Obsidian을 올린 뒤 동작이 이상하면 이 순서로 봅니다.
 
 | 기대는 것 | 파일 | 달라지면 생기는 일 | 확인하는 방법 |
 |---|---|---|---|
 | 문서 분석 결과의 마디 이름 (3장) | `editor/context.ts` | 수식 안에서 이름이 바뀌지 않거나, 본문에서 바뀝니다. | 상태 표시줄 설정을 켜서 커서의 상황을 봅니다. `Copy diagnostics`로 구조를 복사합니다. |
 | `MathJax.tex2chtml` (7장) | `obsidian/mathjax.ts` | 표시 기능이 적용되지 않습니다. 연결하지 못하면 알림이 뜹니다. | `Copy diagnostics`에 MathJax에 관한 정보가 들어 있습니다. |
+| 편집기가 가진 CodeMirror의 view(`editor.cm`). Obsidian의 개발 문서가 안내하는 방법이지만 type 정의에는 없습니다. | `obsidian/equations/numbering.ts`, `obsidian/captions.ts`, `obsidian/equations/completion.ts`, `main.ts` | 노트를 고치는 두 명령이 편집 모드에서도 편집기를 거치지 않고 파일을 고칩니다. 그러면 Ctrl+Z 한 번으로 되돌아가는 것과 커서가 제자리에 남는 것이 보장되지 않습니다. 번호 목록이 열리지 않고, `Copy diagnostics`의 `cursor`가 `null`입니다. | 편집 모드에서 `Autonumber equations in current file`을 실행하고 Ctrl+Z를 누릅니다. |
+| 탭을 다시 그리는 `leaf.rebuildView()` (7장) | `obsidian/mathjax.ts` | 플러그인을 켜거나 끈 직후, 설정을 바꾼 직후에 Live Preview로 열려 있던 노트의 수식이 예전 모양으로 남습니다. 읽기 모드는 공개된 `previewMode.rerender`로 다시 그립니다. | 노트를 Live Preview로 열어 두고 설정의 Gap을 바꿉니다. |
 | MathJax가 괄호의 단계를 적는 class 이름 (2.5) | `obsidian/bracket-size.ts` | brace를 씌워도 `\left...\right`가 그대로입니다. | `\left(\int x\right)`의 안을 선택하고 `U`를 누릅니다. |
+| MathJax가 별행 수식을 담는 요소(`mjx-container[display='true']`) (7장) | `core/display/block.ts` | 설정 Block Formulas가 듣지 않습니다. | Size를 바꿉니다. |
+| MathJax가 그린 표와 행의 요소(`mjx-mtable`, `mjx-mtr`) (14장) | `obsidian/equations/entry.ts` | 번호 목록과 미리보기에서 번호가 가리키지 않는 행이 흐려지지 않습니다. | `\tag`가 둘인 수식을 인용하고 목록을 엽니다. |
 | 노트 탭의 내용 요소(`.view-content`)가 스크롤되지 않고 그 안의 편집기나 읽기 화면이 스크롤된다는 것 (15장) | `styles.css`, `obsidian/equations/preview.ts` | 돌아가기 버튼이 구석에 머물지 않고 글과 함께 움직이거나 보이지 않습니다. | 미리보기에서 수식을 클릭해 이동한 뒤 버튼의 자리를 봅니다. |
-| Live Preview가 인용문의 수식을 넣는 구조 (7장) | `styles.css`, `editor/highlight/quote-marks.ts` | 인용문의 수식 위아래에 빈 줄이 다시 보이거나, 줄 앞에 `>`가 보입니다. | 인용문 안에 별행 수식을 씁니다. |
+| Live Preview가 인용문의 수식을 넣는 구조, Live Preview를 알리는 class(`.is-live-preview`) (7장) | `styles.css`, `editor/highlight/quote-marks.ts` | 인용문의 수식 위아래에 빈 줄이 다시 보이거나, 줄 앞에 `>`가 보입니다. | 인용문 안에 별행 수식을 씁니다. |
+| 번호 목록을 담는 Obsidian의 목록 창(`.suggestion-container`) (14장) | `core/equations/candidates.ts`의 `listCss` | 설정 List Width와 List Height가 듣지 않습니다. | List Height를 바꾸고 목록을 엽니다. |
+| 설정 화면의 줄을 이루는 요소의 class(`.setting-item-info`, `.setting-item-control`) (7장) | `styles.css` | 설명과 스위치 사이의 간격이 없어지거나, 펼친 목록과 `snippets.js`의 글 옆에 빈 칸이 남습니다. | 설정 화면에서 목록을 펼칩니다. |
+| 테마가 밝은지 어두운지 알리는 class(`.theme-light`, `.theme-dark`) | `editor/highlight/brackets.ts` | 괄호의 색과 커서를 둘러싼 괄호의 배경이 보이지 않습니다. | 수식에 괄호를 겹쳐 씁니다. |
 
 Tab, Enter, Shift+Enter는 다른 플러그인이나 Obsidian의 동작(표, 목록)보다 먼저 받습니다. 플러그인이 할 일이 없을 때만 넘깁니다(5장).
 
@@ -391,7 +399,7 @@ Tab, Enter, Shift+Enter는 다른 플러그인이나 Obsidian의 동작(표, 목
 
 ## 12. 수식 번호
 
-Equation Citator에서 가져오는 부분은 층마다 `equations`라는 폴더에 둡니다(`core/equations/`, `obsidian/equations/`, 편집기 코드가 생기면 `editor/equations/`). Latex Suite에서 가져온 부분과 폴더로 구분하면서, 층 사이의 규칙은 그대로 지킵니다. 두 부분이 함께 쓰는 것은 수식 문자열을 읽는 `core/tex/`와 설정뿐입니다.
+Equation Citator에서 가져오는 부분은 층마다 `equations`라는 폴더에 둡니다(`core/equations/`, `editor/equations/`, `obsidian/equations/`). Latex Suite에서 가져온 부분과 폴더로 구분하면서, 층 사이의 규칙은 그대로 지킵니다. 두 부분이 함께 쓰는 것은 수식 문자열을 읽는 `core/tex/`, 노트의 글을 읽는 `core/text/`와 `obsidian/note-file.ts`, 커서의 상황을 읽는 `editor/context.ts`, MathJax와의 연결(`obsidian/mathjax.ts`), 그리고 설정입니다.
 
 명령 `Autonumber equations in current file`은 노트 전체의 글을 받아 "고칠 곳의 목록"과 알림에 쓸 줄을 내는 함수 하나(`core/equations/plan.ts`의 `planNumbering`)를 부릅니다. 편집기와 Obsidian을 모르는 함수이므로, 규칙은 모두 자동 시험으로 확인합니다. 동작은 [features.md](features.md) 13장, 규칙은 [editing-rules.md](editing-rules.md) 3.9에 있습니다.
 
@@ -432,7 +440,7 @@ Equation Citator에서 가져오는 부분은 층마다 `equations`라는 폴더
 
 **인용의 정의.** 인용은 내용이 `\ref{eq:…}` 하나뿐인 인라인 수식입니다. 앞뒤의 공백을 빼면 `\ref{`로 시작하고, 그 중괄호를 닫는 `}`가 수식의 마지막 글자이며, 중괄호 안은 `eq:`로 시작합니다. 이것을 읽는 곳은 `core/equations/citations.ts`의 `citationOf` 하나입니다. 표시(`readCitation`), 번호 목록과 인용 안의 키(`openCitation`), 번호 고치기(`renameCitations`), 알림(`missingCitations`)이 모두 이 함수를 거치므로, 화면에 인용으로 보이는 것과 목록이 열리는 것과 번호가 고쳐지는 것이 언제나 같은 수식입니다. 다른 것이 섞인 수식의 `\ref`는 MathJax가 `???`로 그리는 것이어서 인용으로 다루지 않습니다. 닫는 중괄호가 없는 `\ref{eq:1.1`도 인용이 아닙니다. 어디까지가 번호인지 정할 수 없어서, 목록에서 고른 번호가 그 뒤의 글을 덮어쓸 수 있기 때문입니다. 쉼표로 나눌 때는 글자의 자리를 UTF-16 단위로 세어(`splitList`), 각주의 이름에 emoji 같은 글자가 있어도 자르는 자리가 어긋나지 않습니다.
 
-**그리는 자리.** Obsidian은 모든 수식을 `MathJax.tex2chtml`로 그리고, 플러그인은 표시 기능(8장) 때문에 이미 그 함수 앞에 서 있습니다(`obsidian/mathjax.ts`). 인라인 수식이 인용이면 MathJax에 넘기지 않고, 글자가 든 `span`을 대신 돌려줍니다. Obsidian은 그것을 수식의 자리에 그대로 넣습니다. 그래서 인용은 Obsidian이 인라인 수식을 그리는 모든 곳(읽기 모드, Live Preview, 인용문, callout, 표)에서 따로 손대지 않아도 보이고, 커서가 들어가면 원문이 보이는 것 같은 동작도 인라인 수식과 같습니다. Equation Citator는 편집기에는 장식을, 읽기 모드에는 그려진 `???`를 찾아 바꾸는 처리를 따로 두었는데, 이 방식에는 둘 다 필요 없습니다.
+**그리는 자리.** Obsidian은 모든 수식을 `MathJax.tex2chtml`로 그리고, 플러그인은 표시 기능(7장) 때문에 이미 그 함수 앞에 서 있습니다(`obsidian/mathjax.ts`). 인라인 수식이 인용이면 MathJax에 넘기지 않고, 글자가 든 `span`을 대신 돌려줍니다. Obsidian은 그것을 수식의 자리에 그대로 넣습니다. 그래서 인용은 Obsidian이 인라인 수식을 그리는 모든 곳(읽기 모드, Live Preview, 인용문, callout, 표)에서 따로 손대지 않아도 보이고, 커서가 들어가면 원문이 보이는 것 같은 동작도 인라인 수식과 같습니다. Equation Citator는 편집기에는 장식을, 읽기 모드에는 그려진 `???`를 찾아 바꾸는 처리를 따로 두었는데, 이 방식에는 둘 다 필요 없습니다.
 
 **모양.** `span` 안은 보통 글자이고 상자도 여백도 없습니다. 글꼴은 물려받고, CSS는 색과 "번호 안에서 줄을 바꾸지 않기" 두 가지뿐입니다(`styles.css`). 번호 하나(또는 범위 하나)마다 안쪽 `span`으로 감싸서 그 안에서만 줄바꿈을 막으므로, 쉼표 뒤에서는 줄이 바뀝니다. 설정의 색은 `main.ts`가 넣는 style에 규칙으로 들어갑니다.
 
@@ -470,7 +478,7 @@ Equation Citator에서 가져오는 부분은 층마다 `equations`라는 폴더
 
 **키.** `EditorSuggest`는 ↑, ↓, Enter, Esc만 가져갑니다. Tab은 등록하지 않았으므로 편집기로 가서, 평소의 Tab(칸 이동, 인용 밖으로 나가기)이 됩니다. 커서가 인용을 벗어나면 목록은 닫힙니다.
 
-**그리기.** 항목의 번호와 수식은 Obsidian의 `renderMath`로 그립니다. 이 함수는 `MathJax.tex2chtml`을 거치므로 표시 기능(8장)이 목록의 수식에도 적용됩니다. Obsidian은 키를 누를 때마다 목록을 새로 만드는데, 수식을 그리는 데 시간이 걸리므로(긴 수식 30개에 0.5초까지 재었습니다) 그린 것을 번호와 수식으로 기억해 두고 다시 씁니다. 노트의 글이 바뀌어 없어진 항목은 버리고, 설정이 바뀌면 모두 버립니다. MathJax가 글꼴의 일부를 아직 불러오는 중이라 그리지 못하면 그 항목은 수식의 원문을 보이고, 기억하지 않습니다.
+**그리기.** 항목의 번호와 수식은 Obsidian의 `renderMath`로 그립니다. 이 함수는 `MathJax.tex2chtml`을 거치므로 표시 기능(7장)이 목록의 수식에도 적용됩니다. Obsidian은 키를 누를 때마다 목록을 새로 만드는데, 수식을 그리는 데 시간이 걸리므로(긴 수식 30개에 0.5초까지 재었습니다) 그린 것을 번호와 수식으로 기억해 두고 다시 씁니다. 노트의 글이 바뀌어 없어진 항목은 버리고, 설정이 바뀌면 모두 버립니다. MathJax가 글꼴의 일부를 아직 불러오는 중이라 그리지 못하면 그 항목은 수식의 원문을 보이고, 기억하지 않습니다.
 
 **행 흐리게 하기.** MathJax가 그린 결과에서 바깥 표의 행(`mjx-mtr`)을 찾아, 번호가 가리키는 행이 아닌 것에 class(`latex-toolkit-dim`)를 답니다. 찾은 행의 수가 `placeTags`가 센 수와 다르면 아무것도 흐리게 하지 않습니다.
 
