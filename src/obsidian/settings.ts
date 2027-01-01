@@ -3,6 +3,7 @@ import {
 	type App,
 	ConfirmationModal,
 	type ExtraButtonComponent,
+	Notice,
 	type Plugin,
 	PluginSettingTab,
 	type Setting,
@@ -53,7 +54,7 @@ const GROUP = 'latex-toolkit-settings';
 /** Stands before the names in the key of their switch, which are on lines of their own. */
 const CUSTOM = 'custom:';
 
-/** The key of the switch that shows snippets.js. It is not a setting: it is off when Obsidian starts. */
+/** The key of the switch that shows snippets.js. It is not a setting: it is off when Obsidian starts and after a reset. */
 const VIEW = 'view:snippets';
 
 /** The classes of the row that shows snippets.js, and of its text (styles.css). */
@@ -647,7 +648,7 @@ export class SettingsTab extends PluginSettingTab {
 			button
 				.setIcon('rotate-ccw')
 				.setTooltip('Reset to defaults')
-				.onClick(() => this.reset(keys));
+				.onClick(() => this.reset(heading, keys));
 		return { heading, cls: GROUP, extraButtons: [reset] };
 	}
 
@@ -656,16 +657,24 @@ export class SettingsTab extends PluginSettingTab {
 		new ConfirmationModal(this.app)
 			.setTitle('Reset to defaults?')
 			.setContent('Your colors, label sizes, environments and words for notes are replaced by the defaults. This cannot be undone.')
-			.addButton((button) => button.setButtonText('Reset').setDestructive().onClick(() => this.reset()))
+			.addButton((button) => button.setButtonText('Reset').setDestructive().onClick(() => this.reset('all settings')))
 			.addCancelButton()
 			.open();
 	}
 
-	/** @param keys The settings to put back. Without them, all. */
-	private reset(keys?: (keyof Settings)[]): void {
+	/**
+	 * Puts settings back and says so, because settings that are at their defaults show no change.
+	 * The switch that shows snippets.js goes off with them.
+	 *
+	 * @param name What is put back, as the notice names it.
+	 * @param keys The settings to put back. Without them, all.
+	 */
+	private reset(name: string, keys?: (keyof Settings)[]): void {
 		const defaults = readSettings(null);
 		void this.owner.changeSettings(keys ? Object.fromEntries(keys.map((key) => [key, defaults[key]])) : defaults);
+		this.showsSnippets = false;
 		this.update();
+		new Notice(`Reset ${name} to defaults.`);
 	}
 
 	private setList<K extends 'labelSizes' | 'palette'>(key: K, list: Settings[K]): void {
