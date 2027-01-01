@@ -995,19 +995,29 @@ Obsidian 설정의 LaTeX Toolkit 항목에 있습니다. 바꾸면 바로 저장
 
 비워 둔 칸의 흐린 글자는 비웠을 때의 뜻입니다. Color는 `Accent`(Obsidian의 강조 색), Color of Missing Numbers는 `Error`(오류 색), List Width는 `Fit`(수식에 맞는 너비), List Height는 `Auto`(Obsidian이 정하는 높이)입니다. Color Palette에서는 기본 여섯 이름(`red`, `orange`, `green`, `blue`, `purple`, `gray`)의 색 칸을 비우면 그 이름의 기본 색이 흐리게 보이고, 그 색이 쓰입니다. 다른 이름의 줄과 새로 더한 줄에는 흐린 글자가 없고, 색 칸이 빈 줄은 쓰이지 않습니다. Highlight Color의 흐린 글자 `khaki`와 Color of Other Notes의 흐린 글자 `green`도 뜻이 아니라 기본 색이고, 비워 두면 그 색이 쓰입니다. `green`은 Color Palette에 그 이름이 있으면 팔레트의 색입니다. 흐린 기본 색이 보이는 빈 색 칸(Color Palette의 색 칸, Highlight Color, Color of Other Notes)에서 Tab을 누르면 그 색이 칸에 채워지고 커서는 그 칸에 남습니다. 한 번 더 누르면 평소처럼 다음 칸으로 넘어갑니다. 설명에는 기본값을 적지 않습니다. 기본값은 아래의 묶음 버튼으로 되돌립니다.
 
-**목록에서 고르는 설정.** Words for Notes, Leading Symbols, Environments는 적지 않고 목록에서 고릅니다. 설정의 줄은 오른쪽에 고른 개수를 `4 chosen`처럼 보이고, 고른 것이 없으면 `None`을 보입니다. 개수만 두므로 줄의 높이가 다른 설정과 같습니다. 줄을 누르면 바로 아래에 목록이 펼쳐지고, 다시 누르면 접힙니다. 목록의 항목을 누를 때마다 체크가 켜지고 꺼지며, 누르는 즉시 저장하고 적용합니다. 펼친 목록의 맨 아래에는 지금 고른 항목이 작은 상자에 하나씩 담겨 이어서 보이고, 많으면 여러 줄이 됩니다. 목록 여기저기에 체크된 항목이 한곳에 모여 보입니다. 고른 것이 없으면 이 자리는 비어 있습니다.
+**목록에서 고르는 설정.** Words for Notes, Leading Symbols, Environments는 적지 않고 목록에서 고릅니다. 설정의 줄은 오른쪽에 고른 개수를 `4 chosen`처럼 보이고, 고른 것이 없으면 `None`을 보입니다. 개수만 두므로 줄의 높이가 다른 설정과 같습니다. 줄을 누르면 바로 아래에 목록이 펼쳐지고, 다시 누르면 접힙니다. 목록의 항목을 누를 때마다 체크가 켜지고 꺼지며, 누르는 즉시 저장하고 적용합니다. 펼친 목록의 맨 아래에는 지금 고른 항목이 작은 상자에 하나씩 담겨 이어서 보이고, 많으면 여러 줄이 됩니다. 목록 여기저기에 체크된 항목이 한곳에 모여, 체크박스와 같은 순서로 보입니다. 고른 것이 없으면 이 자리는 비어 있습니다.
 
 | 설정 | 목록에 있는 것 |
 |---|---|
-| Words for Notes | `where`, `if`, `s.t.`, `i.e.,`, `otherwise`, `for`, `when`, `with`, `and`, `or`, `e.g.,`. 다른 단어는 목록 아래의 칸 `Add a word`에 적고 Enter나 `Add`를 눌러 더합니다. |
-| Leading Symbols | `snippets.js`의 이름이 만드는 명령 가운데 관계 기호인 것. 지금의 파일로는 `\coloneqq`부터 `\leftarrow`까지 30개입니다. |
+| Words for Notes | `where`, `if`, `otherwise`, `when`, `for`, `with`, `s.t.`, `and`, `or`, `i.e.,`, `e.g.,`. 다른 단어는 목록 아래의 칸 `Add a word`에 적고 Enter나 `Add`를 눌러 더합니다. |
+| Leading Symbols | `snippets.js`의 이름이 만드는 명령 가운데 관계 기호인 것. 지금의 파일로는 `\Leftrightarrow`부터 `\mapsto`까지 30개입니다. |
 | Environments | 8.1의 표에 있는 19개. |
 
-- **Leading Symbols의 목록이 관계 기호인 이유.** 새 행을 이끌 수 있는 것은 이름이 만든 명령뿐이고(5.3), 기호 뒤에 넣는 `\;`는 TeX가 관계 기호 옆에 두는 간격을 되돌리는 것이기 때문입니다([editing-rules.md](editing-rules.md) 3.11). `math.names`의 `REL`에 적은 이름과, `inn`(`\in`)이나 `->`(`\rightarrow`)처럼 결과가 관계 기호 하나인 이름이 여기에 듭니다. `snippets.js`에 그런 이름을 더하면 목록에도 나타납니다. `REL`에 있는 `not`은 들지 않습니다. `\not`은 뒤따르는 기호에 빗금을 긋는 명령이어서(`\not=`은 `≠`) 혼자서는 기호가 아닙니다.
+목록은 왼쪽에서 오른쪽으로, 위에서 아래로 읽습니다. 같은 종류가 이웃하도록 놓아서, 찾는 항목이 그 종류의 자리에 모여 있습니다.
+
+| 설정 | 체크박스의 순서 |
+|---|---|
+| Words for Notes | 조건과 범위를 다는 말(`where`, `if`, `otherwise`, `when`, `for`, `with`, `s.t.`), 잇는 말(`and`, `or`), 풀어 말하는 말(`i.e.,`, `e.g.,`). |
+| Leading Symbols | 추론의 단계를 잇는 기호(`\Leftrightarrow`, `\Rightarrow`, `\Leftarrow`, `\because`, `\therefore`), 같음과 비슷함(`\coloneqq`, `\equiv`, `\neq`, `\sim`, `\simeq`, `\approx`, `\approxeq`, `\propto`), 크기와 순서(`\leq`, `\geq`, `\ll`, `\prec`, `\preceq`, `\succ`, `\succeq`), 집합과 그 밖의 관계(`\in`, `\notin`, `\subset`, `\subseteq`, `\mid`, `\perp`), 화살표(`\to`, `\rightarrow`, `\leftarrow`, `\mapsto`). |
+| Environments | 여러 행을 정렬하는 환경(`align`, `aligned`, `alignat`, `alignedat`, `flalign`, `gather`, `gathered`, `multline`, `split`, `eqnarray`), `cases`, 행렬(`matrix`, `pmatrix`, `bmatrix`, `Bmatrix`, `vmatrix`, `Vmatrix`, `smallmatrix`), `array`. |
+
+- **Leading Symbols의 목록이 관계 기호인 이유.** 새 행을 이끌 수 있는 것은 이름이 만든 명령뿐이고(5.3), 기호 뒤에 넣는 `\;`는 TeX가 관계 기호 옆에 두는 간격을 되돌리는 것이기 때문입니다([editing-rules.md](editing-rules.md) 3.11). `math.names`의 `REL`에 적은 이름과, `inn`(`\in`)이나 `->`(`\rightarrow`)처럼 결과가 관계 기호 하나인 이름이 여기에 듭니다. `snippets.js`에 그런 이름을 더하면 목록에도 나타납니다. 위의 순서에 자리가 없는 기호는 다른 기호들 뒤에, 파일에 적힌 차례로 옵니다. `REL`에 있는 `not`은 들지 않습니다. `\not`은 뒤따르는 기호에 빗금을 긋는 명령이어서(`\not=`은 `≠`) 혼자서는 기호가 아닙니다.
 - **Words for Notes에 더하는 단어.** 띄어쓰기로 구분해 여러 개를 한 번에 더할 수 있습니다. 받지 않는 단어는 칸 아래에 이유를 알리고 칸에 그대로 둡니다(아래의 표). 목록의 단어 가운데 `snippets.js`에 같은 이름이 있는 것은 목록에 나오지 않습니다. 이름이 먼저 동작하므로 골라도 쓰이지 않기 때문입니다.
-- 목록에 없는 항목이 설정에 들어 있으면(더한 단어, `snippets.js`에서 이름이 없어진 기호) 목록의 끝에 체크된 채로 보입니다. 체크를 끄면 설정에서 빠지고, 설정 화면을 다시 열면 목록에서도 사라집니다.
+- 목록에 없는 항목이 설정에 들어 있으면(더한 단어, `snippets.js`에서 이름이 없어진 기호) 목록의 끝에 체크된 채로 보입니다. 더한 단어끼리는 더한 차례로 놓입니다. 체크를 끄면 설정에서 빠지고, 설정 화면을 다시 열면 목록에서도 사라집니다.
 - 고른 단어가 나중에 `snippets.js`의 이름이 되면, Words for Notes의 줄에 `… is a name in snippets.js already.`로 알립니다. 그 단어의 체크를 끄면 알림이 사라집니다.
-- 목록 아래에 보이는 순서는 고른 순서입니다. 새로 고른 항목이 끝에 붙습니다.
+- **고른 항목의 순서.** 목록 아래에 보이는 순서와 저장하는 순서는 체크박스의 순서입니다. 언제 골랐는지는 남지 않습니다. 나중에 고른 항목은 끝에 붙지 않고 제 체크박스의 자리에 들어가고, 껐다가 다시 켜도 같은 자리로 돌아옵니다. 같은 것을 골랐으면 고른 차례가 달라도 보이는 것이 같습니다.
+- 칸에 적어 더한 단어에 이미 체크박스가 있으면(목록의 단어, 더했다가 끈 단어) 새 체크박스를 만들지 않고 그 체크박스를 켭니다.
+- 순서는 동작을 바꾸지 않습니다. 세 설정 모두 무엇을 골랐는지만 씁니다. `data.json`에 다른 순서로 적혀 있어도 화면에는 체크박스의 순서로 보이고, 그 목록에서 항목을 하나 누를 때 체크박스의 순서로 다시 저장합니다.
 - 목록의 이름과 그 아래의 고른 항목은 코드 글꼴로 보입니다. `\ll`과 `\II`, `bmatrix`와 `Bmatrix`가 구별됩니다. 고른 항목은 목록의 이름보다 작은 글자입니다.
 - 펼친 목록은 설정 화면을 닫았다 열어도 펼쳐져 있고, Obsidian을 다시 열면 접혀 있습니다.
 

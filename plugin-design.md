@@ -321,9 +321,11 @@ Obsidian 1.16.2에서 확인한 구조는 다음과 같습니다. 문서로 공�
 
 색 선택기에 보일 값(`toHex`)은 문서에 잠깐 넣은 요소에 `color-mix(in srgb, 색, 색)`을 입히고 계산된 값을 읽어서 만듭니다. 문서의 요소여야 테마의 변수(`var(--color-accent)`)가 풀리고, 자기 자신과 섞으면 어떤 표기든 `color(srgb …)` 한 가지 모양으로 돌아옵니다.
 
-목록에서 고르는 설정(Words for Notes, Leading Symbols, Environments)은 `SettingsTab.pickList`가 줄 둘로 만듭니다. Obsidian에는 여러 개를 고르는 control이 없기 때문입니다. 윗줄은 설정의 이름과 설명을 보이고, control의 자리에 고른 개수와 화살표를 둡니다. 고른 항목을 윗줄에 두지 않으므로, 아무리 많이 골라도 줄의 높이가 다른 설정과 같습니다. 아랫줄은 목록뿐인 줄이고, 목록이 줄의 너비를 다 쓰도록 View Snippets의 줄처럼 이름과 control을 숨깁니다. 목록은 체크박스, 단어를 더하는 칸(Words for Notes), 지금 고른 항목의 순서로 이어지고, 고른 항목은 고른 순서대로 작은 상자에 하나씩 담깁니다. 윗줄을 누르면 `SettingsTab.openLists`에 그 설정을 넣거나 빼고 `refreshDomState()`를 불러, 아랫줄의 `visible`을 다시 보게 합니다. 펼친 상태는 View Snippets의 스위치처럼 설정이 아니라 화면의 상태입니다. 목록의 체크박스를 누르면 그 자리에서 `changeSettings`로 저장하고 윗줄의 개수와 목록 끝의 고른 항목만 고쳐 그립니다. 화면 전체를 다시 그리지 않으므로 목록과 스크롤 위치가 그대로입니다.
+목록에서 고르는 설정(Words for Notes, Leading Symbols, Environments)은 `SettingsTab.pickList`가 줄 둘로 만듭니다. Obsidian에는 여러 개를 고르는 control이 없기 때문입니다. 윗줄은 설정의 이름과 설명을 보이고, control의 자리에 고른 개수와 화살표를 둡니다. 고른 항목을 윗줄에 두지 않으므로, 아무리 많이 골라도 줄의 높이가 다른 설정과 같습니다. 아랫줄은 목록뿐인 줄이고, 목록이 줄의 너비를 다 쓰도록 View Snippets의 줄처럼 이름과 control을 숨깁니다. 목록은 체크박스, 단어를 더하는 칸(Words for Notes), 지금 고른 항목의 순서로 이어지고, 고른 항목은 작은 상자에 하나씩 담깁니다. 윗줄을 누르면 `SettingsTab.openLists`에 그 설정을 넣거나 빼고 `refreshDomState()`를 불러, 아랫줄의 `visible`을 다시 보게 합니다. 펼친 상태는 View Snippets의 스위치처럼 설정이 아니라 화면의 상태입니다. 목록의 체크박스를 누르면 그 자리에서 `changeSettings`로 저장하고 윗줄의 개수와 목록 끝의 고른 항목만 고쳐 그립니다. 화면 전체를 다시 그리지 않으므로 목록과 스크롤 위치가 그대로입니다.
 
-저장하는 값은 항목을 띄어쓰기로 구분한 글입니다(`where if s.t. i.e.,`). 값을 쓰는 쪽은 `readWords`와 `readEnvironments`로 항목을 읽습니다. 목록의 후보는 설정마다 한 곳에서 옵니다.
+무엇을 골랐는지와 그 순서는 체크박스에서 읽습니다. `renderChoices`는 고른 항목의 목록을 따로 두지 않고, 보일 때도 저장할 때도 체크박스를 처음부터 끝까지 훑어 체크된 것을 모읍니다. 그래서 보이는 순서와 저장하는 순서가 언제나 체크박스의 순서이고, 항목을 언제 골랐는지는 어디에도 남지 않습니다. 껐다가 다시 켠 항목이 끝으로 밀리지 않고, 같은 것을 골랐으면 고른 차례가 달라도 결과가 같습니다. 칸에 적어 더한 단어도 같은 길로 갑니다. 그 단어의 체크박스가 있으면 그것을 켜고, 없으면 목록 끝에 체크박스를 만든 뒤 체크박스를 다시 훑습니다. 저장된 값의 순서를 이렇게 바꾸어도 되는 것은 값을 쓰는 쪽이 순서를 보지 않기 때문입니다. Words for Notes는 단어마다 표의 항목 하나가 되고, Leading Symbols는 명령이 들어 있는지만 묻고, Environments는 집합으로 읽습니다.
+
+저장하는 값은 항목을 띄어쓰기로 구분한 글입니다(`where if s.t. i.e.,`). 값을 쓰는 쪽은 `readWords`와 `readEnvironments`로 항목을 읽습니다. 목록의 후보는 설정마다 한 곳에서 오고, 후보의 순서가 체크박스의 순서입니다. 목록은 칸이 여러 열로 놓여 왼쪽에서 오른쪽으로 읽히므로, 같은 종류가 이웃하도록 적어 두었습니다([features.md](features.md) 9장의 표).
 
 | 설정 | 후보 | 있는 곳 |
 |---|---|---|
@@ -331,7 +333,7 @@ Obsidian 1.16.2에서 확인한 구조는 다음과 같습니다. 문서로 공�
 | Leading Symbols | `snippets.js`의 이름이 만드는 관계 기호 | `core/snippets/table.ts`의 `relationsOf` |
 | Environments | 줄 간격을 넣을 수 있는 환경 | `core/display/row-gap.ts`의 `ENVIRONMENTS` |
 
-`relationsOf`는 표를 만들 때 Leading Symbols의 명령을 찾는 것과 같은 함수(`makeOutput`, `commandOf`)로 이름의 결과가 명령 하나인지 보고, 그 명령이 관계 기호인지는 `core/tex/classes.ts`의 `operatorClass`에 묻습니다. 그래서 목록에 있는 기호는 고르면 반드시 동작하고, 기호 뒤에 넣는 `\;`가 맞는 간격인 기호만 목록에 있습니다([editing-rules.md](editing-rules.md) 3.11). 설정에는 있지만 후보가 아닌 항목(Words for Notes에 더한 단어, 이름이 없어진 기호)은 목록 끝에 덧붙여 보여 주므로, 저장된 것은 모두 화면에서 뺄 수 있습니다.
+`relationsOf`는 표를 만들 때 Leading Symbols의 명령을 찾는 것과 같은 함수(`makeOutput`, `commandOf`)로 이름의 결과가 명령 하나인지 보고, 그 명령이 관계 기호인지는 `core/tex/classes.ts`의 `operatorClass`에 묻습니다. 그래서 목록에 있는 기호는 고르면 반드시 동작하고, 기호 뒤에 넣는 `\;`가 맞는 간격인 기호만 목록에 있습니다([editing-rules.md](editing-rules.md) 3.11). 찾은 기호는 같은 파일의 `RELATION_ORDER`에 적힌 순서로 놓습니다. 파일에 적힌 순서를 쓰지 않는 것은 `REL` 줄이 이름을 분류하려고 적은 것이기 때문입니다. 그 순서로는 처음에 골라져 있는 기호(추론의 단계를 잇는 것)가 목록의 뒤쪽에 놓이고, 별칭으로 만든 `\sim`, `\in`, `\rightarrow`, `\leftarrow`가 같은 종류와 떨어져 맨 끝에 놓입니다. `RELATION_ORDER`에 없는 기호(`snippets.js`에 더한 이름이 만드는 것)는 나머지 뒤에 파일의 순서대로 둡니다. 설정에는 있지만 후보가 아닌 항목(Words for Notes에 더한 단어, 이름이 없어진 기호)은 목록 끝에 덧붙여 보여 주므로, 저장된 것은 모두 화면에서 뺄 수 있습니다.
 
 Obsidian은 화면을 다시 그릴 때(`update()`: 묶음의 되돌리기, Reset to Defaults, 색이나 label 크기의 줄을 더하고 지울 때) 줄을 새로 만들지 않습니다. 남아 있는 줄은 요소를 그대로 두고 control만 지운 뒤 그 줄의 `render`를 다시 부릅니다. 그래서 `render`가 control이 아닌 자리에 넣은 것은 다음에 그릴 때도 줄에 남아 있고, 그대로 두면 그릴 때마다 하나씩 늘어납니다. 플러그인이 줄에 직접 넣는 부분(고른 개수, 목록, `snippets.js`의 글)은 `ownPart`로 만듭니다. 이 함수는 줄에 남은 같은 class의 부분을 지우고 새로 만들므로, 몇 번을 다시 그려도 하나입니다. 고른 개수는 control의 자리에 두지만 같은 함수로 만듭니다. 줄에 넣는 부분을 만드는 길이 하나이면, Obsidian이 다시 그릴 때 어느 자리를 비우는지를 부분마다 따질 필요가 없습니다. 줄을 누르는 동작도 같은 이유로 listener를 더하지 않고 줄의 `onclick`에 둡니다. Obsidian의 문서는 `render`가 돌려준 함수를 줄을 치우기 전에 불러 준다고 안내하지만, 플러그인은 그 호출에 기대지 않고 그릴 때 스스로 지웁니다. 다시 그리는 방식이 어떻든 결과가 같습니다.
 
