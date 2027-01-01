@@ -62,16 +62,18 @@ const SNIPPETS = 'latex-toolkit-snippets';
 const SNIPPET_TEXT = 'latex-toolkit-snippet-text';
 
 /**
- * The classes of a setting whose items are chosen from a list (styles.css): its row, the chosen
- * items there, and the row below, with the list, the field for more items and what is wrong with them.
+ * The classes of a setting whose items are chosen from a list (styles.css): its row, how many
+ * items are chosen there, and the row below, with the list, the field for more items, what is
+ * wrong with them, and the chosen items.
  */
 const PICK = 'latex-toolkit-pick';
-const CHOSEN = 'latex-toolkit-chosen';
+const COUNT = 'latex-toolkit-count';
 const CHOICES = 'latex-toolkit-choices';
 const CHOICE_BOX = 'latex-toolkit-choice-box';
 const CHOICE_LIST = 'latex-toolkit-choice-list';
 const CHOICE_OWN = 'latex-toolkit-choice-own';
 const CHOICE_ERROR = 'latex-toolkit-choice-error';
+const CHOSEN = 'latex-toolkit-chosen';
 
 type ControlKey = keyof Settings | `${typeof CUSTOM}${string}` | typeof VIEW;
 
@@ -388,16 +390,19 @@ export class SettingsTab extends PluginSettingTab {
 	}
 
 	/**
-	 * A setting whose items are chosen from a list, in two rows: the row of the setting, which shows
-	 * the chosen items, and below it the list, which a click on the row unfolds. Each click in the
-	 * list is saved at once. Obsidian has no control that chooses several items.
+	 * A setting whose items are chosen from a list, in two rows: the row of the setting, which tells
+	 * how many items are chosen, and below it the list, which a click on the row unfolds and which
+	 * ends with the chosen items. Each click in the list is saved at once. Obsidian has no control
+	 * that chooses several items.
 	 */
 	private pickList({ key, name, desc, offered, read = readWords, own, visible = () => true }: PickList): SettingDefinition<ControlKey>[] {
 		const chosen = (): string[] => [...new Set(read(this.owner.settings[key]))];
-		// The row of the setting fills this in for the row of the list.
+		// Each row fills in how it shows what is chosen, for a click in the list.
+		let showCount = (): void => {};
 		let showChosen = (): void => {};
 		const choose = (items: string[]): void => {
 			void this.owner.changeSettings({ [key]: items.join(' ') });
+			showCount();
 			showChosen();
 		};
 		return [
@@ -407,17 +412,14 @@ export class SettingsTab extends PluginSettingTab {
 				visible,
 				render: (setting: Setting) => {
 					setting.settingEl.addClass(PICK);
-					const chosenEl = ownPart(setting, 'div', CHOSEN);
-					// Right below the description, also in a row that shows a message.
-					setting.descEl.after(chosenEl);
-					showChosen = (): void => {
-						const items = chosen();
-						chosenEl.empty();
-						for (const item of items) chosenEl.createSpan({ text: item });
-						if (items.length === 0) chosenEl.setText('None');
+					const countEl = ownPart(setting, 'span', COUNT);
+					setting.controlEl.prepend(countEl);
+					showCount = (): void => {
+						const count = chosen().length;
+						countEl.setText(count === 0 ? 'None' : `${count} chosen`);
 						setting.setErrorMessage(own?.check(this.owner.settings[key]) ?? null);
 					};
-					showChosen();
+					showCount();
 					setting.addExtraButton((arrow) => {
 						const showArrow = (): void => {
 							const isOpen = this.openLists.has(key);
@@ -437,16 +439,20 @@ export class SettingsTab extends PluginSettingTab {
 				name: `${name}: list`,
 				searchable: false,
 				visible: () => visible() && this.openLists.has(key),
-				render: (setting: Setting) => this.renderChoices(setting, [...new Set([...offered, ...chosen()])], chosen, choose, own),
+				render: (setting: Setting) => {
+					showChosen = this.renderChoices(setting, [...new Set([...offered, ...chosen()])], chosen, choose, own);
+				},
 			},
 		];
 	}
 
 	/**
-	 * A row that is nothing but a list: a checkbox for each item, and with `own` a field for more.
+	 * A row that is nothing but a list: a checkbox for each item, with `own` a field for more, and
+	 * at the end the chosen items in the order in which they were chosen.
 	 *
 	 * @param chosen The chosen items as they are now.
 	 * @param choose Takes the chosen items after a click.
+	 * @returns Shows the chosen items as they are now.
 	 */
 	private renderChoices(
 		setting: Setting,
@@ -454,7 +460,7 @@ export class SettingsTab extends PluginSettingTab {
 		chosen: () => string[],
 		choose: (items: string[]) => void,
 		own: PickList['own'],
-	): void {
+	): () => void {
 		setting.settingEl.addClass(CHOICES);
 		const box = ownPart(setting, 'div', CHOICE_BOX);
 		const list = box.createDiv(CHOICE_LIST);
@@ -470,28 +476,36 @@ export class SettingsTab extends PluginSettingTab {
 			return checkbox;
 		};
 		for (const item of items) offer(item).checked = chosen().includes(item);
-		if (!own) return;
+		if (own) {
+			const line = box.createDiv(CHOICE_OWN);
+			const field = line.createEl('input', { type: 'text', placeholder: own.placeholder });
+			const button = line.createEl('button', { text: 'Add' });
+			const errorEl = box.createDiv(CHOICE_ERROR);
+			const add = (): void => {
+				const added = [...new Set(readWords(field.value))];
+				const error = own.check(added.join(' '));
+				errorEl.setText(error ?? '');
+				if (error !== null) return;
+				field.value = '';
+				const fresh = added.filter((item) => !chosen().includes(item));
+				for (const item of fresh) (checkboxes.get(item) ?? offer(item)).checked = true;
+				if (fresh.length > 0) choose([...chosen(), ...fresh]);
+			};
+			button.addEventListener('click', add);
+			field.addEventListener('input', () => errorEl.setText(''));
+			field.addEventListener('keydown', (event) => {
+				// Enter may also end the composition of a letter, as in Korean.
+				if (event.key === 'Enter' && !event.isComposing) add();
+			});
+		}
 
-		const line = box.createDiv(CHOICE_OWN);
-		const field = line.createEl('input', { type: 'text', placeholder: own.placeholder });
-		const button = line.createEl('button', { text: 'Add' });
-		const errorEl = box.createDiv(CHOICE_ERROR);
-		const add = (): void => {
-			const added = [...new Set(readWords(field.value))];
-			const error = own.check(added.join(' '));
-			errorEl.setText(error ?? '');
-			if (error !== null) return;
-			field.value = '';
-			const fresh = added.filter((item) => !chosen().includes(item));
-			for (const item of fresh) (checkboxes.get(item) ?? offer(item)).checked = true;
-			if (fresh.length > 0) choose([...chosen(), ...fresh]);
+		const chosenEl = box.createDiv(CHOSEN);
+		const showChosen = (): void => {
+			chosenEl.empty();
+			for (const item of chosen()) chosenEl.createSpan({ text: item });
 		};
-		button.addEventListener('click', add);
-		field.addEventListener('input', () => errorEl.setText(''));
-		field.addEventListener('keydown', (event) => {
-			// Enter may also end the composition of a letter, as in Korean.
-			if (event.key === 'Enter' && !event.isComposing) add();
-		});
+		showChosen();
+		return showChosen;
 	}
 
 	/**

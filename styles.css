@@ -161,20 +161,17 @@
 
 /*
  * A setting whose items are chosen from a list (Words for Notes, Leading Symbols, Environments).
- * Its row shows the chosen items below the description, as many lines as they fill, and a click
- * on the row unfolds the list in the row below.
+ * Its row tells how many items are chosen, before the arrow, and a click on the row unfolds the
+ * list in the row below.
  */
 .latex-toolkit-pick {
 	cursor: var(--cursor);
 }
 
-.latex-toolkit-chosen {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0 var(--size-4-3);
-	margin-top: var(--size-4-1);
-	font-family: var(--font-monospace);
-	font-size: var(--font-ui-smaller);
+.latex-toolkit-count {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	white-space: nowrap;
 }
 
 /*
@@ -221,4 +218,31 @@
 
 .latex-toolkit-choice-error:empty {
 	display: none;
+}
+
+/*
+ * The chosen items, at the end of the list in the order in which they were chosen. Each stands in
+ * a box of its own that looks like a small text field, smaller than the names of the list. An item
+ * that is longer than the row wraps in its box. With no item chosen there is nothing to show.
+ */
+.latex-toolkit-chosen {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-2-2);
+	margin-top: var(--size-4-3);
+	color: var(--text-muted);
+	font-family: var(--font-monospace);
+	font-size: calc(0.85 * var(--font-ui-small));
+	overflow-wrap: anywhere;
+}
+
+.latex-toolkit-chosen:empty {
+	display: none;
+}
+
+.latex-toolkit-chosen > span {
+	padding: 0.1em 0.45em;
+	border: var(--input-border-width) solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	background-color: var(--background-modifier-form-field);
 }
