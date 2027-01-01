@@ -101,7 +101,7 @@ export class SettingsTab extends PluginSettingTab {
 	private showsSnippets = false;
 	/** The lists that are unfolded. Like the text of snippets.js, none is when Obsidian starts. */
 	private readonly openLists = new Set<ListKey>();
-	/** Where snippets.js is shown. Each drawing of the screen makes a new one. */
+	/** Where snippets.js is shown: one element for every drawing of the screen, so that its text stays as it is. */
 	private snippetsEl: HTMLElement | null = null;
 
 	constructor(app: App, private readonly owner: SettingsOwner) {
@@ -379,7 +379,9 @@ export class SettingsTab extends PluginSettingTab {
 	/** A row that is nothing but the text of snippets.js. */
 	private renderSnippets(setting: Setting): void {
 		setting.settingEl.addClass(SNIPPETS);
-		this.snippetsEl = ownPart(setting, 'pre', SNIPPET_TEXT);
+		this.snippetsEl ??= setting.settingEl.createEl('pre', { cls: SNIPPET_TEXT });
+		// Not put in again where it is: its text would be scrolled back to the top.
+		if (this.snippetsEl.parentElement !== setting.settingEl) setting.settingEl.append(this.snippetsEl);
 		if (this.showsSnippets) void this.fillSnippets();
 	}
 
@@ -679,7 +681,8 @@ export class SettingsTab extends PluginSettingTab {
 
 	/**
 	 * Puts settings back and says so, because settings that are at their defaults show no change.
-	 * The switch that shows snippets.js goes off with them.
+	 * A reset of all settings also puts the screen back: the lists are folded and the switch that
+	 * shows snippets.js goes off. The reset of a group leaves the screen as it is.
 	 *
 	 * @param name What is put back, as the notice names it.
 	 * @param keys The settings to put back. Without them, all.
@@ -687,7 +690,10 @@ export class SettingsTab extends PluginSettingTab {
 	private reset(name: string, keys?: (keyof Settings)[]): void {
 		const defaults = readSettings(null);
 		void this.owner.changeSettings(keys ? Object.fromEntries(keys.map((key) => [key, defaults[key]])) : defaults);
-		this.showsSnippets = false;
+		if (!keys) {
+			this.showsSnippets = false;
+			this.openLists.clear();
+		}
 		this.update();
 		new Notice(`Reset ${name} to defaults.`);
 	}
