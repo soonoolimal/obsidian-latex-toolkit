@@ -1,6 +1,7 @@
 /** What the command `Autonumber equations in current file` does to a note: its formulas numbered, its citations in step. */
+import { applyChanges, type Change } from '../text/changes';
 import { citationsOf, missingCitations, noteLabels, renameCitations } from './citations';
-import { applyChanges, type Change, type HeadingRule, type Numbering, numberNote, type Unclosed } from './number';
+import { type HeadingRule, type Numbering, numberNote, type Unclosed } from './number';
 
 export interface Plan {
 	numbering: Numbering;

@@ -4,8 +4,8 @@
  * (docs/features.md 6, 18).
  */
 
-import { readNote } from '../equations/note';
-import { withoutInlines } from './inline';
+import { withoutInlines } from '../text/inline';
+import { readNote } from '../text/note';
 
 export interface CaptionClasses {
 	/** Classes of the captions in which a line ends with `<br>`. */

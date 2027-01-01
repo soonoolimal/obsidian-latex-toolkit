@@ -11,9 +11,9 @@
 import { syntaxTree } from '@codemirror/language';
 import type { EditorState } from '@codemirror/state';
 import type { SyntaxNode } from '@lezer/common';
-import { nextLineStart, quoteDepth, quotePrefixLength } from '../core/tex/lines';
 import type { Range } from '../core/tex/pairs';
 import { scanTex, type TexContext } from '../core/tex/scan';
+import { nextLineStart, quoteDepth, quotePrefixLength } from '../core/text/lines';
 
 export interface Formula {
 	kind: 'inline' | 'block';

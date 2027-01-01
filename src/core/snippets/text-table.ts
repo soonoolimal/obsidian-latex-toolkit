@@ -1,6 +1,6 @@
 /** The names that act in text, outside formulas. They are never cut (docs/features.md 6). */
+import { type OpenCaption, openCaption } from '../captions/spans';
 import { parseTemplate, type TemplatePart } from '../engine/template';
-import { type OpenCaption, openCaption } from '../text/spans';
 import type { SnippetData } from './validate';
 
 export interface TextName {

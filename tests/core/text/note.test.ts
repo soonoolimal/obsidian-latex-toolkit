@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formulaTex, readNote } from '../../../src/core/equations/note';
+import { formulaTex, readNote } from '../../../src/core/text/note';
 
 /** The formulas of a note as `first line-last line`, with `!` for those that share a line with text. */
 function formulas(text: string): string[] {

@@ -1,4 +1,3 @@
-import { colorOf } from '../../../src/core/settings';
 import { describe, expect, it } from 'vitest';
 import {
 	citationCss,
@@ -14,7 +13,8 @@ import {
 	readCitation,
 	renameCitations,
 } from '../../../src/core/equations/citations';
-import { applyChanges } from '../../../src/core/equations/number';
+import { colorOf } from '../../../src/core/settings';
+import { applyChanges } from '../../../src/core/text/changes';
 
 const RENAMED = new Map([
 	['1.1', '1.2'],

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { applyChanges } from '../../../src/core/equations/number';
+import { formatCaptions } from '../../../src/core/captions/format';
 import { planNumbering } from '../../../src/core/equations/plan';
-import { formatCaptions } from '../../../src/core/text/captions';
+import { applyChanges } from '../../../src/core/text/changes';
 import { changeLines, withLineFeeds } from '../../../src/core/text/line-ends';
 
 const CLASSES = { breaks: ['caption'], items: ['math-caption'] };

@@ -3,9 +3,9 @@ import { EditorSelection, type EditorState, type TransactionSpec } from '@codemi
 import { isCases } from '../core/engine/annotation';
 import { type Cells, cellsOf, needsSpace } from '../core/engine/space';
 import { type Bracket, closingAfter, openBrackets } from '../core/tex/brackets';
-import { dropQuoteMarks, quotePrefixLength } from '../core/tex/lines';
 import { environmentEnd, type TexContext } from '../core/tex/scan';
 import { dropSpaces, endsFormula, rowBreakAtEnd, rowBreakAtStart, spacesAtEnd } from '../core/tex/tokens';
+import { dropQuoteMarks, quotePrefixLength } from '../core/text/lines';
 import { type Formula, getCursorContext, startOfNextLine } from './context';
 import { getSession } from './session';
 

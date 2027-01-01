@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { applyChanges } from '../../../src/core/equations/number';
-import { captionsNotice, formatCaptions } from '../../../src/core/text/captions';
+import { captionsNotice, formatCaptions } from '../../../src/core/captions/format';
+import { applyChanges } from '../../../src/core/text/changes';
 
 const CLASSES = { breaks: ['caption'], items: ['math-caption'] };
 const C = '<span class="caption">';

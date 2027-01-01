@@ -2,13 +2,14 @@
 import type { EditorState, Transaction, TransactionSpec } from '@codemirror/state';
 import type { NameTables } from '../core/snippets/table';
 import { skipBracket } from './brackets/skip';
+import { enterInSpan } from './captions';
 import { eraseDollars } from './dollars';
 import { eraseInCitation, typeInCitation } from './equations/citation';
-import { eraseCharacter, revertConversion, typeCharacter } from './run';
 import { goToNextCell, leaveEnvironment, matrixAround, startNewRow } from './rows';
+import { eraseCharacter, revertConversion, typeCharacter } from './run';
 import { tabBack, tabOut } from './tabout';
 import { expandCommand, moveToHole } from './tabstops/move';
-import { enterInSpan, eraseInText, typeInText } from './text';
+import { eraseInText, typeInText } from './text';
 import { wrapSelection } from './visual';
 
 export type Response = readonly Transaction[] | null;

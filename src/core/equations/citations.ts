@@ -10,9 +10,9 @@
  * the list completes, what the keys do and what the numbering rewrites all read it in one place,
  * `citationOf`.
  */
+import type { Change } from '../text/changes';
 import { inlines } from '../text/inline';
-import { closesFence, fenceAt, formulaTex, propertiesEnd, readNote } from './note';
-import type { Change } from './number';
+import { closesFence, fenceAt, formulaTex, propertiesEnd, readNote } from '../text/note';
 import { tagLabels } from './tags';
 
 export interface RenamedCitations {

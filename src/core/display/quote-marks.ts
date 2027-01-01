@@ -1,4 +1,4 @@
-import { dropQuoteMarks, quoteDepth } from '../tex/lines';
+import { dropQuoteMarks, quoteDepth } from '../text/lines';
 
 /**
  * Takes the `> ` of a callout away from the lines of a formula.
