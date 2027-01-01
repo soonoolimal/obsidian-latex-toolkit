@@ -63,6 +63,17 @@ describe('validateSnippets', () => {
 		['selection outside visual', "math: {\n\ttemplates: {\n\t\ta: '\\\\hat{${VISUAL}}$0',\n\t},\n},", 4, '`${VISUAL}` belongs in `visual`'],
 		['lines of the selection outside visual', "text: {\n\taliases: {\n\t\ta: '> ${EACH_LINE}',\n\t},\n},", 4, '`${EACH_LINE}` belongs in `visual`'],
 		['third result named __proto__', "math: {\n\taliases: {\n\t\ta: { block: 'b', inline: 'c', __proto__: 'd' },\n\t},\n},", 4, 'two results'],
+		['section that is no object', "math: 'x',", 2, 'This must be an object'],
+		['group that is no object', "math: {\n\taliases: 'x',\n},", 3, 'This must be an object'],
+		['list written as an object', "math: {\n\tnames: {\n\t\tLETTER: { a: 'b' },\n\t},\n},", 4, 'List the names in one string'],
+		['names and results written as a string', "env: {\n\ttemplates: {\n\t\tENV: 'ali',\n\t},\n},", 4, 'Write names and results inside'],
+		['unknown kind of exception', "exceptions: {\n\tWORDS: 'dm',\n},", 3, 'Unknown category'],
+		['exception that is no string', "exceptions: {\n\tWORD: { a: 'b' },\n},", 3, 'List the entries in one string'],
+		['split without its bar', "exceptions: {\n\tSPLIT: 'x-inn',\n},", 3, 'Write a split like `x|inn`: `x-inn`'],
+		['split in three parts', "exceptions: {\n\tSPLIT: 'x|in|n',\n},", 3, 'Write a split like'],
+		['empty name', "math: {\n\taliases: {\n\t\t'': 'a',\n\t},\n},", 4, 'The name is empty.'],
+		['key of two characters on a selection', "text: {\n\tvisual: {\n\t\tCC: '${VISUAL}',\n\t},\n},", 4, 'single character'],
+		['two results outside formulas', "text: {\n\taliases: {\n\t\ta: { block: 'b', inline: 'c' },\n\t},\n},", 4, 'The result must be a quoted string.'],
 	])('reports: %s', (_, body, line, message) => {
 		const { issues } = check(body);
 		expect(issues).toHaveLength(1);

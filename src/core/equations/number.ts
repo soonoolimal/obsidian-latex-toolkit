@@ -3,16 +3,10 @@
 // Modified for LaTeX Toolkit.
 
 /** Numbers the block formulas of a note, by its headings or from its start to its end. */
-import { quoteDepth, quotePrefixLength } from '../tex/lines';
-import { type BlockFormula, type Heading, readNote } from './note';
+import type { Change } from '../text/changes';
+import { quoteDepth, quotePrefixLength } from '../text/lines';
+import { type BlockFormula, type Heading, readNote } from '../text/note';
 import { numberTags } from './tags';
-
-/** Replaces `from..to` of the note. */
-export interface Change {
-	from: number;
-	to: number;
-	insert: string;
-}
 
 export interface Numbering {
 	/** What to change in the formulas, in the order of the note. */
@@ -77,16 +71,6 @@ export function numberNote(text: string, { levels, fromFirst }: HeadingRule): Nu
 		}
 	}
 	return numbering;
-}
-
-export function applyChanges(text: string, changes: readonly Change[]): string {
-	let result = '';
-	let start = 0;
-	for (const { from, to, insert } of changes) {
-		result += text.slice(start, from) + insert;
-		start = to;
-	}
-	return result + text.slice(start);
 }
 
 /**

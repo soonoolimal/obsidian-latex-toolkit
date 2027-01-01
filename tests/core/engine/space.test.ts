@@ -36,6 +36,8 @@ describe('needsSpace', () => {
 		['&\\overset{(a)}{=}', 'y', 'aligned', true],
 		['&\\overset{\\text{(a)}}{\\leq}', '\\alpha', 'aligned', true],
 		['&\\overset{(a)}{x}', '\\alpha', 'aligned', false],
+		// A brace that nothing opened.
+		['&=}', 'y', 'aligned', false],
 		['&\\qquad', '\\text{where }', 'aligned', false],
 		// Before layout commands.
 		['x', '&', 'aligned', true],

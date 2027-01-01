@@ -1,9 +1,9 @@
 /**
- * The preview of a citation (docs/features.md 16): while the mouse rests on `Eq. 1.1, 1.3`, a
+ * The preview of a citation (docs/features.md 12): while the mouse rests on `Eq. 1.1, 1.3`, a
  * small window shows the formulas that it names. A click on one of them there scrolls to it, where
  * it lights up for a moment, and a button then leads back to where the note stood. For a formula
  * of another note, the click opens that note in reading view, in the same tab or with Ctrl in a new
- * one (docs/features.md 17).
+ * one (docs/features.md 13).
  */
 import { type App, finishRenderMath, getLinkpath, MarkdownView, type Plugin, type TFile } from 'obsidian';
 import {

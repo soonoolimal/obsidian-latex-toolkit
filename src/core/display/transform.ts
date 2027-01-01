@@ -1,14 +1,14 @@
 /** Everything that changes about a formula right before it is drawn (docs/features.md 8). */
-import { colorsOf, labelSizesOf, type Settings } from '../settings';
+import { colorsOf, labelSizesOf, readWords, type Settings } from '../settings';
 import { resizeLabels } from './label-size';
 import { paintFormula } from './palette';
 import { removeQuoteMarks } from './quote-marks';
-import { readEnvironments, widenRows } from './row-gap';
+import { widenRows } from './row-gap';
 
 export type Transform = (tex: string) => string;
 
 export function makeTransform({ rowGap, rowGapSize, rowGapEnvironments, labelSizes, palette }: Settings): Transform {
-	const gap = { size: rowGapSize.trim(), environments: readEnvironments(rowGap ? rowGapEnvironments : '') };
+	const gap = { size: rowGapSize.trim(), environments: new Set(rowGap ? readWords(rowGapEnvironments) : []) };
 	const sizes = labelSizesOf(labelSizes);
 	const colors = colorsOf(palette);
 	return (tex) => paintFormula(resizeLabels(widenRows(removeQuoteMarks(tex), gap), sizes), colors);

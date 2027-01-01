@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { ENVIRONMENTS, readEnvironments } from '../../src/core/display/row-gap';
+import { ENVIRONMENTS } from '../../src/core/display/row-gap';
 import {
 	checkBlockSize,
-	checkEnvironments,
 	checkListSize,
 	checkLabelSize,
-	checkLeadingSymbols,
 	checkNoteWords,
 	checkPaletteColor,
 	checkRowGapSize,
@@ -83,8 +81,17 @@ describe('readSettings', () => {
 	});
 
 	it('keeps a text that the settings screen takes', () => {
-		const right = { rowGapSize: ' 6pt ', rowGapEnvironments: 'align, gather*', noteWords: ' since  w.r.t. ', leadingSymbols: '\\to', listHeight: '' };
-		expect(readSettings(right)).toMatchObject({ rowGapSize: '6pt', rowGapEnvironments: 'align, gather*', noteWords: 'since  w.r.t.', leadingSymbols: '\\to', listHeight: '' });
+		const right = { rowGapSize: ' 6pt ', rowGapEnvironments: ' gather  Bmatrix ', noteWords: ' since  w.r.t. ', leadingSymbols: '  \\Leftarrow   \\to ', listHeight: '' };
+		expect(readSettings(right)).toMatchObject({ rowGapSize: '6pt', rowGapEnvironments: 'gather  Bmatrix', noteWords: 'since  w.r.t.', leadingSymbols: '\\Leftarrow   \\to', listHeight: '' });
+	});
+
+	// The settings screen writes these two from checkboxes, with spaces between the items.
+	it.each(['align aline', 'align, gather', 'align*', '\\gather', 'align; gather'])('chooses the default environments for the saved %j', (rowGapEnvironments) => {
+		expect(readSettings({ rowGapEnvironments }).rowGapEnvironments).toBe(DEFAULT_SETTINGS.rowGapEnvironments);
+	});
+
+	it.each(['\\Rightarrow, \\therefore', '=>', '\\Rightarrow\\therefore', 'Rightarrow'])('chooses the default leading symbols for the saved %j', (leadingSymbols) => {
+		expect(readSettings({ leadingSymbols }).leadingSymbols).toBe(DEFAULT_SETTINGS.leadingSymbols);
 	});
 
 	it('leaves a colour to Obsidian unless one is named', () => {
@@ -141,14 +148,6 @@ describe('checks', () => {
 		expect(checkListSize('-5')).toContain('number of pixels');
 	});
 
-	it('finds what is wrong with the environments', () => {
-		expect(checkEnvironments('align* \\gather Bmatrix')).toBeNull();
-		expect(checkEnvironments('align aline dcases')).toBe('Not supported: aline, dcases.');
-		expect(checkEnvironments('align, gather')).toBeNull();
-		expect(checkEnvironments('align; gather')).toContain('spaces');
-		expect(checkEnvironments('')).toBeNull();
-	});
-
 	it('finds what is wrong with the words for notes', () => {
 		const check = (list: string): string | null => checkNoteWords(list, (word) => word === 'in');
 		expect(check(DEFAULT_SETTINGS.noteWords)).toBeNull();
@@ -174,17 +173,8 @@ describe('checks', () => {
 			...['align', 'aligned', 'alignat', 'alignedat', 'flalign', 'gather', 'gathered', 'multline', 'split', 'eqnarray'],
 			...['cases', 'matrix', 'pmatrix', 'bmatrix', 'Bmatrix', 'vmatrix', 'Vmatrix', 'smallmatrix', 'array'],
 		]);
-		const defaults = [...readEnvironments(DEFAULT_SETTINGS.rowGapEnvironments)];
+		const defaults = readWords(DEFAULT_SETTINGS.rowGapEnvironments);
 		expect(ENVIRONMENTS.filter((name) => defaults.includes(name))).toEqual(defaults);
-	});
-
-	it('finds what is wrong with the leading symbols', () => {
-		expect(checkLeadingSymbols(DEFAULT_SETTINGS.leadingSymbols)).toBeNull();
-		expect(checkLeadingSymbols('  \\Leftarrow   \\to ')).toBeNull();
-		expect(checkLeadingSymbols('')).toBeNull();
-		expect(checkLeadingSymbols('\\Rightarrow, \\therefore')).toContain('\\Rightarrow, is not a command');
-		expect(checkLeadingSymbols('=>')).toContain('=> is not a command');
-		expect(checkLeadingSymbols('\\Rightarrow\\therefore')).toContain('is not a command');
 	});
 
 	it('finds what is wrong with a label size', () => {

@@ -13,7 +13,7 @@ import {
 } from 'obsidian';
 import { hasLabel, SIZES, type Size } from '../core/display/label-size';
 import type { PaletteColor } from '../core/display/palette';
-import { ENVIRONMENTS, readEnvironments } from '../core/display/row-gap';
+import { ENVIRONMENTS } from '../core/display/row-gap';
 import { FLASH_DEFAULT, OTHER_DEFAULT } from '../core/equations/citations';
 import {
 	checkBlockSize,
@@ -57,6 +57,12 @@ const CUSTOM = 'custom:';
 /** The key of the switch that shows snippets.js. It is not a setting: it is off when Obsidian starts and after a reset. */
 const VIEW = 'view:snippets';
 
+/**
+ * The key under which Obsidian keeps the headings of the folded groups, on this device and for
+ * this vault. Which groups are folded is no setting: it is not in data.json, and no reset changes it.
+ */
+const FOLDED = 'latex-toolkit-folded-groups';
+
 /** The classes of the row that shows snippets.js, and of its text (styles.css). */
 const SNIPPETS = 'latex-toolkit-snippets';
 const SNIPPET_TEXT = 'latex-toolkit-snippet-text';
@@ -86,8 +92,6 @@ interface PickList {
 	desc: string;
 	/** What the list offers, in its order. Chosen items that are not among them stand behind them. */
 	offered: string[];
-	/** Reads the items of the setting. */
-	read?: (text: string) => Iterable<string>;
 	/** With it, the list ends with a field for items of one's own. */
 	own?: {
 		placeholder: string;
@@ -101,11 +105,19 @@ export class SettingsTab extends PluginSettingTab {
 	private showsSnippets = false;
 	/** The lists that are unfolded. Like the text of snippets.js, none is when Obsidian starts. */
 	private readonly openLists = new Set<ListKey>();
+	/** The groups that are folded, by their headings. They stay folded when Obsidian restarts. */
+	private readonly foldedGroups: Set<string>;
+	/** The arrow in the heading of each group that can be folded. The + of a list turns it too. */
+	private readonly foldArrows = new Map<string, ExtraButtonComponent>();
 	/** Where snippets.js is shown: one element for every drawing of the screen, so that its text stays as it is. */
 	private snippetsEl: HTMLElement | null = null;
 
 	constructor(app: App, private readonly owner: SettingsOwner) {
 		super(app, owner);
+		// Only a list of texts is read: what is kept there can be anything.
+		const kept: unknown = app.loadLocalStorage(FOLDED);
+		const headings = Array.isArray(kept) ? kept.filter((item): item is string => typeof item === 'string') : [];
+		this.foldedGroups = new Set(headings);
 	}
 
 	getSettingDefinitions(): SettingDefinitionItem<ControlKey>[] {
@@ -116,7 +128,7 @@ export class SettingsTab extends PluginSettingTab {
 		// Whether an entry repeats another one depends on the whole list.
 		const checkLabelSizes: (() => void)[] = [];
 		const checkColors: (() => void)[] = [];
-		return [
+		const groups: SettingDefinitionItem<ControlKey>[] = [
 			{
 				type: 'group',
 				...this.headingOf('LaTeX Conventions', ['casesComma', 'noteWords', 'annotationPrefix', 'leadingSymbols']),
@@ -167,7 +179,6 @@ export class SettingsTab extends PluginSettingTab {
 						name: 'Environments',
 						desc: 'The rows of the chosen environments get the gap. Each includes its * version. If none is chosen, no gap is shown.',
 						offered: ENVIRONMENTS,
-						read: readEnvironments,
 						visible: hasGap,
 					}),
 				],
@@ -352,6 +363,7 @@ export class SettingsTab extends PluginSettingTab {
 				],
 			},
 		];
+		return groups.map((group) => this.foldable(group));
 	}
 
 	getControlValue(key: string): unknown {
@@ -398,8 +410,8 @@ export class SettingsTab extends PluginSettingTab {
 	 * shown and saved in the order of the list, whenever they were chosen. Obsidian has no control
 	 * that chooses several items.
 	 */
-	private pickList({ key, name, desc, offered, read = readWords, own, visible = () => true }: PickList): SettingDefinition<ControlKey>[] {
-		const chosen = (): string[] => [...new Set(read(this.owner.settings[key]))];
+	private pickList({ key, name, desc, offered, own, visible = () => true }: PickList): SettingDefinition<ControlKey>[] {
+		const chosen = (): string[] => [...new Set(readWords(this.owner.settings[key]))];
 		// The row of the setting fills this in for a click in the list.
 		let showCount = (): void => {};
 		const choose = (items: string[]): void => {
@@ -669,6 +681,64 @@ export class SettingsTab extends PluginSettingTab {
 		return { heading, cls: GROUP, extraButtons: [reset] };
 	}
 
+	/**
+	 * Gives a group with settings, which is one with a reset in its heading, an arrow that folds it.
+	 * A folded group shows nothing but its heading, and the + of a folded list unfolds it. A group
+	 * stays as it is, folded or not, when Obsidian restarts and when settings are reset.
+	 */
+	private foldable(group: SettingDefinitionItem<ControlKey>): SettingDefinitionItem<ControlKey> {
+		if (!('extraButtons' in group) || !group.extraButtons || group.heading === undefined) return group;
+		const { heading, extraButtons, items = [] } = group;
+		const isFolded = (): boolean => this.foldedGroups.has(heading);
+		// The text that a list shows while it is empty is no row that Obsidian hides.
+		const hasEmptyText = 'emptyState' in group && group.emptyState !== undefined;
+		const arrow = (button: ExtraButtonComponent): unknown => {
+			this.foldArrows.set(heading, button);
+			this.showArrow(heading);
+			return button.onClick(() => {
+				this.setFolded(heading, !isFolded());
+				// With such a text the screen is drawn again, without it or with it.
+				if (hasEmptyText) this.update();
+				else this.refreshDomState();
+			});
+		};
+		const result = {
+			...group,
+			extraButtons: [...extraButtons, arrow],
+			items: items.map((item) => ({ ...item, visible: () => !isFolded() && isShown(item) })),
+		};
+		if ('emptyState' in result && isFolded()) delete result.emptyState;
+		if ('addItem' in result && result.addItem) {
+			const { name, action } = result.addItem;
+			result.addItem = {
+				name,
+				// The new row is to be seen.
+				action: (el) => {
+					if (isFolded()) this.setFolded(heading, false);
+					action(el);
+				},
+			};
+		}
+		return result;
+	}
+
+	/** Folds a group or unfolds it, and has Obsidian keep which groups are folded. */
+	private setFolded(heading: string, isFolded: boolean): void {
+		if (isFolded) this.foldedGroups.add(heading);
+		else this.foldedGroups.delete(heading);
+		this.app.saveLocalStorage(FOLDED, this.foldedGroups.size > 0 ? [...this.foldedGroups] : null);
+		this.showArrow(heading);
+	}
+
+	/** Turns the arrow of a group to what the group is now. */
+	private showArrow(heading: string): void {
+		const isFolded = this.foldedGroups.has(heading);
+		this.foldArrows
+			.get(heading)
+			?.setIcon(isFolded ? 'chevron-down' : 'chevron-up')
+			.setTooltip(isFolded ? 'Show the settings' : 'Hide the settings');
+	}
+
 	/** Asks first, because the lists that were typed in are lost. */
 	private confirmReset(): void {
 		new ConfirmationModal(this.app)
@@ -682,7 +752,8 @@ export class SettingsTab extends PluginSettingTab {
 	/**
 	 * Puts settings back and says so, because settings that are at their defaults show no change.
 	 * A reset of all settings also puts the screen back: the lists are folded and the switch that
-	 * shows snippets.js goes off. The reset of a group leaves the screen as it is.
+	 * shows snippets.js goes off. The reset of a group leaves the screen as it is. No reset folds or
+	 * unfolds a group.
 	 *
 	 * @param name What is put back, as the notice names it.
 	 * @param keys The settings to put back. Without them, all.
@@ -702,6 +773,11 @@ export class SettingsTab extends PluginSettingTab {
 		void this.owner.changeSettings({ [key]: list });
 		this.update();
 	}
+}
+
+/** Whether a definition shows its row. */
+function isShown({ visible = true }: { visible?: boolean | (() => boolean) }): boolean {
+	return typeof visible === 'function' ? visible() : visible;
 }
 
 /**

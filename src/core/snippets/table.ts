@@ -79,7 +79,7 @@ export interface TableOptions {
 	noteWords?: string[];
 	/** Commands that stand before the column at the start of a row, such as `\Leftrightarrow` (docs/features.md 5.3). */
 	leadingSymbols?: string[];
-	/** Whether the names in `text.custom` exist (docs/features.md 10.5). */
+	/** Whether the names in `text.custom` exist (docs/features.md 16.5). */
 	custom?: boolean;
 	/** Those of them that do not. */
 	customOff?: string[];

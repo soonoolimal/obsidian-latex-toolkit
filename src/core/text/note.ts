@@ -1,6 +1,6 @@
 /** Finds the block formulas and the headings of a note. */
-import { lineMarks, nextLineStart, quoteDepth, quotePrefixLength } from '../tex/lines';
-import { inlineEnd } from '../text/inline';
+import { inlineEnd } from './inline';
+import { lineMarks, nextLineStart, quoteDepth, quotePrefixLength } from './lines';
 
 export interface Heading {
 	kind: 'heading';

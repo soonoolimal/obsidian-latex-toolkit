@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { applyChanges } from '../../../src/core/equations/number';
 import { type Plan, planNumbering } from '../../../src/core/equations/plan';
+import { applyChanges } from '../../../src/core/text/changes';
 
 function lines(...parts: string[]): string {
 	return parts.join('\n');

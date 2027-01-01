@@ -29,8 +29,9 @@ export function expandCommand(state: EditorState, tables: NameTables): Transacti
 	for (const { empty, head } of state.selection.ranges) {
 		const { formula, tex } = getCursorContext(state, head);
 		if (!empty || !formula || tex?.mode !== 'math') return null;
-		// In `\int‸\,dx` the template is there already.
+		// In `\int‸\,dx` the template is there already, and in `\sum‸_{i=1}^{n}` the limits are.
 		if (list[current]?.ranges.some((range) => range.from === head)) return null;
+		if (/^[_^]/.test(state.sliceDoc(head, head + 1))) return null;
 
 		const lineStart = Math.max(state.doc.lineAt(head).from, formula.from);
 		const text = tokenize(state.sliceDoc(lineStart, head)).pop() ?? '';

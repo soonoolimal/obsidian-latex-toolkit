@@ -8,14 +8,18 @@ smaller codebase.
 - **Not a fork.** Features are ported selectively into a fresh TypeScript + CodeMirror 6 codebase.
 - **Desktop only** (`isDesktopOnly: true`).
 - Plugin id: `latex-toolkit`.
-- Needs Obsidian 1.13.0 or newer.
+- Needs Obsidian 1.14.0 or newer.
 
-## Status
+## Features
 
-The part taken from Latex Suite is finished: names, templates and holes, brackets, environments and
-their keys, LaTeX conventions, display features and settings. Of the part taken from Equation
-Citator, the command that numbers the equations of a note is in place, a citation is shown as
-`Eq. 1.1`, and a list completes its number. Previews are still to come.
+- **Typing formulas** (from Latex Suite): names that turn into commands without a backslash,
+  templates with holes, brackets, environments and their keys, LaTeX conventions, and display
+  features that change only what the screen shows.
+- **Equation numbers** (from Equation Citator): one command numbers the equations of a note. A
+  citation `$\ref{eq:1.1}$` is shown as `Eq. 1.1`, a list completes its number, and a preview
+  shows the cited equation and jumps to it. Equations of other notes can be cited too.
+- **Captions**: Enter inside a caption writes its line break or its next number, and one command
+  puts the captions of a note into that shape.
 
 ## Documentation
 
@@ -27,6 +31,7 @@ branch, in Korean.
 | [features.md](https://github.com/soonoolimal/obsidian-latex-toolkit/blob/docs/features.md) | What the plugin does: keys and their results, the settings, the layout of `snippets.js` |
 | [editing-rules.md](https://github.com/soonoolimal/obsidian-latex-toolkit/blob/docs/editing-rules.md) | How formulas are written, and why |
 | [plugin-design.md](https://github.com/soonoolimal/obsidian-latex-toolkit/blob/docs/plugin-design.md) | How the code is built, and where it depends on Obsidian's internals |
+| [handover-guide.md](https://github.com/soonoolimal/obsidian-latex-toolkit/blob/docs/handover-guide.md) | Where to start when you continue this plugin with a coding agent |
 
 ## Repository layout
 
@@ -72,7 +77,7 @@ Then update the table above and `THIRD_PARTY_NOTICES.md`.
 
 ## Development setup (Windows)
 
-Prerequisites: [Node.js](https://nodejs.org/) 20 LTS or newer, Git for Windows.
+Prerequisites: [Node.js](https://nodejs.org/) 22 LTS or newer, Git for Windows.
 
 ### 1. Clone (or update an existing clone) with submodules
 
@@ -82,7 +87,7 @@ Fresh clone:
 git clone --recurse-submodules https://github.com/soonoolimal/obsidian-latex-toolkit.git
 ```
 
-Existing clone (e.g. one made before the scaffold was merged):
+Existing clone:
 
 ```bat
 git pull

@@ -10,9 +10,9 @@
  * the list completes, what the keys do and what the numbering rewrites all read it in one place,
  * `citationOf`.
  */
+import type { Change } from '../text/changes';
 import { inlines } from '../text/inline';
-import { closesFence, fenceAt, formulaTex, propertiesEnd, readNote } from './note';
-import type { Change } from './number';
+import { closesFence, fenceAt, formulaTex, propertiesEnd, readNote } from '../text/note';
 import { tagLabels } from './tags';
 
 export interface RenamedCitations {
@@ -103,7 +103,7 @@ export const NOTE_MARK = '^';
 export const CITATION_WORD = 'Eq. ';
 
 /** What a citation shows for a number that no formula of the note has. */
-export const MISSING_NUMBER = '???';
+const MISSING_NUMBER = '???';
 
 /** A part of what a citation shows: a number, a range such as `1.1-1.3`, or `???`. */
 export interface CitationPiece {

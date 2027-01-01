@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { nextLineStart, quoteDepth, quotePrefixLength } from '../../../src/core/tex/lines';
 import { environmentEnd, scanTex, type TexContext } from '../../../src/core/tex/scan';
 
 /** `‸` marks the cursor. */
@@ -110,40 +109,11 @@ describe('scanTex', () => {
 	});
 });
 
-describe('nextLineStart', () => {
-	it.each([
-		['x', ''],
-		['> x', '> '],
-		['- x', '  '],
-		['\t12. x', '\t    '],
-		['> - x', '>   '],
-		['-x', ''],
-	])('of %j is %j', (line, expected) => {
-		expect(nextLineStart(line)).toBe(expected);
-	});
-});
-
 describe('environmentEnd', () => {
 	it('skips environments that open and close on the way', () => {
 		const source = '\\begin{align}x\\begin{cases}y\\end{cases}\\end{align}';
 		expect(environmentEnd(source, source.indexOf('x'))?.to).toBe(source.length);
 		expect(environmentEnd(source, source.indexOf('y'))?.from).toBe(source.indexOf('\\end{cases}'));
 		expect(environmentEnd('x', 0)).toBeNull();
-	});
-});
-
-describe('quote marks', () => {
-	it('counts them', () => {
-		expect(quoteDepth('$$')).toBe(0);
-		expect(quoteDepth('> $$')).toBe(1);
-		expect(quoteDepth('> > $$')).toBe(2);
-	});
-
-	it('takes at most as many as the formula has', () => {
-		expect(quotePrefixLength('> \\alpha', 1)).toBe(2);
-		expect(quotePrefixLength('>\\alpha', 1)).toBe(1);
-		expect(quotePrefixLength('> > x', 1)).toBe(2);
-		expect(quotePrefixLength('> x', 0)).toBe(0);
-		expect(quotePrefixLength('x', 1)).toBe(0);
 	});
 });

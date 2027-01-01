@@ -1,9 +1,9 @@
 /**
- * The list that completes a number in a citation: `$\ref{eq:1.‸}$` (docs/features.md 15).
+ * The list that completes a number in a citation: `$\ref{eq:1.‸}$` (docs/features.md 11).
  *
  * Each entry shows the formula that the number names. Enter puts the number in; Tab is not taken,
  * so it leaves the citation as it does without the list. The name of a footnote that links to a
- * note brings the formulas of that note: `$\ref{eq:bc‸}$` (docs/features.md 17).
+ * note brings the formulas of that note: `$\ref{eq:bc‸}$` (docs/features.md 13).
  */
 import type { EditorView } from '@codemirror/view';
 import {

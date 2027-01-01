@@ -2,9 +2,10 @@
 import type { EditorView } from '@codemirror/view';
 import { type App, getLinkpath, type MarkdownView, Notice, TFile } from 'obsidian';
 import { noteFootnotes, renameCitations } from '../../core/equations/citations';
-import { applyChanges, type HeadingRule, type Unclosed } from '../../core/equations/number';
+import type { HeadingRule, Unclosed } from '../../core/equations/number';
 import { type Plan, planNumbering } from '../../core/equations/plan';
 import { numberingNotice, unclosedNotice } from '../../core/equations/report';
+import { applyChanges } from '../../core/text/changes';
 import { changeNoteFile, readNoteFile } from '../note-file';
 
 /** How long the notice stays, in ms. It may have several lines. */

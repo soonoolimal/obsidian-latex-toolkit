@@ -1,11 +1,11 @@
 /**
  * Captions: `<span>`s with a class of `exceptions.BR` or `exceptions.ITEM`. Enter and the command
  * `Format captions in current file` both read them here, so they agree on what a caption is
- * (docs/features.md 6, 18).
+ * (docs/features.md 14).
  */
 
-import { readNote } from '../equations/note';
-import { withoutInlines } from './inline';
+import { withoutInlines } from '../text/inline';
+import { readNote } from '../text/note';
 
 export interface CaptionClasses {
 	/** Classes of the captions in which a line ends with `<br>`. */

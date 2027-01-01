@@ -1,7 +1,7 @@
-/** Brings the captions of a note into the shape that typing gives them (docs/features.md 18). */
-import { closesFence, fenceAt, propertiesEnd } from '../equations/note';
-import type { Change } from '../equations/number';
-import { isCalloutTitle, nextLineStart } from '../tex/lines';
+/** Brings the captions of a note into the shape that typing gives them (docs/features.md 14). */
+import type { Change } from '../text/changes';
+import { isCalloutTitle, nextLineStart } from '../text/lines';
+import { closesFence, fenceAt, propertiesEnd } from '../text/note';
 import { type CaptionClasses, captionKind, labelsOf, masked, NO_TEXT, PARAGRAPH_END, SPAN_TAG, startsLine } from './spans';
 
 export interface CaptionChanges {

@@ -1,9 +1,9 @@
 /** The command that brings the captions of a note into shape. */
 import type { EditorView } from '@codemirror/view';
 import { type App, type MarkdownView, Notice } from 'obsidian';
-import { applyChanges } from '../core/equations/number';
-import { captionsNotice, formatCaptions } from '../core/text/captions';
-import type { CaptionClasses } from '../core/text/spans';
+import { captionsNotice, formatCaptions } from '../core/captions/format';
+import type { CaptionClasses } from '../core/captions/spans';
+import { applyChanges } from '../core/text/changes';
 import { changeNoteFile, readNoteFile } from './note-file';
 
 /**

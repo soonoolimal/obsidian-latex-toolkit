@@ -2,9 +2,9 @@
 // 2022 artisticat1. Modified: keeps to the callout or the list item when it goes to a new line.
 /** Tab goes behind the next closing bracket, and from the end of a formula to the text behind it. */
 import { EditorSelection, type EditorState, type TransactionSpec } from '@codemirror/state';
-import { dropQuoteMarks, nextLineStart, quoteDepth, quotePrefixLength } from '../core/tex/lines';
 import { beforeLastOpening, behindNextClosing } from '../core/tex/tabout';
 import { spacesAtEnd } from '../core/tex/tokens';
+import { dropQuoteMarks, nextLineStart, quoteDepth, quotePrefixLength } from '../core/text/lines';
 import { findFormula, type Formula } from './context';
 import { getSession } from './session';
 

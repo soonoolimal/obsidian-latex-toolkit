@@ -1,5 +1,5 @@
 /** Finds the row above the current one, for what is typed at the start of a row. */
-import { quotePrefixLength } from './lines';
+import { quotePrefixLength } from '../text/lines';
 import { scanTex } from './scan';
 import { rowBreakAtEnd } from './tokens';
 

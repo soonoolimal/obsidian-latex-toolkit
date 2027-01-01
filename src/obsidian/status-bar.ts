@@ -13,7 +13,7 @@ export function statusBarExtension(element: HTMLElement, isShown: () => boolean)
 	});
 }
 
-export function describeContext({ formula, tex }: CursorContext): string {
+function describeContext({ formula, tex }: CursorContext): string {
 	if (!formula || !tex) return 'Text';
 	const parts = [formula.kind === 'block' ? 'Block math' : 'Inline math'];
 	parts.push(...tex.environments);

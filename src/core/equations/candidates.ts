@@ -1,6 +1,6 @@
 /** The formulas that a citation can name, for the list that completes a number and for the preview of a citation. */
+import { formulaTex, readNote } from '../text/note';
 import { NOTE_MARK, splitNumber } from './citations';
-import { formulaTex, readNote } from './note';
 import { placeTags } from './tags';
 
 /** The class of each entry of the list. */

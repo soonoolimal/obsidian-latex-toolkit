@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { applyChanges, type HeadingRule, numberNote, type Numbering } from '../../../src/core/equations/number';
+import { type HeadingRule, numberNote, type Numbering } from '../../../src/core/equations/number';
+import { applyChanges } from '../../../src/core/text/changes';
 
 const HEADINGS: HeadingRule = { levels: 3, fromFirst: true };
 

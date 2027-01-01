@@ -27,7 +27,7 @@ export interface Scripted {
 }
 
 /** Commands that change the look of a symbol, which stays a symbol. */
-export const DRESSES: ReadonlySet<string> = new Set(
+const DRESSES: ReadonlySet<string> = new Set(
 	[
 		'mathbf mathrm mathcal mathbb mathfrak mathscr mathsf mathit mathtt boldsymbol bm pmb',
 		'hat bar tilde vec dot ddot check breve acute grave mathring widehat widetilde overline underline',

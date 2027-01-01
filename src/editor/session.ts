@@ -187,7 +187,7 @@ function insertedCharacter(transaction: Transaction): string | null {
 	return isSame && /^[!-~]$/.test(character) ? character : null;
 }
 
-export function areAtCursors(runs: readonly AnyRun[], selection: EditorSelection): boolean {
+function areAtCursors(runs: readonly AnyRun[], selection: EditorSelection): boolean {
 	const cursors = runs.flatMap(({ from, anchor, cursor, others }) =>
 		[{ from: anchor, to: cursor }, ...others].map((range) => ({ anchor: from + range.from, head: from + range.to })),
 	);

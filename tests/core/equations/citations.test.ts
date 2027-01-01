@@ -1,4 +1,3 @@
-import { colorOf } from '../../../src/core/settings';
 import { describe, expect, it } from 'vitest';
 import {
 	citationCss,
@@ -14,7 +13,8 @@ import {
 	readCitation,
 	renameCitations,
 } from '../../../src/core/equations/citations';
-import { applyChanges } from '../../../src/core/equations/number';
+import { colorOf } from '../../../src/core/settings';
+import { applyChanges } from '../../../src/core/text/changes';
 
 const RENAMED = new Map([
 	['1.1', '1.2'],
@@ -123,6 +123,12 @@ describe('renameCitations', () => {
 		const once = applyChanges(text, renameCitations(text, RENAMED, null, true).changes);
 		expect(once).toBe(expected);
 		expect(renameCitations(once, new Map(), null, true).changes).toEqual([]);
+	});
+
+	it('keeps a label without a number at its end out of a range', () => {
+		const text = '$\\ref{eq:1.1~3}$';
+		const { changes } = renameCitations(text, new Map([['1.2', 'B']]), null);
+		expect(applyChanges(text, changes)).toBe('$\\ref{eq:1.1, B, 1.3}$');
 	});
 
 	it('tells which labels are cited', () => {

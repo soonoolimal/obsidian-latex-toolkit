@@ -65,8 +65,3 @@ export const ENVIRONMENTS = [
 	...['align', 'aligned', 'alignat', 'alignedat', 'flalign', 'gather', 'gathered', 'multline', 'split', 'eqnarray'],
 	...['cases', 'matrix', 'pmatrix', 'bmatrix', 'Bmatrix', 'vmatrix', 'Vmatrix', 'smallmatrix', 'array'],
 ];
-
-/** Reads `align gather`. A `*` or a backslash that was typed too does not matter. */
-export function readEnvironments(list: string): Set<string> {
-	return new Set(list.match(/[A-Za-z]+/g) ?? []);
-}

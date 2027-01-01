@@ -12,7 +12,7 @@ const prod = process.argv[2] === 'production';
 
 const context = await esbuild.context({
 	banner: { js: banner },
-	// Only src/ is bundled. reference/ (upstream submodules, custom bundles) is never imported.
+	// Only src/ is bundled. reference/ (upstream submodules) is never imported.
 	entryPoints: ['src/main.ts'],
 	bundle: true,
 	// Provided by Obsidian at runtime; must not be bundled.

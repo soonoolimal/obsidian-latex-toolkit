@@ -1,6 +1,6 @@
 /** The names that act in text, outside formulas. They are never cut (docs/features.md 6). */
+import { type OpenCaption, openCaption } from '../captions/spans';
 import { parseTemplate, type TemplatePart } from '../engine/template';
-import { type OpenCaption, openCaption } from '../text/spans';
 import type { SnippetData } from './validate';
 
 export interface TextName {
@@ -16,7 +16,7 @@ export interface TextTable {
 	/**
 	 * The innermost caption that is open at the cursor: a span with a class in `exceptions.BR`,
 	 * where Enter writes `<br>`, or in `exceptions.ITEM`, where Enter starts the next item
-	 * (docs/features.md 6).
+	 * (docs/features.md 14.1).
 	 * @param before The paragraph up to the cursor.
 	 */
 	captionAt(before: string): OpenCaption | null;

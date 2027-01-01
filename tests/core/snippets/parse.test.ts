@@ -48,6 +48,7 @@ describe('parseSnippetFile', () => {
 		['unquoted names with a space', "export default {\n\targmax amax: 'x',\n};", 2, 'need quotes'],
 		['function value', "export default {\n\ta: () => 'x',\n};", 2, 'The value of'],
 		['no export', "const a = {};", 1, 'export default'],
+		['export of a list', "export default [\n\t'a',\n];", 1, 'must be followed by `{`'],
 	])('explains: %s', (_, text, line, message) => {
 		const error = errorOf(text);
 		expect(error.line).toBe(line);

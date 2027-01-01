@@ -1,7 +1,7 @@
 /** Block formulas in a quote (docs/features.md 8.4). */
 import type { EditorState } from '@codemirror/state';
 import { Decoration, EditorView } from '@codemirror/view';
-import { isCalloutTitle, quoteDepth, quotePrefixLength } from '../../core/tex/lines';
+import { isCalloutTitle, quoteDepth, quotePrefixLength } from '../../core/text/lines';
 import type { FindMarks } from './marks';
 
 const MARK = 'latex-toolkit-quote-mark';

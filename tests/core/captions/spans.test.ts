@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BLANK_LINE, captionKind, labelsOf, masked, nextLabel, openCaption, PARAGRAPH_END, startsLine } from '../../../src/core/text/spans';
+import { BLANK_LINE, captionKind, labelsOf, masked, nextLabel, openCaption, PARAGRAPH_END, startsLine } from '../../../src/core/captions/spans';
 
 const CLASSES = { breaks: ['caption', 'note'], items: ['list'] };
 
