@@ -39,6 +39,7 @@ Obsidian에서 아직 확인하지 않은 것. 시험 도구([plugin-design.md](
 - `Format captions in current file`이 실제 노트의 caption을 고친 결과.
 - Number by Headings의 단계와 Start From the First Heading's Number에 따른 번호.
 - Reset to Defaults가 펼친 목록을 접고 View Snippets를 끄는지.
+- 설정 화면에서 접은 묶음이 제목만 남는지, Obsidian을 다시 열어도 접혀 있는지, 두 되돌리기가 접은 묶음을 그대로 두는지, 펼친 묶음의 설정이 Obsidian 설정 창의 검색에 다시 나오는지.
 - 환경 안에서 커서가 기호와 그 인자나 첨자 사이에 있을 때의 Tab과 Shift+Enter([features.md](features.md) 4.3, 4.4).
 
 ## 브랜치 관리
