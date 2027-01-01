@@ -392,18 +392,17 @@ export class SettingsTab extends PluginSettingTab {
 	/**
 	 * A setting whose items are chosen from a list, in two rows: the row of the setting, which tells
 	 * how many items are chosen, and below it the list, which a click on the row unfolds and which
-	 * ends with the chosen items. Each click in the list is saved at once. Obsidian has no control
+	 * ends with the chosen items. Each click in the list is saved at once. The chosen items are
+	 * shown and saved in the order of the list, whenever they were chosen. Obsidian has no control
 	 * that chooses several items.
 	 */
 	private pickList({ key, name, desc, offered, read = readWords, own, visible = () => true }: PickList): SettingDefinition<ControlKey>[] {
 		const chosen = (): string[] => [...new Set(read(this.owner.settings[key]))];
-		// Each row fills in how it shows what is chosen, for a click in the list.
+		// The row of the setting fills this in for a click in the list.
 		let showCount = (): void => {};
-		let showChosen = (): void => {};
 		const choose = (items: string[]): void => {
 			void this.owner.changeSettings({ [key]: items.join(' ') });
 			showCount();
-			showChosen();
 		};
 		return [
 			{
@@ -439,73 +438,75 @@ export class SettingsTab extends PluginSettingTab {
 				name: `${name}: list`,
 				searchable: false,
 				visible: () => visible() && this.openLists.has(key),
-				render: (setting: Setting) => {
-					showChosen = this.renderChoices(setting, [...new Set([...offered, ...chosen()])], chosen, choose, own);
-				},
+				render: (setting: Setting) => this.renderChoices(setting, offered, chosen(), choose, own),
 			},
 		];
 	}
 
 	/**
 	 * A row that is nothing but a list: a checkbox for each item, with `own` a field for more, and
-	 * at the end the chosen items in the order in which they were chosen.
+	 * at the end the chosen items. The checkboxes tell what is chosen and in which order: the chosen
+	 * items are those that are checked, from the first checkbox to the last.
 	 *
-	 * @param chosen The chosen items as they are now.
+	 * @param offered The items to choose from, in the order of their checkboxes.
+	 * @param chosen The chosen items when the row is drawn. One that is not offered gets a checkbox behind the others.
 	 * @param choose Takes the chosen items after a click.
-	 * @returns Shows the chosen items as they are now.
 	 */
 	private renderChoices(
 		setting: Setting,
-		items: string[],
-		chosen: () => string[],
+		offered: string[],
+		chosen: string[],
 		choose: (items: string[]) => void,
 		own: PickList['own'],
-	): () => void {
+	): void {
 		setting.settingEl.addClass(CHOICES);
 		const box = ownPart(setting, 'div', CHOICE_BOX);
 		const list = box.createDiv(CHOICE_LIST);
+		const chosenEl = box.createDiv(CHOSEN);
 		const checkboxes = new Map<string, HTMLInputElement>();
+		const checked = (): string[] => [...checkboxes].filter(([, checkbox]) => checkbox.checked).map(([item]) => item);
+		const showChosen = (): void => {
+			chosenEl.empty();
+			for (const item of checked()) chosenEl.createSpan({ text: item });
+		};
+		const chooseChecked = (): void => {
+			choose(checked());
+			showChosen();
+		};
 		const offer = (item: string): HTMLInputElement => {
 			const label = list.createEl('label');
 			const checkbox = label.createEl('input', { type: 'checkbox' });
 			label.createSpan({ text: item });
-			checkbox.addEventListener('change', () => {
-				choose(checkbox.checked ? [...chosen(), item] : chosen().filter((other) => other !== item));
-			});
+			checkbox.addEventListener('change', chooseChecked);
 			checkboxes.set(item, checkbox);
 			return checkbox;
 		};
-		for (const item of items) offer(item).checked = chosen().includes(item);
-		if (own) {
-			const line = box.createDiv(CHOICE_OWN);
-			const field = line.createEl('input', { type: 'text', placeholder: own.placeholder });
-			const button = line.createEl('button', { text: 'Add' });
-			const errorEl = box.createDiv(CHOICE_ERROR);
-			const add = (): void => {
-				const added = [...new Set(readWords(field.value))];
-				const error = own.check(added.join(' '));
-				errorEl.setText(error ?? '');
-				if (error !== null) return;
-				field.value = '';
-				const fresh = added.filter((item) => !chosen().includes(item));
-				for (const item of fresh) (checkboxes.get(item) ?? offer(item)).checked = true;
-				if (fresh.length > 0) choose([...chosen(), ...fresh]);
-			};
-			button.addEventListener('click', add);
-			field.addEventListener('input', () => errorEl.setText(''));
-			field.addEventListener('keydown', (event) => {
-				// Enter may also end the composition of a letter, as in Korean.
-				if (event.key === 'Enter' && !event.isComposing) add();
-			});
-		}
-
-		const chosenEl = box.createDiv(CHOSEN);
-		const showChosen = (): void => {
-			chosenEl.empty();
-			for (const item of chosen()) chosenEl.createSpan({ text: item });
-		};
+		for (const item of new Set([...offered, ...chosen])) offer(item).checked = chosen.includes(item);
 		showChosen();
-		return showChosen;
+		if (!own) return;
+
+		const line = box.createDiv(CHOICE_OWN);
+		const field = line.createEl('input', { type: 'text', placeholder: own.placeholder });
+		const button = line.createEl('button', { text: 'Add' });
+		const errorEl = box.createDiv(CHOICE_ERROR);
+		// The chosen items stay at the end of the row, behind the field.
+		box.append(chosenEl);
+		const add = (): void => {
+			const added = [...new Set(readWords(field.value))];
+			const error = own.check(added.join(' '));
+			errorEl.setText(error ?? '');
+			if (error !== null) return;
+			field.value = '';
+			const fresh = added.filter((item) => !checkboxes.get(item)?.checked);
+			for (const item of fresh) (checkboxes.get(item) ?? offer(item)).checked = true;
+			if (fresh.length > 0) chooseChecked();
+		};
+		button.addEventListener('click', add);
+		field.addEventListener('input', () => errorEl.setText(''));
+		field.addEventListener('keydown', (event) => {
+			// Enter may also end the composition of a letter, as in Korean.
+			if (event.key === 'Enter' && !event.isComposing) add();
+		});
 	}
 
 	/**
