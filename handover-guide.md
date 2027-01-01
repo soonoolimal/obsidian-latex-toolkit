@@ -34,7 +34,7 @@ zip이 없는 경우, 예를 들어 이 repo를 fork해 자기 용도로 고치�
 
 작업하는 동안에는 다음도 사용자에게 요청한다.
 
-- Obsidian에서의 확인. Agent는 Obsidian을 실행할 수 없다. 어느 모드에서 무엇을 누르고 무엇이 보여야 하는지를 적어 요청한다.
+- Obsidian에서의 확인. 설정 화면은 Agent가 시험 도구로 Obsidian을 띄워 직접 확인한다([plugin-design.md](plugin-design.md) 15장). 사용자의 vault와 테마에서만 보이는 것은 어느 모드에서 무엇을 누르고 무엇이 보여야 하는지를 적어 요청한다.
 - 실제 노트에서 나온 예. 필요할 때만 요청하고, repo와 문서에는 넣지 않는다.
 - PR의 merge. `main`은 사용자가 merge한다.
 
