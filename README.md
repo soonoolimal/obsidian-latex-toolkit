@@ -27,7 +27,7 @@
 
 - Excalidraw 지원. Excalidraw의 수식 입력 창에서도 snippet과 키가 동작하게 합니다. Excalidraw가 다른 플러그인의 편집기 기능을 그 창에 연결하는 방식부터 확인해야 합니다.
 
-Obsidian에서 아직 확인하지 않은 것. 시험 도구([plugin-design.md](plugin-design.md) 9장)로만 확인했습니다.
+Obsidian에서 아직 확인하지 않은 것. 시험 도구([plugin-design.md](plugin-design.md) 15장)로만 확인했습니다.
 
 - 설정을 바꾸면 읽기 모드로 열려 있는 노트도 다시 그려지는지. Live Preview에서는 확인했습니다.
 - 플러그인을 끄면 원래 렌더링으로 돌아가는지.
@@ -51,7 +51,7 @@ Obsidian에서 아직 확인하지 않은 것. 시험 도구([plugin-design.md](
 - `docs`와 `main`은 이력이 이어져 있지 않습니다. 서로 merge하지 않습니다.
 - `main`에는 `docs/` 폴더를 올리지 않습니다. `main`의 `.gitignore`에 들어 있습니다.
 - 기능을 하나 구현해 직접 쳐 본 다음, 해당하는 문서를 고칩니다. 코드와 문서가 어긋난 채로 다음 기능으로 넘어가지 않습니다.
-- 동작을 바꾸면 [features.md](features.md)의 표를 실제 결과로 다시 채웁니다([plugin-design.md](plugin-design.md) 9장).
+- 동작을 바꾸면 [features.md](features.md)의 표를 실제 결과로 다시 채웁니다([plugin-design.md](plugin-design.md) 15장).
 - repo가 public이므로 두 브랜치 모두 공개됩니다. 개인 노트나 연구 내용은 올리지 않습니다.
 
 ## PC에서 쓰는 방법
