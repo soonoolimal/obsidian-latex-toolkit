@@ -135,14 +135,17 @@
 }
 
 /*
- * The text of snippets.js in the settings (View Snippets): the row is nothing but the text,
- * in a box that scrolls both ways.
+ * A row of the settings that is nothing but what the plugin draws into it: the text of
+ * snippets.js, or a list to choose from.
  */
 .latex-toolkit-snippets > .setting-item-info,
-.latex-toolkit-snippets > .setting-item-control {
+.latex-toolkit-snippets > .setting-item-control,
+.latex-toolkit-choices > .setting-item-info,
+.latex-toolkit-choices > .setting-item-control {
 	display: none;
 }
 
+/* The text of snippets.js (View Snippets), in a box that scrolls both ways. */
 .latex-toolkit-snippets > pre {
 	flex: 1;
 	min-width: 0;
@@ -154,4 +157,74 @@
 	white-space: pre;
 	tab-size: 4;
 	user-select: text;
+}
+
+/*
+ * A setting whose items are chosen from a list (Words for Notes, Leading Symbols, Environments).
+ * Its row shows the chosen items, and a click on it unfolds the list in the row below. The chosen
+ * items keep their width, like a field, and the description wraps. Many of them fill several lines.
+ */
+.latex-toolkit-pick {
+	cursor: var(--cursor);
+}
+
+.latex-toolkit-pick > .setting-item-control {
+	flex-shrink: 0;
+}
+
+.latex-toolkit-chosen {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 0 var(--size-4-3);
+	max-width: 20em;
+	color: var(--text-muted);
+	font-family: var(--font-monospace);
+	font-size: var(--font-ui-small);
+}
+
+/*
+ * The list: a checkbox and a name in each cell. A name that is longer than its cell wraps. The
+ * names are in the font of code, which tells \ll from \II.
+ */
+.latex-toolkit-choice-box {
+	flex: 1;
+	min-width: 0;
+}
+
+.latex-toolkit-choice-list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(12em, 1fr));
+	gap: var(--size-4-2) var(--size-4-4);
+	font-family: var(--font-monospace);
+	font-size: var(--font-ui-small);
+}
+
+.latex-toolkit-choice-list > label {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	overflow-wrap: anywhere;
+}
+
+.latex-toolkit-choice-list input {
+	flex: none;
+	margin: 0;
+}
+
+/* The field for more items, below the list. */
+.latex-toolkit-choice-own {
+	display: flex;
+	gap: var(--size-4-2);
+	margin-top: var(--size-4-3);
+}
+
+.latex-toolkit-choice-error {
+	margin-top: var(--size-2-3);
+	color: var(--text-error);
+	font-size: var(--font-ui-smaller);
+}
+
+.latex-toolkit-choice-error:empty {
+	display: none;
 }

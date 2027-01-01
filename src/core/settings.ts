@@ -93,6 +93,9 @@ export const DEFAULT_SETTINGS: Settings = {
 	statusBar: false,
 };
 
+/** The words that the settings screen offers for notes. Other words can be added there. */
+export const NOTE_WORDS = ['where', 'if', 's.t.', 'i.e.,', 'otherwise', 'for', 'when', 'with', 'and', 'or', 'e.g.,'];
+
 /** The settings of one kind, such as all switches. */
 type KeyOf<Kind> = { [Key in keyof Settings]: Settings[Key] extends Kind ? Key : never }[keyof Settings];
 
@@ -163,11 +166,10 @@ export function checkListSize(size: string): string | null {
 	return /^(?:[1-9]\d{0,4})?$/.test(size.trim()) ? null : 'Write a number of pixels, such as 600.';
 }
 
-/** What is wrong with a list of environments, or `null`. */
+/** What is wrong with a list of environments, or `null`. It may be empty. */
 export function checkEnvironments(list: string): string | null {
-	const names = [...readEnvironments(list)];
-	if (names.length === 0 || !/^[A-Za-z*,\s\\]*$/.test(list)) return 'Write names with spaces between them, such as align gather.';
-	const unknown = names.filter((name) => !ENVIRONMENTS.includes(name));
+	if (!/^[A-Za-z*,\s\\]*$/.test(list)) return 'Write names with spaces between them, such as align gather.';
+	const unknown = [...readEnvironments(list)].filter((name) => !ENVIRONMENTS.includes(name));
 	return unknown.length === 0 ? null : `Not supported: ${unknown.join(', ')}.`;
 }
 

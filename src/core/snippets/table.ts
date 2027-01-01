@@ -5,6 +5,7 @@
  */
 import type { ScriptMark } from '../engine/symbol';
 import { parseTemplate, type TemplatePart } from '../engine/template';
+import { operatorClass } from '../tex/classes';
 import { buildTextTable, type TextTable } from './text-table';
 import type { SnippetData, SnippetEntry } from './validate';
 
@@ -146,6 +147,18 @@ function buildTable(
 		commands: new Set(results.match(/\\[A-Za-z]+/g) ?? []),
 		escapes: new Set([...outputs].flatMap(([name, output]) => (isEscape(name, output) ? [name] : []))),
 	};
+}
+
+/**
+ * The relations that names stand for, such as `\Rightarrow`, in the order of the file. These can
+ * be leading symbols: a row is led by what a name writes, and joined to the row above by a relation.
+ */
+export function relationsOf(entries: SnippetEntry[]): string[] {
+	const commands = entries.map((entry) => {
+		const output = NOT_NAMES.includes(entry.group) ? null : makeOutput(entry, 'block');
+		return output && commandOf(output);
+	});
+	return [...new Set(commands)].filter((command): command is string => command !== null && operatorClass(command) === 'relation');
 }
 
 /** Whether the name is one of the signs of TeX that stand for themselves behind a backslash, as `%` in `\%`. */

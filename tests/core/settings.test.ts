@@ -13,7 +13,9 @@ import {
 	defaultColorOf,
 	DEFAULT_SETTINGS,
 	labelSizesOf,
+	NOTE_WORDS,
 	readSettings,
+	readWords,
 } from '../../src/core/settings';
 
 describe('readSettings', () => {
@@ -74,7 +76,9 @@ describe('readSettings', () => {
 		const wrong = { rowGapSize: '0.5', rowGapEnvironments: 'align aline', noteWords: 'where a x{y', leadingSymbols: '\\Rightarrow =>', blockSize: '1.1em', listWidth: 'wide', listHeight: '40em' };
 		const { rowGapSize, rowGapEnvironments, noteWords, leadingSymbols, blockSize, listWidth, listHeight } = DEFAULT_SETTINGS;
 		expect(readSettings(wrong)).toMatchObject({ rowGapSize, rowGapEnvironments, noteWords, leadingSymbols, blockSize, listWidth, listHeight });
-		expect(readSettings({ rowGapEnvironments: '', noteWords: '', leadingSymbols: '' })).toMatchObject({ rowGapEnvironments, noteWords: '', leadingSymbols: '' });
+		// A list of which nothing is chosen.
+		const none = { rowGapEnvironments: '', noteWords: '', leadingSymbols: '' };
+		expect(readSettings(none)).toMatchObject(none);
 	});
 
 	it('keeps a text that the settings screen takes', () => {
@@ -141,7 +145,7 @@ describe('checks', () => {
 		expect(checkEnvironments('align aline dcases')).toBe('Not supported: aline, dcases.');
 		expect(checkEnvironments('align, gather')).toBeNull();
 		expect(checkEnvironments('align; gather')).toContain('spaces');
-		expect(checkEnvironments('')).toContain('spaces');
+		expect(checkEnvironments('')).toBeNull();
 	});
 
 	it('finds what is wrong with the words for notes', () => {
@@ -154,6 +158,11 @@ describe('checks', () => {
 		expect(check('where a')).toContain('a cannot be used');
 		expect(check('\\text{if}')).toContain('cannot be used');
 		expect(check('where in')).toBe('in is a name in snippets.js already.');
+	});
+
+	it('offers words for notes that can be used, the default ones among them', () => {
+		expect(checkNoteWords(NOTE_WORDS.join(' '), () => false)).toBeNull();
+		expect(NOTE_WORDS).toEqual(expect.arrayContaining(readWords(DEFAULT_SETTINGS.noteWords)));
 	});
 
 	it('finds what is wrong with the leading symbols', () => {
