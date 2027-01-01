@@ -146,7 +146,7 @@
 
 /*
  * A row of the settings that is nothing but what the plugin draws into it: the text of
- * snippets.js, or a list to choose from.
+ * snippets.js, a list to choose from, or the field that adds an entry to a list.
  */
 .latex-toolkit-snippets > .setting-item-info,
 .latex-toolkit-snippets > .setting-item-control,
@@ -213,10 +213,13 @@
 	margin: 0;
 }
 
-/* The field for more items, below the list. */
+/* The field for more items, with its button. Below a list to choose from it stands off. */
 .latex-toolkit-choice-own {
 	display: flex;
 	gap: var(--size-4-2);
+}
+
+.latex-toolkit-choice-list + .latex-toolkit-choice-own {
 	margin-top: var(--size-4-3);
 }
 

@@ -1,6 +1,7 @@
 /** The settings screen. */
 import {
 	type App,
+	type ButtonComponent,
 	ConfirmationModal,
 	type ExtraButtonComponent,
 	Notice,
@@ -75,7 +76,7 @@ const SNIPPET_TEXT = 'latex-toolkit-snippet-text';
 /**
  * The classes of a setting whose items are chosen from a list (styles.css): its row, how many
  * items are chosen there, and the row below, with the list, the field for more items, what is
- * wrong with them, and the chosen items.
+ * wrong with them, and the chosen items. The last row of a list of entries has such a field too.
  */
 const PICK = 'latex-toolkit-pick';
 const COUNT = 'latex-toolkit-count';
@@ -112,10 +113,14 @@ export class SettingsTab extends PluginSettingTab {
 	private readonly openLists = new Set<ListKey>();
 	/** The groups that are folded, by their headings. They stay folded when Obsidian restarts. */
 	private readonly foldedGroups: Set<string>;
-	/** The arrow in the heading of each group that can be folded. The + of a list turns it too. */
+	/** The arrow in the heading of each group that can be folded. */
 	private readonly foldArrows = new Map<string, ExtraButtonComponent>();
 	/** The row that each of those groups shows in place of its own while it is folded. */
 	private readonly foldRows = new Map<string, HTMLElement>();
+	/** The button that folds all of those groups, or unfolds them when none is left to fold. */
+	private foldAllButton: ButtonComponent | null = null;
+	/** The field below each list that adds an entry to it. */
+	private readonly addFields = new Map<string, HTMLInputElement>();
 	/** Where snippets.js is shown: one element for every drawing of the screen, so that its text stays as it is. */
 	private snippetsEl: HTMLElement | null = null;
 
@@ -193,18 +198,22 @@ export class SettingsTab extends PluginSettingTab {
 			{
 				type: 'list',
 				...this.headingOf('Label Size of Braces and Arrows', ['labelSizes']),
-				emptyState: 'Labels have the size that LaTeX gives them.',
-				items: settings.labelSizes.map((labelSize, index) => ({
-					id: `label-size-${index}`,
-					name: exampleOf(labelSize.command),
-					searchable: false,
-					render: (setting: Setting) => this.renderLabelSize(setting, labelSize, index, checkLabelSizes),
-				})),
-				addItem: {
-					name: 'Add a command',
-					action: () => this.setList('labelSizes', [...this.owner.settings.labelSizes, { command: '', size: 'large' }]),
-				},
-				onDelete: (index) => this.setList('labelSizes', without(this.owner.settings.labelSizes, index)),
+				items: [
+					...settings.labelSizes.map((labelSize, index) => ({
+						id: `label-size-${index}`,
+						name: exampleOf(labelSize.command),
+						searchable: false,
+						render: (setting: Setting) => this.renderLabelSize(setting, labelSize, index, checkLabelSizes),
+					})),
+					{
+						id: 'label-size-add',
+						name: '',
+						searchable: false,
+						render: (setting: Setting) =>
+							this.renderAdd(setting, 'Add a command', 'labelSizes', (text) => ({ command: text.replace(/^\\/, ''), size: 'large' }), checkLabelSize),
+					},
+				],
+				// No `onDelete`, which would put a button on the last row too. Each entry has its own.
 			},
 			{
 				// A list, so that the rows stand as close together as those of the label sizes.
@@ -221,11 +230,13 @@ export class SettingsTab extends PluginSettingTab {
 						searchable: false,
 						render: (setting: Setting) => this.renderColor(setting, color, index, checkColors),
 					})),
+					{
+						id: 'color-add',
+						name: '',
+						searchable: false,
+						render: (setting: Setting) => this.renderAdd(setting, 'Add a color', 'palette', (text) => ({ name: text, color: '' }), checkPaletteColor),
+					},
 				],
-				addItem: {
-					name: 'Add a color',
-					action: () => this.setList('palette', [...this.owner.settings.palette, { name: '', color: '' }]),
-				},
 				// No `onDelete`, which would put a button on the description too. Each colour has its own.
 			},
 			{
@@ -357,9 +368,19 @@ export class SettingsTab extends PluginSettingTab {
 			},
 			{
 				type: 'group',
-				heading: 'Reset',
+				heading: 'All Settings',
 				cls: GROUP,
 				items: [
+					{
+						name: 'Fold or Unfold All',
+						desc: 'Folds every group that has an arrow. If all are folded, unfolds them.',
+						render: (setting: Setting) => {
+							setting.addButton((button) => {
+								this.foldAllButton = button.onClick(() => this.foldAll());
+								this.showFoldAll();
+							});
+						},
+					},
 					{
 						name: 'Reset to Defaults',
 						desc: 'Resets all settings above to their defaults. snippets.js is not changed.',
@@ -506,28 +527,46 @@ export class SettingsTab extends PluginSettingTab {
 		showChosen();
 		if (!own) return;
 
-		const line = box.createDiv(CHOICE_OWN);
-		const field = line.createEl('input', { type: 'text', placeholder: own.placeholder });
-		const button = line.createEl('button', { text: 'Add' });
-		const errorEl = box.createDiv(CHOICE_ERROR);
-		// The chosen items stay at the end of the row, behind the field.
-		box.append(chosenEl);
-		const add = (): void => {
-			const added = [...new Set(readWords(field.value))];
+		addField(box, own.placeholder, (typed) => {
+			const added = [...new Set(readWords(typed))];
 			const error = own.check(added.join(' '));
-			errorEl.setText(error ?? '');
-			if (error !== null) return;
-			field.value = '';
+			if (error !== null) return error;
 			const fresh = added.filter((item) => !checkboxes.get(item)?.checked);
 			for (const item of fresh) (checkboxes.get(item) ?? offer(item)).checked = true;
 			if (fresh.length > 0) chooseChecked();
-		};
-		button.addEventListener('click', add);
-		field.addEventListener('input', () => errorEl.setText(''));
-		field.addEventListener('keydown', (event) => {
-			// Enter may also end the composition of a letter, as in Korean.
-			if (event.key === 'Enter' && !event.isComposing) add();
+			return null;
 		});
+		// The chosen items stay at the end of the row, behind the field.
+		box.append(chosenEl);
+	}
+
+	/**
+	 * The last row of a list: a field for a new entry and a button that adds it, as below the list
+	 * of Words for Notes.
+	 *
+	 * @param entryOf The entry that the typed text names.
+	 * @param check What is wrong with an entry of the list, or `null`.
+	 */
+	private renderAdd<K extends 'labelSizes' | 'palette'>(
+		setting: Setting,
+		placeholder: string,
+		key: K,
+		entryOf: (text: string) => Settings[K][number],
+		check: (list: Settings[K], index: number) => string | null,
+	): void {
+		setting.settingEl.addClass(CHOICES);
+		const field = addField(ownPart(setting, 'div', CHOICE_BOX), placeholder, (typed) => {
+			const text = typed.trim();
+			if (text === '') return null;
+			const list = [...this.owner.settings[key], entryOf(text)] as Settings[K];
+			const error = check(list, list.length - 1);
+			if (error !== null) return error;
+			this.setList(key, list);
+			// The screen is drawn again, with a new field: the next entry can be typed right away.
+			this.addFields.get(key)?.focus();
+			return null;
+		});
+		this.addFields.set(key, field);
 	}
 
 	/**
@@ -559,6 +598,12 @@ export class SettingsTab extends PluginSettingTab {
 				.addOptions(Object.fromEntries(SIZES.map((name) => [name, name])))
 				.setValue(size)
 				.onChange((value) => change({ size: value as Size })),
+		);
+		setting.addExtraButton((button) =>
+			button
+				.setIcon('trash-2')
+				.setTooltip('Delete')
+				.onClick(() => this.setList('labelSizes', without(this.owner.settings.labelSizes, index))),
 		);
 	}
 
@@ -690,8 +735,8 @@ export class SettingsTab extends PluginSettingTab {
 
 	/**
 	 * Gives a group with settings, which is one with a reset in its heading, an arrow that folds it.
-	 * A folded group shows nothing but its heading, and the + of a folded list unfolds it. A group
-	 * stays as it is, folded or not, when Obsidian restarts and when settings are reset.
+	 * A folded group shows nothing but its heading. A group stays as it is, folded or not, when
+	 * Obsidian restarts and when settings are reset.
 	 *
 	 * Obsidian hides a group that shows no row, heading and all, unless it is a list. So a folded
 	 * group shows one row in place of its own, and that row is not drawn (styles.css).
@@ -700,19 +745,14 @@ export class SettingsTab extends PluginSettingTab {
 		if (!('extraButtons' in group) || !group.extraButtons || group.heading === undefined) return group;
 		const { heading, extraButtons, items = [] } = group;
 		const isFolded = (): boolean => this.foldedGroups.has(heading);
-		// A list with nothing in it shows a text, so it has the row only while it is folded.
-		const hasEmptyText = 'emptyState' in group && group.emptyState !== undefined;
 		const arrow = (button: ExtraButtonComponent): unknown => {
 			this.foldArrows.set(heading, button);
 			this.showFold(heading);
 			return button.onClick(() => {
-				this.setFolded(heading, !isFolded());
-				// Such a list gets the row or loses it: the screen is drawn again.
-				if (hasEmptyText) this.update();
-				else this.refreshDomState();
+				this.setFolded([heading], !isFolded());
+				this.refreshDomState();
 			});
 		};
-		const rows: SettingGroupItem<ControlKey>[] = items.map((item) => ({ ...item, visible: () => !isFolded() && isShown(item) }));
 		const foldRow: SettingGroupItem<ControlKey> = {
 			id: 'folded',
 			name: '',
@@ -724,28 +764,28 @@ export class SettingsTab extends PluginSettingTab {
 				this.showFold(heading);
 			},
 		};
-		if (!hasEmptyText || isFolded()) rows.push(foldRow);
-		const result = { ...group, extraButtons: [...extraButtons, arrow], items: rows };
-		if ('addItem' in result && result.addItem) {
-			const { name, action } = result.addItem;
-			result.addItem = {
-				name,
-				// The new row is to be seen.
-				action: (el) => {
-					if (isFolded()) this.setFolded(heading, false);
-					action(el);
-				},
-			};
-		}
-		return result;
+		const rows: SettingGroupItem<ControlKey>[] = items.map((item) => ({ ...item, visible: () => !isFolded() && isShown(item) }));
+		return { ...group, extraButtons: [...extraButtons, arrow], items: [...rows, foldRow] };
 	}
 
-	/** Folds a group or unfolds it, and has Obsidian keep which groups are folded. */
-	private setFolded(heading: string, isFolded: boolean): void {
-		if (isFolded) this.foldedGroups.add(heading);
-		else this.foldedGroups.delete(heading);
+	/** Folds groups or unfolds them, and has Obsidian keep which groups are folded. */
+	private setFolded(headings: string[], isFolded: boolean): void {
+		for (const heading of headings) {
+			if (isFolded) this.foldedGroups.add(heading);
+			else this.foldedGroups.delete(heading);
+		}
 		this.app.saveLocalStorage(FOLDED, this.foldedGroups.size > 0 ? [...this.foldedGroups] : null);
-		this.showFold(heading);
+		for (const heading of headings) this.showFold(heading);
+	}
+
+	/** Folds every group that has an arrow, or unfolds them all when none is left to fold. */
+	private foldAll(): void {
+		this.setFolded([...this.foldArrows.keys()], !this.isAllFolded());
+		this.refreshDomState();
+	}
+
+	private isAllFolded(): boolean {
+		return [...this.foldArrows.keys()].every((heading) => this.foldedGroups.has(heading));
 	}
 
 	/** Turns the arrow of a group to what the group is now, and marks its row while the group is folded. */
@@ -756,6 +796,12 @@ export class SettingsTab extends PluginSettingTab {
 			?.setIcon(isFolded ? 'chevron-down' : 'chevron-up')
 			.setTooltip(isFolded ? 'Show the settings' : 'Hide the settings');
 		this.foldRows.get(heading)?.toggleClass(IS_FOLDED, isFolded);
+		this.showFoldAll();
+	}
+
+	/** Has the button for all groups tell what it does now. */
+	private showFoldAll(): void {
+		this.foldAllButton?.setButtonText(this.isAllFolded() ? 'Unfold All' : 'Fold All');
 	}
 
 	/** Asks first, because the lists that were typed in are lost. */
@@ -792,6 +838,32 @@ export class SettingsTab extends PluginSettingTab {
 		void this.owner.changeSettings({ [key]: list });
 		this.update();
 	}
+}
+
+/**
+ * A field with an Add button behind it, and below them what is wrong with what was typed. The
+ * button and Enter add, and what is added leaves the field.
+ *
+ * @param add Adds what is typed. Returns what is wrong with it, or `null`.
+ * @returns The field.
+ */
+function addField(parent: HTMLElement, placeholder: string, add: (typed: string) => string | null): HTMLInputElement {
+	const line = parent.createDiv(CHOICE_OWN);
+	const field = line.createEl('input', { type: 'text', placeholder });
+	const button = line.createEl('button', { text: 'Add' });
+	const errorEl = parent.createDiv(CHOICE_ERROR);
+	const addTyped = (): void => {
+		const error = add(field.value);
+		errorEl.setText(error ?? '');
+		if (error === null) field.value = '';
+	};
+	button.addEventListener('click', addTyped);
+	field.addEventListener('input', () => errorEl.setText(''));
+	field.addEventListener('keydown', (event) => {
+		// Enter may also end the composition of a letter, as in Korean.
+		if (event.key === 'Enter' && !event.isComposing) addTyped();
+	});
+	return field;
 }
 
 /** Whether a definition shows its row. */
