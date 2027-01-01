@@ -89,6 +89,24 @@ describe('buildTables', () => {
 		expect(buildTables(data).block.outputOf('<>')).toEqual({ kind: 'text', text: '\\Leftrightarrow' });
 	});
 
+	it('builds the same tables whatever the order of the note words and of the leading symbols', () => {
+		// The settings screen saves both in the order of their lists, whatever order they were chosen in.
+		const one = buildTables(data, { noteWords: ['where', 'if', 'since', 'hence'], leadingSymbols: ['\\Leftrightarrow', '\\because', '\\leq'] });
+		const other = buildTables(data, { noteWords: ['hence', 'if', 'since', 'where'], leadingSymbols: ['\\leq', '\\Leftrightarrow', '\\because'] });
+		for (const kind of ['inline', 'block'] as const) {
+			const names = [...one[kind].names.keys()];
+			const beginnings = names.flatMap((name) => Array.from({ length: name.length }, (_, length) => name.slice(0, length + 1)));
+			expect([...other[kind].names.keys()].sort()).toEqual([...names].sort());
+			expect(names.map((name) => other[kind].outputOf(name))).toEqual(names.map((name) => one[kind].outputOf(name)));
+			expect(beginnings.map((letters) => other[kind].isBeginning(letters))).toEqual(beginnings.map((letters) => one[kind].isBeginning(letters)));
+			expect(other[kind].withSpace).toEqual(one[kind].withSpace);
+			expect(other[kind].longest).toBe(one[kind].longest);
+			expect([...other[kind].commands].sort()).toEqual([...one[kind].commands].sort());
+		}
+		expect(one.block.outputOf('since')).toMatchObject({ kind: 'annotation' });
+		expect(one.block.outputOf('leq')).toMatchObject({ kind: 'leading' });
+	});
+
 	it('leaves the words that the settings offer for notes to them', () => {
 		expect(NOTE_WORDS.filter((word) => buildTables(data).block.names.has(word))).toEqual([]);
 	});
@@ -103,7 +121,7 @@ describe('relationsOf', () => {
 		line: 0,
 	});
 
-	it('lists the relations that names stand for, in the order of the file', () => {
+	it('lists the relations that names stand for', () => {
 		const entries = [
 			entry('alpha', 'math.names', 'LETTER'),
 			entry('leq', 'math.names', 'REL'),
@@ -118,7 +136,29 @@ describe('relationsOf', () => {
 			// A key on a selection, which is no name.
 			entry('T', 'math.visual', null, '\\to'),
 		];
-		expect(relationsOf(entries)).toEqual(['\\leq', '\\in', '\\because']);
+		expect(relationsOf(entries)).toEqual(['\\because', '\\leq', '\\in']);
+	});
+
+	it('puts a relation next to its like, and one that it has no place for behind the others in the order of the file', () => {
+		const names = ['gg', 'mapsto', 'cong', 'succ', 'leq', 'Rightarrow', 'therefore', 'prec', 'Leftrightarrow'];
+		const entries = [...names.map((name) => entry(name, 'math.names', 'REL')), entry('inn', 'math.aliases', null, '\\in')];
+		expect(relationsOf(entries)).toEqual([
+			...['\\Leftrightarrow', '\\Rightarrow', '\\therefore', '\\leq', '\\prec', '\\succ', '\\in', '\\mapsto'],
+			...['\\gg', '\\cong'],
+		]);
+	});
+
+	it('has a place for every relation of the real file, the default leading symbols first and in their order', () => {
+		const relations = relationsOf(data.entries);
+		expect(relations).toEqual([
+			...['\\Leftrightarrow', '\\Rightarrow', '\\Leftarrow', '\\because', '\\therefore'],
+			...['\\coloneqq', '\\equiv', '\\neq', '\\sim', '\\simeq', '\\approx', '\\approxeq', '\\propto'],
+			...['\\leq', '\\geq', '\\ll', '\\prec', '\\preceq', '\\succ', '\\succeq'],
+			...['\\in', '\\notin', '\\subset', '\\subseteq', '\\mid', '\\perp'],
+			...['\\to', '\\rightarrow', '\\leftarrow', '\\mapsto'],
+		]);
+		// The settings screen shows and saves chosen items in the order of the list: the defaults are in it already.
+		expect(relations.filter((relation) => leadingSymbols.includes(relation))).toEqual(leadingSymbols);
 	});
 
 	it('has the default leading symbols among those of the real file', () => {

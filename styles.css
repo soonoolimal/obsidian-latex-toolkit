@@ -221,9 +221,9 @@
 }
 
 /*
- * The chosen items, at the end of the list in the order in which they were chosen. Each stands in
- * a box of its own that looks like a small text field, smaller than the names of the list. An item
- * that is longer than the row wraps in its box. With no item chosen there is nothing to show.
+ * The chosen items, at the end of the list in the order of its checkboxes. Each stands in a box
+ * of its own that looks like a small text field, smaller than the names of the list. An item that
+ * is longer than the row wraps in its box. With no item chosen there is nothing to show.
  */
 .latex-toolkit-chosen {
 	display: flex;
