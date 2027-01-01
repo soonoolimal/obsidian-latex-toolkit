@@ -5,7 +5,7 @@ import { type Cells, cellsOf, needsSpace } from '../core/engine/space';
 import { type Bracket, closingAfter, openBrackets } from '../core/tex/brackets';
 import { dropQuoteMarks, quotePrefixLength } from '../core/tex/lines';
 import { environmentEnd, type TexContext } from '../core/tex/scan';
-import { dropSpaces, rowBreakAtEnd, rowBreakAtStart, spacesAtEnd } from '../core/tex/tokens';
+import { dropSpaces, endsFormula, rowBreakAtEnd, rowBreakAtStart, spacesAtEnd } from '../core/tex/tokens';
 import { type Formula, getCursorContext, startOfNextLine } from './context';
 import { getSession } from './session';
 
@@ -27,20 +27,31 @@ interface Place {
 	end: { from: number; to: number };
 }
 
+/** What an argument or a script starts with. */
+const ATTACHED = /^[{_^]/;
+
 /** The matrix around the cursor, where Tab goes to the next cell and not to a hole outside. */
 export function matrixAround(state: EditorState): { from: number; to: number } | null {
 	const place = placeAtCursor(state);
 	return place?.cells === 'matrix' ? { from: place.start, to: place.end.from } : null;
 }
 
-/** Tab in a matrix: out of the bracket around the cursor, or on to the next cell. */
+/**
+ * Tab in a matrix: out of the bracket around the cursor, behind what belongs to the symbol before
+ * the cursor, or on to the next cell.
+ */
 export function goToNextCell(state: EditorState): TransactionSpec | null {
 	const place = placeAtCursor(state);
 	if (place?.cells !== 'matrix') return null;
 	const depth = openBrackets(place.row).length;
-	const length = depth > 0 ? closingAfter(place.row, place.after, (open) => open.length < depth) : null;
+	const isBound = isBeforeAttached(place);
+	const pass = (isDone: (open: Bracket[], next: string) => boolean): number | null =>
+		closingAfter(place.row, place.after, isDone);
+	const length =
+		(depth > 0 ? pass((open) => open.length < depth) : null) ??
+		(isBound ? pass((open, next) => open.length <= depth && !ATTACHED.test(next)) : null);
 	if (length !== null) return moveTo(place.pos + length);
-	if (place.tex.mode !== 'math' || place.tex.braceDepth > 0) return null;
+	if (isBound || place.tex.mode !== 'math' || place.tex.braceDepth > 0) return null;
 	const gap = needsSpace(place.line, '&', 'matrix') ? ' ' : '';
 	// The space in front of `&` and `\\` belongs to them.
 	return replaceSpaces(place, `${gap}& `, /^[ \t]*(?:&|\\\\)/.test(place.after));
@@ -60,7 +71,7 @@ export function leaveEnvironment(state: EditorState): TransactionSpec | null {
 export function startNewRow(state: EditorState, casesComma: boolean): TransactionSpec | null {
 	const cursor = placeAtCursor(state);
 	if (!cursor || cursor.tex.mode === 'name') return null;
-	const place = outOfBraces(state, cursor);
+	const place = rowEndFrom(state, cursor);
 	if (!place) return null;
 	const hasMark = rowBreakAtEnd(dropSpaces(cursor.line)) >= 0;
 	const lineBreak = cursor.formula.kind === 'inline' ? ' ' : `\n${startOfNextLine(state, place.pos, place.formula)}`;
@@ -114,12 +125,22 @@ function isBlank({ after, formula }: Place): boolean {
 	return dropQuoteMarks(after, formula.quoteDepth).trim() === '';
 }
 
-/** `\\` inside `{}` or `\left...\right` breaks the formula, so it goes behind them. */
-function outOfBraces(state: EditorState, place: Place): Place | null {
+/**
+ * Whether the position is between a symbol and its argument or script, as in `\frac{a}|{b}`
+ * and `x|_{i}`. A `&` or `\\` there breaks the formula.
+ */
+function isBeforeAttached({ tex, line, after }: Place): boolean {
+	return tex.mode === 'math' && ATTACHED.test(after) && !/\s$/.test(line) && endsFormula(line);
+}
+
+/**
+ * The next place where a row can end: `\\` inside `{}` or `\left...\right` breaks the formula,
+ * so it goes behind them, and behind the arguments and scripts that follow.
+ */
+function rowEndFrom(state: EditorState, place: Place): Place | null {
 	const isOut = (open: Bracket[]): boolean => !open.includes('brace') && !open.includes('left');
-	if (isOut(openBrackets(place.row))) return place;
-	// More arguments or scripts may follow, as in `\frac{a}{b}` and `x_{i}^{2}`.
-	const length = closingAfter(place.row, place.after, (open, next) => isOut(open) && !/^[{_^]$/.test(next));
+	if (isOut(openBrackets(place.row)) && !isBeforeAttached(place)) return place;
+	const length = closingAfter(place.row, place.after, (open, next) => isOut(open) && !ATTACHED.test(next));
 	return length === null ? null : placeAt(state, place.pos + length);
 }
 

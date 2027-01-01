@@ -220,6 +220,18 @@ describe('Shift+Enter', () => {
 		['\\left(x‸\\right)', '\\left(x\\right) \\\\\n‸'],
 		['(x‸)', '(x \\\\\n‸)'],
 		['\\text{if ‸}', '\\text{if } \\\\\n‸'],
+		// No row ends between a symbol and its arguments and scripts.
+		['\\frac{x}‸{y}', '\\frac{x}{y} \\\\\n‸'],
+		['x‸_{i}^{2} + y', 'x_{i}^{2} \\\\\n‸+ y'],
+		['x_{i}‸^2', 'x_{i}^2 \\\\\n‸'],
+		['(x‸_{i})', '(x_{i} \\\\\n‸)'],
+		['x‸_{i} \\\\\ny', 'x_{i} \\\\\n‸\ny'],
+		['x‸_ + y', 'x_ + \\\\\n‸y'],
+		['{x‸}_ + y', '{x}_ + \\\\\n‸y'],
+		// What stands apart is a group of its own.
+		['x ‸{y}', 'x \\\\\n‸{y}'],
+		['x &‸{y}', 'x &\\\\\n‸{y}'],
+		['‸{y}', '\\\\\n‸{y}'],
 	])('starts a new row: %j', (rows, expected) => {
 		expect(typeIn('align*', rows, '⏎')).toBe(expected);
 		expect(typeIn('align*', rows, '⏎↶')).toBe(rows);
@@ -235,6 +247,7 @@ describe('Shift+Enter', () => {
 		['x &‸', 'x &\\\\\n‸'],
 		['‸', '\\\\\n‸'],
 		['x & y‸ \\\\\nz', 'x & y \\\\\n‸\nz'],
+		['x‸_{i}', 'x_{i}, \\\\\n‸'],
 	])('puts a comma after a row of cases: %j', (rows, expected) => {
 		expect(typeIn('cases', rows, '⏎')).toBe(expected);
 	});
@@ -255,6 +268,12 @@ describe('Shift+Enter', () => {
 		expect(type('x⏎')).toBe('x<enter>‸');
 		expect(new Typist('a‸').type('⏎').text).toBe('a<enter>‸');
 	});
+
+	it('is left to the editor where a brace does not close or a script has no symbol', () => {
+		expect(typeIn('align*', '{x‸', '⏎')).toBe('{x<enter>‸');
+		expect(typeIn('align*', '\\frac{x}‸{y', '⏎')).toBe('\\frac{x}<enter>‸{y');
+		expect(typeIn('align*', 'x‸_', '⏎')).toBe('x<enter>‸_');
+	});
 });
 
 describe('Tab in a matrix', () => {
@@ -273,6 +292,36 @@ describe('Tab in a matrix', () => {
 
 	it('keeps the space before the next mark', () => {
 		expect(typeIn('bmatrix', '1‸ \\\\\n2', '⇥3')).toBe('1 & 3‸ \\\\\n2');
+	});
+
+	it.each([
+		['\\frac{a‸}{b} & c', '⇥', '\\frac{a}‸{b} & c'],
+		['\\frac{a‸}{b} & c', '⇥⇥', '\\frac{a}{b}‸ & c'],
+		['\\frac{a‸}{b} & c', '⇥⇥⇥d', '\\frac{a}{b} & d‸ & c'],
+		['x‸_{i}^{2} + y', '⇥', 'x_{i}^{2}‸ + y'],
+		['x_{i‸}^2', '⇥⇥', 'x_{i}^2‸'],
+		['f(x‸)^{2}', '⇥⇥', 'f(x)^{2}‸'],
+		['\\sqrt[3‸]{x}', '⇥⇥', '\\sqrt[3]{x}‸'],
+		['(x‸_{i}', '⇥', '(x_{i}‸'],
+		['x‸_ + y', '⇥', 'x_ +‸ y'],
+		['\\sum‸_{i=1}^{n} a', '⇥', '\\sum_{i=1}^{n}‸ a'],
+		// What stands apart is a group of its own.
+		['a ‸{b}', '⇥', 'a & ‸{b}'],
+		['a &‸{b}', '⇥', 'a & & ‸{b}'],
+		['‸{a}', '⇥', '& ‸{a}'],
+	])('goes behind the arguments and scripts of a symbol first: %j %s', (rows, keys, expected) => {
+		expect(typeIn('bmatrix', rows, keys)).toBe(expected);
+	});
+
+	it('is left to the editor where a brace does not close or a script has no symbol', () => {
+		expect(typeIn('bmatrix', '{a‸', '⇥')).toBe('{a<tab>‸');
+		expect(typeIn('bmatrix', '\\frac{a}‸{b', '⇥')).toBe('\\frac{a}<tab>‸{b');
+		expect(typeIn('bmatrix', 'x‸_', '⇥')).toBe('x<tab>‸_');
+	});
+
+	it('is left to the editor in a comment and in \\verb', () => {
+		expect(typeIn('bmatrix', 'x % y‸_{i}', '⇥')).toBe('x % y<tab>‸_{i}');
+		expect(typeIn('bmatrix', '\\verb|y‸_{i}|', '⇥')).toBe('\\verb|y<tab>‸_{i}|');
 	});
 
 	it('does not leave for a hole around the matrix', () => {

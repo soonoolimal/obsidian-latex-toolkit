@@ -42,4 +42,25 @@ describe('closingAfter', () => {
 	])('%j', (text, expected) => {
 		expect(leave(text)).toBe(expected);
 	});
+
+	/** Returns the text up to the first place where no bracket is open. */
+	function pass(text: string): string | null {
+		const [before = '', after = ''] = text.split('‸');
+		const length = closingAfter(before, after, (open) => open.length === 0);
+		return length === null ? null : after.slice(0, length);
+	}
+
+	it.each([
+		['x‸_i y', '_i'],
+		['x‸_{i} y', '_{i}'],
+		['x‸_ + y', '_ +'],
+		['x‸^\t2', '^\t2'],
+		['x‸_\ny', null],
+		['x‸_ \ny', null],
+		['x‸_ % i\ny', null],
+		['x‸_', null],
+		['x‸_ & y', null],
+	])('does not stop between a script sign and its symbol: %j', (text, expected) => {
+		expect(pass(text)).toBe(expected);
+	});
 });

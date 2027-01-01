@@ -136,6 +136,11 @@ describe('Tab', () => {
 		expect(type('⇥', '\\sum‸x')).toBe('\\sum_{«i»=1}^{N}x');
 	});
 
+	it('leaves a command that has its limits', () => {
+		expect(type('⇥', '\\sum‸_{i}^{n}x')).toBe('\\sum_{i}‸^{n}x');
+		expect(type('sum⇥', '‸^{n}x')).toBe('\\sum^{n}‸x');
+	});
+
 	it('does what it always does when there is nothing to visit', () => {
 		const inFrontOfY = (keys: string): string => new Typist('$$\n‸ y\n$$').type(keys).text.slice(3, -3);
 		expect(inFrontOfY('x⇥')).toBe('x<tab>‸ y');

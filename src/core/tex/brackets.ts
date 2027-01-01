@@ -29,16 +29,19 @@ export function closingAfter(
 	const tokens = tokenize(read.slice(before.length));
 	let length = 0;
 	let environments = 0;
+	let isScript = false;
 	for (let index = 0; index < tokens.length; index++) {
 		const token = tokens[index] ?? '';
 		if (token === '\\begin') environments++;
 		if (token === '\\end' && environments-- === 0) return null;
 		if (environments === 0 && open.length <= outside && (token === '&' || token === '\\\\')) return null;
+		// A script still needs its symbol, which stands on the same line.
+		if (isScript && token === '\n') return null;
+		isScript = /^[_^]$/.test(token) || (isScript && /^[ \t]$/.test(token));
 		const extra = follow(open, tokens, index);
 		length += tokens.slice(index, index + extra + 1).join('').length;
 		index += extra;
-		// A script still needs its symbol.
-		if (!/^[_^]$/.test(token) && isDone(open, tokens[index + 1] ?? '')) return length;
+		if (!isScript && isDone(open, tokens[index + 1] ?? '')) return length;
 	}
 	return null;
 }
