@@ -9,6 +9,7 @@ import {
 	type Setting,
 	type SettingDefinition,
 	type SettingDefinitionItem,
+	type SettingGroupItem,
 	type TextComponent,
 } from 'obsidian';
 import { hasLabel, SIZES, type Size } from '../core/display/label-size';
@@ -63,6 +64,10 @@ const VIEW = 'view:snippets';
  */
 const FOLDED = 'latex-toolkit-folded-groups';
 
+/** The classes of the row that a folded group shows in place of its own, and of that row while its group is folded (styles.css). */
+const FOLD_ROW = 'latex-toolkit-fold-row';
+const IS_FOLDED = 'latex-toolkit-folded';
+
 /** The classes of the row that shows snippets.js, and of its text (styles.css). */
 const SNIPPETS = 'latex-toolkit-snippets';
 const SNIPPET_TEXT = 'latex-toolkit-snippet-text';
@@ -109,6 +114,8 @@ export class SettingsTab extends PluginSettingTab {
 	private readonly foldedGroups: Set<string>;
 	/** The arrow in the heading of each group that can be folded. The + of a list turns it too. */
 	private readonly foldArrows = new Map<string, ExtraButtonComponent>();
+	/** The row that each of those groups shows in place of its own while it is folded. */
+	private readonly foldRows = new Map<string, HTMLElement>();
 	/** Where snippets.js is shown: one element for every drawing of the screen, so that its text stays as it is. */
 	private snippetsEl: HTMLElement | null = null;
 
@@ -685,29 +692,40 @@ export class SettingsTab extends PluginSettingTab {
 	 * Gives a group with settings, which is one with a reset in its heading, an arrow that folds it.
 	 * A folded group shows nothing but its heading, and the + of a folded list unfolds it. A group
 	 * stays as it is, folded or not, when Obsidian restarts and when settings are reset.
+	 *
+	 * Obsidian hides a group that shows no row, heading and all, unless it is a list. So a folded
+	 * group shows one row in place of its own, and that row is not drawn (styles.css).
 	 */
 	private foldable(group: SettingDefinitionItem<ControlKey>): SettingDefinitionItem<ControlKey> {
 		if (!('extraButtons' in group) || !group.extraButtons || group.heading === undefined) return group;
 		const { heading, extraButtons, items = [] } = group;
 		const isFolded = (): boolean => this.foldedGroups.has(heading);
-		// The text that a list shows while it is empty is no row that Obsidian hides.
+		// A list with nothing in it shows a text, so it has the row only while it is folded.
 		const hasEmptyText = 'emptyState' in group && group.emptyState !== undefined;
 		const arrow = (button: ExtraButtonComponent): unknown => {
 			this.foldArrows.set(heading, button);
-			this.showArrow(heading);
+			this.showFold(heading);
 			return button.onClick(() => {
 				this.setFolded(heading, !isFolded());
-				// With such a text the screen is drawn again, without it or with it.
+				// Such a list gets the row or loses it: the screen is drawn again.
 				if (hasEmptyText) this.update();
 				else this.refreshDomState();
 			});
 		};
-		const result = {
-			...group,
-			extraButtons: [...extraButtons, arrow],
-			items: items.map((item) => ({ ...item, visible: () => !isFolded() && isShown(item) })),
+		const rows: SettingGroupItem<ControlKey>[] = items.map((item) => ({ ...item, visible: () => !isFolded() && isShown(item) }));
+		const foldRow: SettingGroupItem<ControlKey> = {
+			id: 'folded',
+			name: '',
+			searchable: false,
+			visible: isFolded,
+			render: (setting) => {
+				setting.settingEl.addClass(FOLD_ROW);
+				this.foldRows.set(heading, setting.settingEl);
+				this.showFold(heading);
+			},
 		};
-		if ('emptyState' in result && isFolded()) delete result.emptyState;
+		if (!hasEmptyText || isFolded()) rows.push(foldRow);
+		const result = { ...group, extraButtons: [...extraButtons, arrow], items: rows };
 		if ('addItem' in result && result.addItem) {
 			const { name, action } = result.addItem;
 			result.addItem = {
@@ -727,16 +745,17 @@ export class SettingsTab extends PluginSettingTab {
 		if (isFolded) this.foldedGroups.add(heading);
 		else this.foldedGroups.delete(heading);
 		this.app.saveLocalStorage(FOLDED, this.foldedGroups.size > 0 ? [...this.foldedGroups] : null);
-		this.showArrow(heading);
+		this.showFold(heading);
 	}
 
-	/** Turns the arrow of a group to what the group is now. */
-	private showArrow(heading: string): void {
+	/** Turns the arrow of a group to what the group is now, and marks its row while the group is folded. */
+	private showFold(heading: string): void {
 		const isFolded = this.foldedGroups.has(heading);
 		this.foldArrows
 			.get(heading)
 			?.setIcon(isFolded ? 'chevron-down' : 'chevron-up')
 			.setTooltip(isFolded ? 'Show the settings' : 'Hide the settings');
+		this.foldRows.get(heading)?.toggleClass(IS_FOLDED, isFolded);
 	}
 
 	/** Asks first, because the lists that were typed in are lost. */
