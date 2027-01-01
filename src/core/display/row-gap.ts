@@ -57,10 +57,13 @@ function closeEnvironment(open: string[]): void {
 	open.length = Math.max(0, index);
 }
 
-/** The environments with rows where the MathJax of Obsidian takes a gap. */
+/**
+ * The environments with rows where the MathJax of Obsidian takes a gap, in the order in which the
+ * settings screen offers them: an environment next to its like.
+ */
 export const ENVIRONMENTS = [
-	...['align', 'gather', 'cases', 'aligned', 'gathered', 'split', 'multline', 'alignat', 'alignedat', 'flalign', 'eqnarray'],
-	...['matrix', 'pmatrix', 'bmatrix', 'Bmatrix', 'vmatrix', 'Vmatrix', 'smallmatrix', 'array'],
+	...['align', 'aligned', 'alignat', 'alignedat', 'flalign', 'gather', 'gathered', 'multline', 'split', 'eqnarray'],
+	...['cases', 'matrix', 'pmatrix', 'bmatrix', 'Bmatrix', 'vmatrix', 'Vmatrix', 'smallmatrix', 'array'],
 ];
 
 /** Reads `align gather`. A `*` or a backslash that was typed too does not matter. */

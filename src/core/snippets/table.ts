@@ -150,15 +150,30 @@ function buildTable(
 }
 
 /**
- * The relations that names stand for, such as `\Rightarrow`, in the order of the file. These can
- * be leading symbols: a row is led by what a name writes, and joined to the row above by a relation.
+ * The order in which relations are offered as leading symbols: first those that join a step of
+ * reasoning to the step above, then by kind, a symbol next to its like.
+ */
+const RELATION_ORDER = [
+	...['\\Leftrightarrow', '\\Rightarrow', '\\Leftarrow', '\\because', '\\therefore'],
+	...['\\coloneqq', '\\equiv', '\\neq', '\\sim', '\\simeq', '\\approx', '\\approxeq', '\\propto'],
+	...['\\leq', '\\geq', '\\ll', '\\prec', '\\preceq', '\\succ', '\\succeq'],
+	...['\\in', '\\notin', '\\subset', '\\subseteq', '\\mid', '\\perp'],
+	...['\\to', '\\rightarrow', '\\leftarrow', '\\mapsto'],
+];
+
+/**
+ * The relations that names stand for, such as `\Rightarrow`. These can be leading symbols: a row
+ * is led by what a name writes, and joined to the row above by a relation. They come in the order
+ * of `RELATION_ORDER`. A relation that is not there follows the others, in the order of the file.
  */
 export function relationsOf(entries: SnippetEntry[]): string[] {
 	const commands = entries.map((entry) => {
 		const output = NOT_NAMES.includes(entry.group) ? null : makeOutput(entry, 'block');
 		return output && commandOf(output);
 	});
-	return [...new Set(commands)].filter((command): command is string => command !== null && operatorClass(command) === 'relation');
+	const relations = [...new Set(commands)].filter((command): command is string => command !== null && operatorClass(command) === 'relation');
+	const place = (command: string): number => (RELATION_ORDER.includes(command) ? RELATION_ORDER.indexOf(command) : RELATION_ORDER.length);
+	return relations.sort((one, other) => place(one) - place(other));
 }
 
 /** Whether the name is one of the signs of TeX that stand for themselves behind a backslash, as `%` in `\%`. */

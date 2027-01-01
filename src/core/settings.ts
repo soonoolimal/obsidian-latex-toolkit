@@ -93,8 +93,11 @@ export const DEFAULT_SETTINGS: Settings = {
 	statusBar: false,
 };
 
-/** The words that the settings screen offers for notes. Other words can be added there. */
-export const NOTE_WORDS = ['where', 'if', 's.t.', 'i.e.,', 'otherwise', 'for', 'when', 'with', 'and', 'or', 'e.g.,'];
+/**
+ * The words that the settings screen offers for notes, in the order of their checkboxes: a word
+ * next to its like. Other words can be added there.
+ */
+export const NOTE_WORDS = ['where', 'if', 'otherwise', 'when', 'for', 'with', 's.t.', 'and', 'or', 'i.e.,', 'e.g.,'];
 
 /** The settings of one kind, such as all switches. */
 type KeyOf<Kind> = { [Key in keyof Settings]: Settings[Key] extends Kind ? Key : never }[keyof Settings];

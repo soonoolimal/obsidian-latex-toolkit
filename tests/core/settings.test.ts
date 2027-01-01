@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ENVIRONMENTS, readEnvironments } from '../../src/core/display/row-gap';
 import {
 	checkBlockSize,
 	checkEnvironments,
@@ -160,9 +161,21 @@ describe('checks', () => {
 		expect(check('where in')).toBe('in is a name in snippets.js already.');
 	});
 
-	it('offers words for notes that can be used, the default ones among them', () => {
+	it('offers words for notes that can be used, a word next to its like, the default ones in their order', () => {
+		expect(NOTE_WORDS).toEqual(['where', 'if', 'otherwise', 'when', 'for', 'with', 's.t.', 'and', 'or', 'i.e.,', 'e.g.,']);
 		expect(checkNoteWords(NOTE_WORDS.join(' '), () => false)).toBeNull();
-		expect(NOTE_WORDS).toEqual(expect.arrayContaining(readWords(DEFAULT_SETTINGS.noteWords)));
+		// The settings screen shows and saves chosen items in the order of the list: the defaults are in it already.
+		const defaults = readWords(DEFAULT_SETTINGS.noteWords);
+		expect(NOTE_WORDS.filter((word) => defaults.includes(word))).toEqual(defaults);
+	});
+
+	it('offers the environments, one next to its like, the default ones in their order', () => {
+		expect(ENVIRONMENTS).toEqual([
+			...['align', 'aligned', 'alignat', 'alignedat', 'flalign', 'gather', 'gathered', 'multline', 'split', 'eqnarray'],
+			...['cases', 'matrix', 'pmatrix', 'bmatrix', 'Bmatrix', 'vmatrix', 'Vmatrix', 'smallmatrix', 'array'],
+		]);
+		const defaults = [...readEnvironments(DEFAULT_SETTINGS.rowGapEnvironments)];
+		expect(ENVIRONMENTS.filter((name) => defaults.includes(name))).toEqual(defaults);
 	});
 
 	it('finds what is wrong with the leading symbols', () => {

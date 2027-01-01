@@ -121,7 +121,7 @@ describe('relationsOf', () => {
 		line: 0,
 	});
 
-	it('lists the relations that names stand for, in the order of the file', () => {
+	it('lists the relations that names stand for', () => {
 		const entries = [
 			entry('alpha', 'math.names', 'LETTER'),
 			entry('leq', 'math.names', 'REL'),
@@ -136,7 +136,29 @@ describe('relationsOf', () => {
 			// A key on a selection, which is no name.
 			entry('T', 'math.visual', null, '\\to'),
 		];
-		expect(relationsOf(entries)).toEqual(['\\leq', '\\in', '\\because']);
+		expect(relationsOf(entries)).toEqual(['\\because', '\\leq', '\\in']);
+	});
+
+	it('puts a relation next to its like, and one that it has no place for behind the others in the order of the file', () => {
+		const names = ['gg', 'mapsto', 'cong', 'succ', 'leq', 'Rightarrow', 'therefore', 'prec', 'Leftrightarrow'];
+		const entries = [...names.map((name) => entry(name, 'math.names', 'REL')), entry('inn', 'math.aliases', null, '\\in')];
+		expect(relationsOf(entries)).toEqual([
+			...['\\Leftrightarrow', '\\Rightarrow', '\\therefore', '\\leq', '\\prec', '\\succ', '\\in', '\\mapsto'],
+			...['\\gg', '\\cong'],
+		]);
+	});
+
+	it('has a place for every relation of the real file, the default leading symbols first and in their order', () => {
+		const relations = relationsOf(data.entries);
+		expect(relations).toEqual([
+			...['\\Leftrightarrow', '\\Rightarrow', '\\Leftarrow', '\\because', '\\therefore'],
+			...['\\coloneqq', '\\equiv', '\\neq', '\\sim', '\\simeq', '\\approx', '\\approxeq', '\\propto'],
+			...['\\leq', '\\geq', '\\ll', '\\prec', '\\preceq', '\\succ', '\\succeq'],
+			...['\\in', '\\notin', '\\subset', '\\subseteq', '\\mid', '\\perp'],
+			...['\\to', '\\rightarrow', '\\leftarrow', '\\mapsto'],
+		]);
+		// The settings screen shows and saves chosen items in the order of the list: the defaults are in it already.
+		expect(relations.filter((relation) => leadingSymbols.includes(relation))).toEqual(leadingSymbols);
 	});
 
 	it('has the default leading symbols among those of the real file', () => {
