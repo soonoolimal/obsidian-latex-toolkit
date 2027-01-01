@@ -7,6 +7,7 @@
 | [features.md](features.md) | 작동 설명. 무엇을 누르면 무엇이 나오는지, 설정, `snippets.js`와 `custom.css`의 구성 | 쓰는 법을 찾을 때 |
 | [editing-rules.md](editing-rules.md) | 편집 규칙. 수식을 어떤 모양으로 적는지와 그 이유 | 새 snippet이나 기능을 정할 때 |
 | [plugin-design.md](plugin-design.md) | 구현 설명. 코드의 구조와 원리, Obsidian에 기대는 곳 | 코드를 고칠 때 |
+| [handover-guide.md](handover-guide.md) | 인수인계 지침서. Agent가 먼저 읽을 것과 사용자에게 요청할 자료 | coding agent와 함께 고치기 시작할 때 |
 | [custom/latex-suite/](custom/latex-suite) | 직접 고쳐 쓰던 Latex Suite와 예전 snippet | 예전 동작과 비교할 때 |
 
 ## 진행 상황
