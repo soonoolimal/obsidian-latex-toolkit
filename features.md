@@ -494,6 +494,8 @@ Tab의 순서:
 | `\begin{align*}`<br>`\left(x‸\right)`<br>`\end{align*}` | Shift+Enter | `\begin{align*}`<br>`\left(x\right) \\`<br>`‸`<br>`\end{align*}` | `\left...\right`도 같습니다. |
 | `\begin{align*}`<br>`\frac{x}‸{y}`<br>`\end{align*}` | Shift+Enter | `\begin{align*}`<br>`\frac{x}{y} \\`<br>`‸`<br>`\end{align*}` | 기호와 그 인자 사이에서는 인자 뒤에 넣습니다. 사이에 넣으면 `{y}`가 다음 행으로 떨어져 수식이 깨집니다. |
 | `\begin{align*}`<br>`x‸_{i}^{2} + y`<br>`\end{align*}` | Shift+Enter | `\begin{align*}`<br>`x_{i}^{2} \\`<br>`‸+ y`<br>`\end{align*}` | 첨자 앞에서도 같습니다. 이어진 첨자를 모두 지난 자리에 넣습니다. |
+| `\begin{align*}`<br>`a &= b \\`<br>`c &= d‸`<br>`\tag{1.1}`<br>`\end{align*}` | Shift+Enter `e` | `\begin{align*}`<br>`a &= b \\`<br>`c &= d \\`<br>`e‸`<br>`\tag{1.1}`<br>`\end{align*}` | 번호가 아랫줄에 있는 행의 끝에서 누르면 새 행이 그 번호 위에 생깁니다. 그래서 수식의 맨 밑에 있는 번호(13.2)는 행을 이어 적어도 맨 밑에 남습니다. |
+| `\begin{align*}`<br>`a &= b`<br>`\tag{1.1}‸`<br>`\end{align*}` | Shift+Enter `c` | `\begin{align*}`<br>`a &= b`<br>`\tag{1.1} \\`<br>`c‸`<br>`\end{align*}` | 번호 뒤에서 누르면 번호는 그 행에 남고, 새 행이 그 아래에 생깁니다. |
 | `\begin{align*}`<br>`f(x‸)`<br>`\end{align*}` | Shift+Enter | `\begin{align*}`<br>`f(x \\`<br>`‸)`<br>`\end{align*}` | 짝이 없어도 되는 `()`, `[]`에서는 나가지 않습니다. |
 
 - 인라인 수식의 행렬에서는 줄바꿈 없이 ` \\ `만 넣습니다(4.1).
