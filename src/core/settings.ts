@@ -2,7 +2,7 @@
 import { isSize } from './display/block';
 import { hasLabel, SIZES, type Size } from './display/label-size';
 import { isColor, isColorName, type PaletteColor } from './display/palette';
-import { ENVIRONMENTS, readEnvironments } from './display/row-gap';
+import { ENVIRONMENTS } from './display/row-gap';
 import { isLength } from './tex/tokens';
 
 export interface LabelSize {
@@ -116,6 +116,11 @@ export function readSettings(data: unknown): Settings {
 		const value = saved[key];
 		return typeof value === 'string' && check(value.trim()) === null ? value.trim() : DEFAULT_SETTINGS[key];
 	};
+	/** A list that the settings screen writes from its checkboxes: items with spaces between them. */
+	const list = (key: KeyOf<string>, isItem: (item: string) => boolean): string => {
+		const value = saved[key];
+		return typeof value === 'string' && readWords(value).every(isItem) ? value.trim() : DEFAULT_SETTINGS[key];
+	};
 	/** A colour is kept as it was typed. The screen tells what is wrong with it, and `colorOf` leaves it out. */
 	const color = (key: KeyOf<string>): string => {
 		const value = saved[key];
@@ -125,7 +130,7 @@ export function readSettings(data: unknown): Settings {
 	return {
 		rowGap: flag('rowGap'),
 		rowGapSize: text('rowGapSize', checkRowGapSize),
-		rowGapEnvironments: text('rowGapEnvironments', checkEnvironments),
+		rowGapEnvironments: list('rowGapEnvironments', (name) => ENVIRONMENTS.includes(name)),
 		labelSizes: (Array.isArray(labelSizes) ? labelSizes.filter(isLabelSize) : DEFAULT_SETTINGS.labelSizes).map(
 			({ command, size }) => ({ command, size }),
 		),
@@ -138,7 +143,7 @@ export function readSettings(data: unknown): Settings {
 		annotationPrefix: flag('annotationPrefix'),
 		// Whether snippets.js has a name like a word is not known yet. Its name goes first then.
 		noteWords: text('noteWords', (words) => checkNoteWords(words, () => false)),
-		leadingSymbols: text('leadingSymbols', checkLeadingSymbols),
+		leadingSymbols: list('leadingSymbols', (command) => /^\\[A-Za-z]+$/.test(command)),
 		custom: flag('custom'),
 		customOff: Array.isArray(customOff) ? customOff.filter((name) => typeof name === 'string') : [],
 		headingLevels: isHeadingLevels(headingLevels) ? headingLevels : DEFAULT_SETTINGS.headingLevels,
@@ -169,13 +174,6 @@ export function checkListSize(size: string): string | null {
 	return /^(?:[1-9]\d{0,4})?$/.test(size.trim()) ? null : 'Write a number of pixels, such as 600.';
 }
 
-/** What is wrong with a list of environments, or `null`. It may be empty. */
-export function checkEnvironments(list: string): string | null {
-	if (!/^[A-Za-z*,\s\\]*$/.test(list)) return 'Write names with spaces between them, such as align gather.';
-	const unknown = [...readEnvironments(list)].filter((name) => !ENVIRONMENTS.includes(name));
-	return unknown.length === 0 ? null : `Not supported: ${unknown.join(', ')}.`;
-}
-
 export function readWords(list: string): string[] {
 	return list.split(/\s+/).filter((word) => word !== '');
 }
@@ -193,12 +191,6 @@ export function checkNoteWords(list: string, isTaken: (word: string) => boolean)
 	if (wrong !== undefined) return `${wrong} cannot be used. A word has two letters or more, and no LaTeX.`;
 	const taken = words.find(isTaken);
 	return taken === undefined ? null : `${taken} is a name in snippets.js already.`;
-}
-
-/** What is wrong with the leading symbols, or `null`. */
-export function checkLeadingSymbols(list: string): string | null {
-	const wrong = readWords(list).find((command) => !/^\\[A-Za-z]+$/.test(command));
-	return wrong === undefined ? null : `${wrong} is not a command. Write commands such as \\Rightarrow, with spaces between them.`;
 }
 
 /** What is wrong with an entry of the label sizes, or `null`. Its command may still be empty. */

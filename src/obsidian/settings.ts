@@ -13,7 +13,7 @@ import {
 } from 'obsidian';
 import { hasLabel, SIZES, type Size } from '../core/display/label-size';
 import type { PaletteColor } from '../core/display/palette';
-import { ENVIRONMENTS, readEnvironments } from '../core/display/row-gap';
+import { ENVIRONMENTS } from '../core/display/row-gap';
 import { FLASH_DEFAULT, OTHER_DEFAULT } from '../core/equations/citations';
 import {
 	checkBlockSize,
@@ -86,8 +86,6 @@ interface PickList {
 	desc: string;
 	/** What the list offers, in its order. Chosen items that are not among them stand behind them. */
 	offered: string[];
-	/** Reads the items of the setting. */
-	read?: (text: string) => Iterable<string>;
 	/** With it, the list ends with a field for items of one's own. */
 	own?: {
 		placeholder: string;
@@ -167,7 +165,6 @@ export class SettingsTab extends PluginSettingTab {
 						name: 'Environments',
 						desc: 'The rows of the chosen environments get the gap. Each includes its * version. If none is chosen, no gap is shown.',
 						offered: ENVIRONMENTS,
-						read: readEnvironments,
 						visible: hasGap,
 					}),
 				],
@@ -398,8 +395,8 @@ export class SettingsTab extends PluginSettingTab {
 	 * shown and saved in the order of the list, whenever they were chosen. Obsidian has no control
 	 * that chooses several items.
 	 */
-	private pickList({ key, name, desc, offered, read = readWords, own, visible = () => true }: PickList): SettingDefinition<ControlKey>[] {
-		const chosen = (): string[] => [...new Set(read(this.owner.settings[key]))];
+	private pickList({ key, name, desc, offered, own, visible = () => true }: PickList): SettingDefinition<ControlKey>[] {
+		const chosen = (): string[] => [...new Set(readWords(this.owner.settings[key]))];
 		// The row of the setting fills this in for a click in the list.
 		let showCount = (): void => {};
 		const choose = (items: string[]): void => {
