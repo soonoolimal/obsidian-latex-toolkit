@@ -31,6 +31,7 @@ branch, in Korean.
 | [features.md](https://github.com/soonoolimal/obsidian-latex-toolkit/blob/docs/features.md) | What the plugin does: keys and their results, the settings, the layout of `snippets.js` |
 | [editing-rules.md](https://github.com/soonoolimal/obsidian-latex-toolkit/blob/docs/editing-rules.md) | How formulas are written, and why |
 | [plugin-design.md](https://github.com/soonoolimal/obsidian-latex-toolkit/blob/docs/plugin-design.md) | How the code is built, and where it depends on Obsidian's internals |
+| [handover-guide.md](https://github.com/soonoolimal/obsidian-latex-toolkit/blob/docs/handover-guide.md) | Where to start when you continue this plugin with a coding agent |
 
 ## Repository layout
 
